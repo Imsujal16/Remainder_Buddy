@@ -1,0 +1,146 @@
+/**
+ * Notification Engine
+ * - Requests browser notification permission
+ * - Schedules reminders 5 minutes before each class
+ * - Manages timers and deduplication
+ * - In-app toast system for when the app is open
+ */
+
+const REMINDER_OFFSET_MINUTES = 5; // Fire 5 minutes before class
+
+let scheduledTimers = []; // { id, timerId }
+let toastContainer = null;
+
+/* ── Toast System ──────────────────────────────────────────── */
+
+function initToasts() {
+  toastContainer = document.getElementById('toast-container');
+  if (!toastContainer) {
+    toastContainer = document.createElement('div');
+    toastContainer.id = 'toast-container';
+    toastContainer.className = 'toast-container';
+    document.body.appendChild(toastContainer);
+  }
+}
+
+function renderToast(title, message, icon = '🕷️', duration = 5000) {
+  if (!toastContainer) initToasts();
+
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `
+    <span class="toast-icon">${icon}</span>
+    <div class="toast-body">
+      <div class="toast-title">${title}</div>
+      <div class="toast-msg">${message}</div>
+    </div>
+    <button class="toast-close" aria-label="Dismiss">✕</button>
+  `;
+
+  const dismiss = () => {
+    toast.classList.add('hiding');
+    setTimeout(() => toast.remove(), 320);
+  };
+
+  toast.querySelector('.toast-close').addEventListener('click', dismiss);
+  toastContainer.appendChild(toast);
+
+  if (duration > 0) setTimeout(dismiss, duration);
+  return toast;
+}
+
+/* ── Permission ──────────────────────────────────────────── */
+
+async function requestNotificationPermission() {
+  if (!('Notification' in window)) {
+    console.warn('Notifications not supported');
+    return 'denied';
+  }
+  if (Notification.permission === 'granted') return 'granted';
+  if (Notification.permission === 'denied') return 'denied';
+
+  const result = await Notification.requestPermission();
+  return result;
+}
+
+function showNativeNotification(title, body, icon = './crouch.png') {
+  if (Notification.permission === 'granted') {
+    const n = new Notification(title, { body, icon, badge: './crouch.png', tag: title });
+    n.onclick = () => { window.focus(); n.close(); };
+  }
+}
+
+/* ── Scheduler ──────────────────────────────────────────── */
+
+/**
+ * Schedule a reminder for a class.
+ * @param {Object} reminder - from timetable parser
+ */
+function scheduleReminder(reminder) {
+  const now = new Date();
+  const target = new Date();
+  target.setHours(reminder.hour, reminder.minute - REMINDER_OFFSET_MINUTES, 0, 0);
+
+  const msUntil = target - now;
+  if (msUntil < -60000) return; // already past + 1min grace
+
+  const timerId = setTimeout(() => {
+    const labTag = reminder.isLab ? '🧪 Lab' : '📚 Class';
+    const title = `⏰ ${reminder.subject} in 5 min!`;
+    const body  = `${labTag} @ ${reminder.room} — ${reminder.timeLabel}`;
+
+    showNativeNotification(title, body);
+    renderToast(title, body, reminder.isLab ? '🧪' : '📖', 8000);
+
+    // Dispatch custom event for dashboard to highlight
+    window.dispatchEvent(new CustomEvent('reminder-fired', { detail: reminder }));
+  }, Math.max(0, msUntil));
+
+  scheduledTimers.push({ id: reminder.id, timerId });
+}
+
+/**
+ * Schedule all reminders for today from a timetable.
+ * @param {Reminder[]} todayReminders
+ */
+function scheduleAll(todayReminders) {
+  clearAllTimers();
+  for (const r of todayReminders) scheduleReminder(r);
+  console.log(`[THWIP] Scheduled ${scheduledTimers.length} reminders for today.`);
+}
+
+function clearAllTimers() {
+  scheduledTimers.forEach(t => clearTimeout(t.timerId));
+  scheduledTimers = [];
+}
+
+/**
+ * Get the next upcoming reminder from a list.
+ * @param {Reminder[]} reminders
+ * @returns {Reminder|null}
+ */
+function getNextReminder(reminders) {
+  const now = new Date();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  return reminders.find(r => r.hour * 60 + r.minute > nowMinutes) || null;
+}
+
+/**
+ * Check if a reminder is in the past.
+ */
+function isPast(reminder) {
+  const now = new Date();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  return reminder.hour * 60 + reminder.minute + 55 < nowMinutes; // 55-min slot
+}
+
+export {
+  renderToast,
+  initToasts,
+  requestNotificationPermission,
+  showNativeNotification,
+  scheduleAll,
+  clearAllTimers,
+  getNextReminder,
+  isPast,
+};

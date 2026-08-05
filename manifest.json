@@ -1,0 +1,26 @@
+{
+  "name": "Web Slinger Reminders",
+  "short_name": "THWIP!",
+  "description": "Your friendly neighbourhood reminder buddy — powered by Spider-Man!",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#E8392A",
+  "background_color": "#FFF8F0",
+  "icons": [
+    {
+      "src": "./crouch.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./crouch.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "education"],
+  "screenshots": []
+}

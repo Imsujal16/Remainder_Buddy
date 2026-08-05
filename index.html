@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#E8392A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="THWIP!">
+  <meta name="description" content="Your friendly neighbourhood reminder buddy — powered by Spider-Man! Never miss a class again.">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Web Slinger Reminders">
+  <meta property="og:description" content="Comic-book style PWA that turns your timetable into smart reminders!">
+  <meta property="og:image" content="./crouch.png">
+
+  <title>Web Slinger Reminders — THWIP!</title>
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="./manifest.json">
+
+  <!-- Apple Touch Icon -->
+  <link rel="apple-touch-icon" href="./crouch.png">
+
+  <!-- Comic Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,400;0,700;1,400&display=swap">
+
+  <!-- SheetJS for XLSX parsing -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+  <!-- Design System -->
+  <link rel="stylesheet" href="./src/style.css">
+
+  <style>
+    /* ── Loading screen ── */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--ink, #111);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      transition: opacity 0.4s ease;
+    }
+    #loading-screen.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .loader-title {
+      font-family: 'Bangers', cursive;
+      font-size: 3.5rem;
+      color: #F5E642;
+      -webkit-text-stroke: 3px #E8392A;
+      letter-spacing: 0.08em;
+      animation: load-pulse 0.8s ease-in-out infinite alternate;
+    }
+    .loader-sub {
+      font-family: 'Bangers', cursive;
+      color: #E8392A;
+      font-size: 0.85rem;
+      letter-spacing: 0.3em;
+      margin-top: 8px;
+      animation: load-pulse 0.8s ease-in-out 0.2s infinite alternate;
+    }
+    .loader-dots {
+      display: flex;
+      gap: 10px;
+      margin-top: 32px;
+    }
+    .loader-dot {
+      width: 14px; height: 14px;
+      background: #E8392A;
+      border: 2px solid #F5E642;
+      border-radius: 50%;
+      animation: loader-bounce 0.6s ease-in-out infinite alternate;
+    }
+    .loader-dot:nth-child(2) { animation-delay: 0.15s; background: #F5E642; border-color: #E8392A; }
+    .loader-dot:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes load-pulse {
+      from { opacity: 0.7; transform: scale(0.97); }
+      to   { opacity: 1;   transform: scale(1.01); }
+    }
+    @keyframes loader-bounce {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-12px); }
+    }
+
+    /* ── Halftone dot pattern for loading ── */
+    #loading-screen::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle, rgba(232,57,42,0.15) 1px, transparent 1px);
+      background-size: 12px 12px;
+      pointer-events: none;
+    }
+
+    /* ── Web line decoration ── */
+    .web-line {
+      position: absolute;
+      background: rgba(245,230,66,0.2);
+      height: 1px;
+      transform-origin: left center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- LOADING SCREEN                                  -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div id="loading-screen" role="status" aria-label="Loading Web Slinger Reminders">
+    <!-- Decorative web lines -->
+    <div class="web-line" style="top:20%;left:0;width:40%;transform:rotate(25deg)"></div>
+    <div class="web-line" style="top:70%;right:0;width:50%;transform:rotate(-20deg);transform-origin:right center"></div>
+    <div class="web-line" style="top:45%;left:60%;width:40%;transform:rotate(40deg)"></div>
+
+    <img src="./upside_down.svg"
+         onerror="this.src='./upside_down.png'"
+         alt="Spider-Man hanging upside down"
+         style="height:180px;object-fit:contain;filter:drop-shadow(0 4px 12px rgba(232,57,42,0.6));animation:load-pulse 1s ease-in-out infinite alternate">
+
+    <div class="loader-title">THWIP!</div>
+    <div class="loader-sub">WEB SLINGER REMINDERS</div>
+
+    <div class="loader-dots" aria-hidden="true">
+      <div class="loader-dot"></div>
+      <div class="loader-dot"></div>
+      <div class="loader-dot"></div>
+    </div>
+
+    <div style="margin-top:20px;font-family:'Bangers',cursive;color:rgba(255,255,255,0.4);font-size:0.7rem;letter-spacing:0.15em">
+      SPINNING UP YOUR SCHEDULE...
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- APP ROOT                                        -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div id="comic-page-wrapper" class="comic-page halftone-bg" style="min-height:100vh">
+    <div id="app-root">
+      <!-- App renders here via JS -->
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- TOAST CONTAINER                                 -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- DEBUG RESET (hidden, access via URL ?reset=1)   -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <script>
+    if (new URLSearchParams(window.location.search).get('reset') === '1') {
+      localStorage.clear();
+      window.location.href = './';
+    }
+  </script>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- INSTALL PROMPT INTERCEPT                        -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <script>
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      window.deferredInstallPrompt = e;
+      console.log('[THWIP] Install prompt available');
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      window.deferredInstallPrompt = null;
+      console.log('[THWIP] PWA installed!');
+    });
+  </script>
+
+  <!-- ═══════════════════════════════════════════════ -->
+  <!-- MAIN APP (ES Module)                            -->
+  <!-- ═══════════════════════════════════════════════ -->
+  <script type="module">
+    import './src/app.js';
+
+    // Hide loading screen once fonts + initial JS are ready
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const ls = document.getElementById('loading-screen');
+        if (ls) {
+          ls.classList.add('fade-out');
+          setTimeout(() => ls.remove(), 420);
+        }
+      }, 800); // small delay so fonts render
+    });
+  </script>
+
+</body>
+</html>

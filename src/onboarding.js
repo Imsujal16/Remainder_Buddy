@@ -1,0 +1,389 @@
+/**
+ * OnboardingGuide Component
+ * 5-step interactive onboarding with comic panel layout and sprite guide.
+ *
+ * Steps:
+ *   0 — Welcome          (upside_down sprite)
+ *   1 — How it works     (swing1 sprite)
+ *   2 — Pick Your Class  (crouch sprite) ← NEW
+ *   3 — Install PWA      (swing1 sprite) — OS-aware instructions
+ *   4 — Allow notifs     (swing2 sprite)
+ */
+
+import { renderSprite, transitionSprite } from './sprite.js';
+import { requestNotificationPermission, renderToast } from './notifications.js';
+
+/* ── All available sections extracted from timetable ── */
+const ALL_SECTIONS = [
+  { id: '24-CSE I',    label: 'CSE  I',    emoji: '1️⃣', color: '#E8392A' },
+  { id: '24-CSE II ', label: 'CSE  II',   emoji: '2️⃣', color: '#1565C0' },
+  { id: '24-CSE III', label: 'CSE  III',  emoji: '3️⃣', color: '#6A1B9A' },
+  { id: '24-CSE IV',  label: 'CSE  IV',   emoji: '4️⃣', color: '#2E7D32' },
+  { id: '24-CSE V ',  label: 'CSE  V',    emoji: '5️⃣', color: '#E65100' },
+  { id: '24-CSE VI',  label: 'CSE  VI',   emoji: '6️⃣', color: '#880E4F' },
+  { id: '24-CSE VII', label: 'CSE  VII',  emoji: '7️⃣', color: '#004D40' },
+  { id: '24-CSE VIII',label: 'CSE  VIII', emoji: '8️⃣', color: '#37474F' },
+  { id: '24-ME',      label: 'ME',         emoji: '⚙️', color: '#4E342E' },
+  { id: '24-ECoM',    label: 'ECoM',       emoji: '💡', color: '#283593' },
+];
+
+/* Tracks which section was picked during onboarding */
+let chosenSection = null;
+
+const STEPS = [
+  {
+    sprite: 'upside_down',
+    anim: 'animate-float',
+    bgGradient: 'linear-gradient(170deg, #c8e6ff 0%, #f0d0d0 50%, #ffe0c0 100%)',
+    captionColor: 'blue',
+    caption: 'ISSUE #1',
+    actionWord: 'THWIP!',
+    actionClass: '',
+    bubbleText: 'Hey there! Your schedule is a mess — but I\'ve got spider-sense! Let me sort out your 5th Sem timetable into smart reminders!',
+    nextLabel: 'YEAH, LET\'S GO! →',
+  },
+  {
+    sprite: 'swing1',
+    anim: 'animate-swing',
+    bgGradient: 'linear-gradient(160deg, #ffecd2 0%, #fcb69f 100%)',
+    captionColor: 'red',
+    caption: 'HOW IT WORKS',
+    actionWord: 'POW!',
+    actionClass: 'red',
+    bubbleText: 'I parse every subject, room & time slot from your batch timetable → and fire a reminder 5 minutes before each class. No more lates!',
+    nextLabel: 'NICE! WHICH CLASS? →',
+  },
+  {
+    sprite: 'crouch',
+    anim: 'animate-bounce',
+    bgGradient: 'linear-gradient(160deg, #e8f5e9 0%, #fffde7 60%, #fff3e0 100%)',
+    captionColor: 'blue',
+    caption: 'YOUR SQUAD',
+    actionWord: 'CHOOSE!',
+    actionClass: 'blue',
+    bubbleText: 'Alright — which class are you in? Pick it and I\'ll load the right timetable for you!',
+    nextLabel: 'LOCKED IN! →',
+    isClassStep: true,
+  },
+  {
+    sprite: 'swing1',
+    anim: 'animate-bounce',
+    bgGradient: 'linear-gradient(160deg, #d4e8ff 0%, #ffe0f5 100%)',
+    captionColor: 'blue',
+    caption: 'INSTALL ME!',
+    actionWord: 'BAM!',
+    actionClass: 'blue',
+    bubbleText: 'Add me to your home screen for full power — works offline too!',
+    nextLabel: 'DONE → NOTIFICATIONS',
+    isInstallStep: true,
+  },
+  {
+    sprite: 'swing2',
+    anim: 'animate-float',
+    bgGradient: 'linear-gradient(160deg, #fff9c4 0%, #ffe082 60%, #ffb74d 100%)',
+    captionColor: 'red',
+    caption: 'FINAL STEP!',
+    actionWord: 'ZAP!',
+    actionClass: '',
+    bubbleText: 'Allow notifications so I can ping you 5 minutes before every class — even when you\'re busy doom-scrolling!',
+    nextLabel: '🔔 ALLOW NOTIFICATIONS',
+    isNotifStep: true,
+  },
+];
+
+/* ── Detect platform for install instructions ── */
+function detectPlatform() {
+  const ua = navigator.userAgent;
+  const isIOS = /iP(hone|od|ad)/.test(ua);
+  const isAndroid = /Android/.test(ua);
+  const isSafari = /Safari/.test(ua) && !/Chrome/.test(ua);
+  const isChrome = /Chrome/.test(ua);
+  if (isIOS && isSafari) return 'ios-safari';
+  if (isIOS && isChrome) return 'ios-chrome';
+  if (isAndroid && isChrome) return 'android-chrome';
+  if (isAndroid) return 'android-other';
+  return 'desktop';
+}
+
+function getInstallInstructions() {
+  const platform = detectPlatform();
+  const instructions = {
+    'ios-safari': [
+      { icon: '🌐', text: 'Open this page in <strong>Safari</strong> (required for iOS)' },
+      { icon: '📤', text: 'Tap the <strong>Share</strong> button at the bottom of the screen' },
+      { icon: '➕', text: 'Scroll down and tap <strong>"Add to Home Screen"</strong>' },
+      { icon: '✅', text: 'Tap <strong>Add</strong> — Web Slinger is on your home screen!' },
+    ],
+    'ios-chrome': [
+      { icon: '⚠️', text: '<strong>On iOS, use Safari</strong> to install PWAs. Open this URL in Safari.' },
+      { icon: '📤', text: 'Then tap <strong>Share → Add to Home Screen</strong>' },
+    ],
+    'android-chrome': [
+      { icon: '⋮', text: 'Tap the <strong>3-dot menu</strong> in Chrome (top right)' },
+      { icon: '➕', text: 'Tap <strong>"Add to Home Screen"</strong> or <strong>"Install App"</strong>' },
+      { icon: '✅', text: 'Tap <strong>Install</strong> — Web Slinger is now on your home screen!' },
+    ],
+    'android-other': [
+      { icon: '🌐', text: 'Open this page in <strong>Chrome for Android</strong> for best results' },
+      { icon: '⋮', text: 'Tap the <strong>3-dot menu → Add to Home Screen</strong>' },
+    ],
+    'desktop': [
+      { icon: '🖥️', text: 'On Chrome/Edge: click the <strong>install icon (⊕)</strong> in the address bar' },
+      { icon: '📱', text: 'Or open on your <strong>phone</strong> for the best experience!' },
+    ],
+  };
+  return { platform, steps: instructions[platform] || instructions['desktop'] };
+}
+
+function renderInstallPanel() {
+  const { platform, steps } = getInstallInstructions();
+  const platformLabels = {
+    'ios-safari': '🍎 iOS Safari',
+    'ios-chrome': '🍎 iOS Chrome',
+    'android-chrome': '🤖 Android Chrome',
+    'android-other': '🤖 Android',
+    'desktop': '🖥️ Desktop',
+  };
+  return `
+    <div class="caption-box blue mt-2" style="font-size:0.7rem">
+      DETECTED: ${platformLabels[platform] || 'BROWSER'}
+    </div>
+    <div class="mt-3" style="display:flex;flex-direction:column;gap:8px;">
+      ${steps.map((s, i) => `
+        <div class="install-step animate-panel" style="animation-delay:${i * 0.1}s">
+          <div class="install-step-num">${i + 1}</div>
+          <div class="font-comic" style="font-size:0.85rem;line-height:1.4">${s.icon} ${s.text}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+/* ── Class Picker Panel ── */
+function renderClassPickerPanel() {
+  return `
+    <div id="class-picker-grid" style="
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    ">
+      ${ALL_SECTIONS.map(sec => {
+        const isSelected = chosenSection === sec.id;
+        return `
+          <button
+            class="class-pick-btn font-bangers"
+            data-section-id="${sec.id}"
+            style="
+              background: ${isSelected ? sec.color : 'var(--white)'};
+              color: ${isSelected ? 'var(--white)' : 'var(--ink)'};
+              border: ${isSelected ? '4px solid var(--ink)' : '3px solid var(--ink)'};
+              padding: 10px 6px;
+              cursor: pointer;
+              font-size: 1rem;
+              letter-spacing: 0.06em;
+              box-shadow: ${isSelected ? '4px 4px 0 var(--ink)' : '2px 2px 0 var(--ink)'};
+              transform: ${isSelected ? 'translate(-2px,-2px)' : 'none'};
+              transition: all 0.15s;
+              text-align: center;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              gap: 2px;
+              position: relative;
+            "
+          >
+            <span style="font-size:1.5rem;line-height:1">${sec.emoji}</span>
+            <span>${sec.label}</span>
+            ${isSelected ? '<span style="font-size:0.6rem;letter-spacing:0.12em;opacity:0.9">✓ SELECTED</span>' : ''}
+          </button>
+        `;
+      }).join('')}
+    </div>
+    ${chosenSection ? `
+      <div class="caption-box blue mt-3" style="font-size:0.72rem;text-align:center;width:100%">
+        ✅ SELECTED: ${ALL_SECTIONS.find(s => s.id === chosenSection)?.label || chosenSection}
+      </div>
+    ` : `
+      <div class="font-comic mt-3" style="font-size:0.78rem;color:var(--red);font-weight:700;text-align:center">
+        ↑ Tap your class above!
+      </div>
+    `}
+  `;
+}
+
+/* ── State ── */
+let currentStep = 0;
+let onComplete = null;
+let _container = null;
+
+export function initOnboarding(container, completeCb) {
+  onComplete = completeCb;
+  _container = container;
+  currentStep = 0;
+  chosenSection = localStorage.getItem('selected_section') || null;
+  renderStep(container, currentStep);
+}
+
+function renderStep(container, stepIndex) {
+  const step = STEPS[stepIndex];
+  const isLast = stepIndex === STEPS.length - 1;
+
+  container.innerHTML = `
+    <div class="screen active" id="onboarding-screen"
+         style="background:${step.bgGradient};position:relative;overflow:hidden;flex-direction:column;">
+
+      <!-- Action lines -->
+      <div class="action-lines"></div>
+
+      <!-- Caption top-left -->
+      <div style="position:absolute;top:14px;left:14px;z-index:20;">
+        <div class="caption-box ${step.captionColor}" style="font-size:0.7rem;letter-spacing:0.1em">${step.caption}</div>
+      </div>
+
+      <!-- Page number top-right -->
+      <div style="position:absolute;top:14px;right:14px;z-index:20;">
+        <div class="page-number">PG ${stepIndex + 1} / ${STEPS.length}</div>
+      </div>
+
+      <!-- Action word burst -->
+      <div style="position:absolute;top:60px;right:16px;z-index:15;transform:rotate(8deg)">
+        <span class="action-burst ${step.actionClass}" style="font-size:2.8rem">${step.actionWord}</span>
+      </div>
+
+      <!-- Sprite panel -->
+      <div id="sprite-zone" class="sprite-wrap"
+           style="flex:1;min-height:${step.isClassStep ? '28vh' : '42vh'};position:relative;z-index:5;">
+      </div>
+
+      <!-- Content panel (scrollable on class step) -->
+      <div style="
+        background:var(--paper);
+        border-top:var(--border-thick);
+        padding:16px 16px 0;
+        position:relative;
+        z-index:10;
+        ${step.isClassStep ? 'max-height:58vh;overflow-y:auto;' : ''}
+      ">
+
+        <!-- Speech bubble -->
+        <div class="speech-bubble top" style="margin-bottom:12px;max-width:100%">
+          <span class="font-comic">${step.bubbleText}</span>
+        </div>
+
+        <!-- Install instructions -->
+        ${step.isInstallStep ? renderInstallPanel() : ''}
+
+        <!-- Class picker grid -->
+        ${step.isClassStep ? renderClassPickerPanel() : ''}
+
+        <!-- Step progress dots -->
+        <div class="step-dots mt-3">
+          ${STEPS.map((_, i) => `
+            <div class="step-dot ${i < stepIndex ? 'done' : i === stepIndex ? 'active' : ''}"></div>
+          `).join('')}
+        </div>
+
+        <!-- Navigation buttons -->
+        <div style="padding:16px 0;display:flex;gap:10px;">
+          ${stepIndex > 0 ? `<button class="btn-comic small" id="ob-back">← BACK</button>` : ''}
+          <button class="btn-comic ${isLast ? 'red' : ''}" id="ob-next" style="flex:1"
+                  ${step.isClassStep && !chosenSection ? 'disabled style="flex:1;opacity:0.5;cursor:not-allowed"' : 'style="flex:1"'}>
+            ${step.nextLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Render sprite
+  const spriteZone = container.querySelector('#sprite-zone');
+  renderSprite(spriteZone, step.sprite, { anim: step.anim, enter: true });
+
+  // Wire class-picker clicks
+  if (step.isClassStep) {
+    container.querySelectorAll('.class-pick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        chosenSection = btn.dataset.sectionId;
+        localStorage.setItem('selected_section', chosenSection);
+        // Re-render picker in-place
+        const pickerWrap = container.querySelector('#class-picker-grid')?.parentElement;
+        if (pickerWrap) {
+          const newHtml = renderClassPickerPanel();
+          pickerWrap.innerHTML = newHtml +
+            container.querySelector('.step-dots')?.outerHTML +
+            container.querySelector('[style*="padding:16px 0"]')?.outerHTML;
+        }
+        // Actually simpler — just re-render the step with updated selection
+        renderStep(container, stepIndex);
+      });
+    });
+  }
+
+  // Back button
+  const backBtn = container.querySelector('#ob-back');
+  if (backBtn) {
+    backBtn.addEventListener('click', () => {
+      currentStep--;
+      transitionAndRender(container, currentStep);
+    });
+  }
+
+  // Next button
+  const nextBtn = container.querySelector('#ob-next');
+  if (nextBtn) {
+    nextBtn.addEventListener('click', async () => {
+
+      // Guard: class step must have a selection
+      if (step.isClassStep && !chosenSection) {
+        renderToast('Pick your class!', 'Tap one of the panels above first 👆', '🕷️', 3000);
+        return;
+      }
+
+      // Notification step: request permission
+      if (step.isNotifStep) {
+        nextBtn.disabled = true;
+        nextBtn.textContent = 'REQUESTING...';
+        const result = await requestNotificationPermission();
+        if (result === 'granted') {
+          renderToast('THWIP! 🕷️', 'Notifications enabled! I\'ll remind you 5 min before class!', '🔔', 4000);
+          finishOnboarding();
+        } else if (result === 'denied') {
+          renderToast('Uh oh!', 'Notifications blocked — enable them in browser settings.', '⚠️', 6000);
+          finishOnboarding(); // still proceed
+        } else {
+          nextBtn.disabled = false;
+          nextBtn.textContent = step.nextLabel;
+        }
+        return;
+      }
+
+      // Advance
+      if (stepIndex < STEPS.length - 1) {
+        currentStep++;
+        transitionAndRender(container, currentStep);
+      } else {
+        finishOnboarding();
+      }
+    });
+  }
+}
+
+function transitionAndRender(container, stepIndex) {
+  const screen = container.querySelector('#onboarding-screen');
+  if (screen) {
+    screen.style.transition = 'opacity 0.25s ease';
+    screen.style.opacity = '0';
+    setTimeout(() => renderStep(container, stepIndex), 260);
+  } else {
+    renderStep(container, stepIndex);
+  }
+}
+
+function finishOnboarding() {
+  localStorage.setItem('pwa_onboarded', 'true');
+  if (typeof onComplete === 'function') onComplete({ selectedSection: chosenSection });
+}
+
+/* Export chosen section so app.js can read it */
+export function getChosenSection() { return chosenSection; }

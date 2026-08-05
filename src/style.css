@@ -1,0 +1,938 @@
+/* ============================================================
+   Web Slinger Reminders — Comic Design System
+   ============================================================ */
+
+/* ── Google Fonts ── */
+@import url('https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,400;0,700;1,400&display=swap');
+
+/* ── CSS Custom Properties ── */
+:root {
+  --red:       #E8392A;
+  --red-dark:  #B52A1D;
+  --blue:      #1A237E;
+  --blue-mid:  #1565C0;
+  --yellow:    #F5E642;
+  --yellow-dark:#D4C100;
+  --paper:     #FFF8F0;
+  --paper-dark:#F0E8D8;
+  --ink:       #111111;
+  --ink-mid:   #333333;
+  --white:     #FFFFFF;
+  --panel-gap: 6px;
+  --border:    4px solid var(--ink);
+  --border-thick: 6px solid var(--ink);
+  --shadow:    5px 5px 0 var(--ink);
+  --shadow-sm: 3px 3px 0 var(--ink);
+}
+
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 16px; }
+body {
+  font-family: 'Comic Neue', 'Comic Sans MS', cursive;
+  background-color: var(--ink);
+  color: var(--ink);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ── Halftone Background ── */
+.halftone-bg {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(circle, rgba(0,0,0,0.12) 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+
+/* ── Comic Page Wrapper ── */
+.comic-page {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: var(--paper);
+  border-left: var(--border-thick);
+  border-right: var(--border-thick);
+  position: relative;
+  overflow: hidden;
+}
+
+/* ============================================================
+   PANELS
+   ============================================================ */
+.panel {
+  border: var(--border);
+  position: relative;
+  overflow: hidden;
+  background: var(--white);
+}
+
+.panel-hero {
+  background: linear-gradient(160deg, #c8e6ff 0%, #f4d0d0 40%, #ffe0b0 100%);
+  min-height: 55vh;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  position: relative;
+}
+
+.panel-red   { background: var(--red); }
+.panel-blue  { background: var(--blue); }
+.panel-yellow{ background: var(--yellow); }
+.panel-paper { background: var(--paper); }
+.panel-dark  { background: var(--ink); }
+
+/* Grid layouts mimicking comic page */
+.comic-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto;
+  gap: var(--panel-gap);
+  padding: var(--panel-gap);
+  background: var(--ink);
+}
+.comic-grid-3 .panel-wide {
+  grid-column: 1 / -1;
+}
+
+.comic-grid-day {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--panel-gap);
+  padding: var(--panel-gap);
+  background: var(--ink);
+}
+
+/* Skewed panel accent */
+.panel-skew::after {
+  content: '';
+  position: absolute;
+  bottom: -20px;
+  left: -10px;
+  right: -10px;
+  height: 40px;
+  background: var(--paper);
+  transform: rotate(-2deg);
+  z-index: 2;
+}
+
+/* ============================================================
+   ACTION LINES (radial speed lines)
+   ============================================================ */
+.action-lines {
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(
+    from 0deg at 50% 60%,
+    transparent 0deg,
+    rgba(255,255,255,0.07) 3deg,
+    transparent 6deg,
+    rgba(255,255,255,0.07) 9deg,
+    transparent 12deg,
+    rgba(255,255,255,0.07) 15deg,
+    transparent 18deg,
+    rgba(255,255,255,0.07) 21deg,
+    transparent 24deg,
+    rgba(255,255,255,0.07) 27deg,
+    transparent 30deg,
+    rgba(255,255,255,0.07) 33deg,
+    transparent 36deg,
+    rgba(255,255,255,0.07) 39deg,
+    transparent 42deg,
+    rgba(255,255,255,0.07) 45deg,
+    transparent 48deg,
+    rgba(255,255,255,0.07) 51deg,
+    transparent 54deg,
+    rgba(255,255,255,0.07) 57deg,
+    transparent 60deg,
+    rgba(255,255,255,0.07) 63deg,
+    transparent 66deg,
+    rgba(255,255,255,0.07) 69deg,
+    transparent 72deg,
+    rgba(255,255,255,0.07) 75deg,
+    transparent 78deg,
+    rgba(255,255,255,0.07) 81deg,
+    transparent 84deg,
+    rgba(255,255,255,0.07) 87deg,
+    transparent 90deg,
+    rgba(255,255,255,0.07) 93deg,
+    transparent 96deg,
+    rgba(255,255,255,0.07) 99deg,
+    transparent 102deg,
+    rgba(255,255,255,0.07) 105deg,
+    transparent 108deg,
+    rgba(255,255,255,0.07) 111deg,
+    transparent 114deg,
+    rgba(255,255,255,0.07) 117deg,
+    transparent 120deg,
+    rgba(255,255,255,0.07) 123deg,
+    transparent 126deg,
+    rgba(255,255,255,0.07) 129deg,
+    transparent 132deg,
+    rgba(255,255,255,0.07) 135deg,
+    transparent 138deg,
+    rgba(255,255,255,0.07) 141deg,
+    transparent 144deg,
+    rgba(255,255,255,0.07) 147deg,
+    transparent 150deg,
+    rgba(255,255,255,0.07) 153deg,
+    transparent 156deg,
+    rgba(255,255,255,0.07) 159deg,
+    transparent 162deg,
+    rgba(255,255,255,0.07) 165deg,
+    transparent 168deg,
+    rgba(255,255,255,0.07) 171deg,
+    transparent 174deg,
+    rgba(255,255,255,0.07) 177deg,
+    transparent 180deg,
+    rgba(255,255,255,0.07) 183deg,
+    transparent 186deg,
+    rgba(255,255,255,0.07) 189deg,
+    transparent 192deg,
+    rgba(255,255,255,0.07) 195deg,
+    transparent 198deg,
+    rgba(255,255,255,0.07) 201deg,
+    transparent 204deg,
+    rgba(255,255,255,0.07) 207deg,
+    transparent 210deg,
+    rgba(255,255,255,0.07) 213deg,
+    transparent 216deg,
+    rgba(255,255,255,0.07) 219deg,
+    transparent 222deg,
+    rgba(255,255,255,0.07) 225deg,
+    transparent 228deg,
+    rgba(255,255,255,0.07) 231deg,
+    transparent 234deg,
+    rgba(255,255,255,0.07) 237deg,
+    transparent 240deg,
+    rgba(255,255,255,0.07) 243deg,
+    transparent 246deg,
+    rgba(255,255,255,0.07) 249deg,
+    transparent 252deg,
+    rgba(255,255,255,0.07) 255deg,
+    transparent 258deg,
+    rgba(255,255,255,0.07) 261deg,
+    transparent 264deg,
+    rgba(255,255,255,0.07) 267deg,
+    transparent 270deg,
+    rgba(255,255,255,0.07) 273deg,
+    transparent 276deg,
+    rgba(255,255,255,0.07) 279deg,
+    transparent 282deg,
+    rgba(255,255,255,0.07) 285deg,
+    transparent 288deg,
+    rgba(255,255,255,0.07) 291deg,
+    transparent 294deg,
+    rgba(255,255,255,0.07) 297deg,
+    transparent 300deg,
+    rgba(255,255,255,0.07) 303deg,
+    transparent 306deg,
+    rgba(255,255,255,0.07) 309deg,
+    transparent 312deg,
+    rgba(255,255,255,0.07) 315deg,
+    transparent 318deg,
+    rgba(255,255,255,0.07) 321deg,
+    transparent 324deg,
+    rgba(255,255,255,0.07) 327deg,
+    transparent 330deg,
+    rgba(255,255,255,0.07) 333deg,
+    transparent 336deg,
+    rgba(255,255,255,0.07) 339deg,
+    transparent 342deg,
+    rgba(255,255,255,0.07) 345deg,
+    transparent 348deg,
+    rgba(255,255,255,0.07) 351deg,
+    transparent 354deg,
+    rgba(255,255,255,0.07) 357deg,
+    transparent 360deg
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.action-lines-dark {
+  background: conic-gradient(
+    from 0deg at 50% 60%,
+    transparent 0deg,
+    rgba(0,0,0,0.1) 3deg,
+    transparent 6deg,
+    rgba(0,0,0,0.1) 9deg,
+    transparent 12deg,
+    rgba(0,0,0,0.1) 15deg,
+    transparent 18deg,
+    rgba(0,0,0,0.1) 21deg,
+    transparent 24deg,
+    rgba(0,0,0,0.1) 27deg,
+    transparent 30deg,
+    rgba(0,0,0,0.1) 33deg,
+    transparent 36deg,
+    rgba(0,0,0,0.1) 39deg,
+    transparent 42deg,
+    rgba(0,0,0,0.1) 45deg,
+    transparent 48deg,
+    rgba(0,0,0,0.1) 51deg,
+    transparent 54deg,
+    rgba(0,0,0,0.1) 57deg,
+    transparent 60deg,
+    rgba(0,0,0,0.1) 63deg,
+    transparent 66deg,
+    rgba(0,0,0,0.1) 69deg,
+    transparent 72deg,
+    rgba(0,0,0,0.1) 75deg,
+    transparent 78deg,
+    rgba(0,0,0,0.1) 81deg,
+    transparent 84deg,
+    rgba(0,0,0,0.1) 87deg,
+    transparent 90deg,
+    rgba(0,0,0,0.1) 93deg,
+    transparent 96deg,
+    rgba(0,0,0,0.1) 99deg,
+    transparent 102deg,
+    rgba(0,0,0,0.1) 105deg,
+    transparent 108deg,
+    rgba(0,0,0,0.1) 111deg,
+    transparent 114deg,
+    rgba(0,0,0,0.1) 117deg,
+    transparent 120deg,
+    rgba(0,0,0,0.1) 123deg,
+    transparent 126deg,
+    rgba(0,0,0,0.1) 129deg,
+    transparent 132deg,
+    rgba(0,0,0,0.1) 135deg,
+    transparent 138deg,
+    rgba(0,0,0,0.1) 141deg,
+    transparent 144deg,
+    rgba(0,0,0,0.1) 147deg,
+    transparent 150deg,
+    rgba(0,0,0,0.1) 153deg,
+    transparent 156deg,
+    rgba(0,0,0,0.1) 159deg,
+    transparent 162deg,
+    rgba(0,0,0,0.1) 165deg,
+    transparent 168deg,
+    rgba(0,0,0,0.1) 171deg,
+    transparent 174deg,
+    rgba(0,0,0,0.1) 177deg,
+    transparent 180deg,
+    rgba(0,0,0,0.1) 183deg,
+    transparent 186deg,
+    rgba(0,0,0,0.1) 189deg,
+    transparent 192deg,
+    rgba(0,0,0,0.1) 195deg,
+    transparent 198deg,
+    rgba(0,0,0,0.1) 201deg,
+    transparent 204deg,
+    rgba(0,0,0,0.1) 207deg,
+    transparent 210deg,
+    rgba(0,0,0,0.1) 213deg,
+    transparent 216deg,
+    rgba(0,0,0,0.1) 219deg,
+    transparent 222deg,
+    rgba(0,0,0,0.1) 225deg,
+    transparent 228deg,
+    rgba(0,0,0,0.1) 231deg,
+    transparent 234deg,
+    rgba(0,0,0,0.1) 237deg,
+    transparent 240deg,
+    rgba(0,0,0,0.1) 243deg,
+    transparent 246deg,
+    rgba(0,0,0,0.1) 249deg,
+    transparent 252deg,
+    rgba(0,0,0,0.1) 255deg,
+    transparent 258deg,
+    rgba(0,0,0,0.1) 261deg,
+    transparent 264deg,
+    rgba(0,0,0,0.1) 267deg,
+    transparent 270deg,
+    rgba(0,0,0,0.1) 273deg,
+    transparent 276deg,
+    rgba(0,0,0,0.1) 279deg,
+    transparent 282deg,
+    rgba(0,0,0,0.1) 285deg,
+    transparent 288deg,
+    rgba(0,0,0,0.1) 291deg,
+    transparent 294deg,
+    rgba(0,0,0,0.1) 297deg,
+    transparent 300deg,
+    rgba(0,0,0,0.1) 303deg,
+    transparent 306deg,
+    rgba(0,0,0,0.1) 309deg,
+    transparent 312deg,
+    rgba(0,0,0,0.1) 315deg,
+    transparent 318deg,
+    rgba(0,0,0,0.1) 321deg,
+    transparent 324deg,
+    rgba(0,0,0,0.1) 327deg,
+    transparent 330deg,
+    rgba(0,0,0,0.1) 333deg,
+    transparent 336deg,
+    rgba(0,0,0,0.1) 339deg,
+    transparent 342deg,
+    rgba(0,0,0,0.1) 345deg,
+    transparent 348deg,
+    rgba(0,0,0,0.1) 351deg,
+    transparent 354deg,
+    rgba(0,0,0,0.1) 357deg,
+    transparent 360deg
+  );
+}
+
+/* ============================================================
+   SPEECH BUBBLES
+   ============================================================ */
+.speech-bubble {
+  background: var(--white);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  padding: 10px 14px;
+  position: relative;
+  font-family: 'Comic Neue', cursive;
+  font-weight: 700;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  box-shadow: var(--shadow-sm);
+  z-index: 10;
+  max-width: 240px;
+}
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -18px;
+  left: 24px;
+  border-width: 18px 10px 0;
+  border-style: solid;
+  border-color: var(--ink) transparent transparent;
+}
+.speech-bubble::before {
+  content: '';
+  position: absolute;
+  bottom: -13px;
+  left: 26px;
+  border-width: 14px 8px 0;
+  border-style: solid;
+  border-color: var(--white) transparent transparent;
+  z-index: 1;
+}
+.speech-bubble.right::after { left: auto; right: 24px; }
+.speech-bubble.right::before { left: auto; right: 26px; }
+
+.speech-bubble.top::after {
+  bottom: auto; top: -18px;
+  border-width: 0 10px 18px;
+  border-color: transparent transparent var(--ink);
+}
+.speech-bubble.top::before {
+  bottom: auto; top: -12px;
+  border-width: 0 8px 14px;
+  border-color: transparent transparent var(--white);
+}
+
+.thought-bubble {
+  background: var(--white);
+  border: 3px solid var(--ink);
+  border-radius: 50px;
+  padding: 10px 16px;
+  font-family: 'Comic Neue', cursive;
+  font-style: italic;
+  font-size: 0.85rem;
+}
+
+/* ============================================================
+   ACTION BURST / SOUND EFFECTS
+   ============================================================ */
+.action-burst {
+  font-family: 'Bangers', cursive;
+  font-size: 3.5rem;
+  letter-spacing: 0.05em;
+  color: var(--yellow);
+  -webkit-text-stroke: 3px var(--ink);
+  text-shadow: 4px 4px 0 var(--red), 7px 7px 0 var(--ink);
+  line-height: 1;
+  display: inline-block;
+  transform: rotate(-5deg);
+  animation: burst-pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+}
+.action-burst.small { font-size: 2rem; }
+.action-burst.large { font-size: 5rem; }
+.action-burst.red   { color: var(--red); text-shadow: 4px 4px 0 var(--yellow), 7px 7px 0 var(--ink); }
+.action-burst.blue  { color: var(--blue-mid); text-shadow: 4px 4px 0 var(--yellow), 7px 7px 0 var(--ink); }
+
+.starburst {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px; height: 80px;
+  background: var(--yellow);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  clip-path: polygon(
+    50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%,
+    50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%
+  );
+  font-family: 'Bangers', cursive;
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--ink);
+}
+
+/* Caption box (narrator box in comics) */
+.caption-box {
+  background: var(--yellow);
+  border: 3px solid var(--ink);
+  padding: 6px 12px;
+  font-family: 'Comic Neue', cursive;
+  font-weight: 700;
+  font-size: 0.78rem;
+  display: inline-block;
+  box-shadow: var(--shadow-sm);
+}
+.caption-box.blue { background: var(--blue); color: var(--white); }
+.caption-box.red  { background: var(--red);  color: var(--white); }
+
+/* ============================================================
+   SPRITE
+   ============================================================ */
+.sprite-wrap {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 5;
+}
+.sprite-img {
+  max-height: 52vh;
+  max-width: 90%;
+  object-fit: contain;
+  filter: drop-shadow(4px 6px 0px rgba(0,0,0,0.35));
+  transition: transform 0.4s ease;
+  z-index: 5;
+}
+.sprite-img.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+.sprite-img.animate-swing {
+  animation: swing 2s ease-in-out infinite;
+  transform-origin: top center;
+}
+.sprite-img.animate-bounce {
+  animation: bounce 0.6s ease-in-out infinite alternate;
+}
+.sprite-img.animate-enter {
+  animation: slide-in-right 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+}
+
+/* ============================================================
+   TYPOGRAPHY
+   ============================================================ */
+.font-bangers { font-family: 'Bangers', cursive; }
+.font-comic   { font-family: 'Comic Neue', cursive; }
+
+h1, .h1 {
+  font-family: 'Bangers', cursive;
+  font-size: 3.2rem;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--ink);
+}
+h2, .h2 {
+  font-family: 'Bangers', cursive;
+  font-size: 2rem;
+  letter-spacing: 0.03em;
+}
+h3, .h3 {
+  font-family: 'Bangers', cursive;
+  font-size: 1.4rem;
+}
+
+.page-number {
+  font-family: 'Bangers', cursive;
+  font-size: 0.8rem;
+  color: var(--ink-mid);
+  opacity: 0.6;
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn-comic {
+  font-family: 'Bangers', cursive;
+  font-size: 1.4rem;
+  letter-spacing: 0.06em;
+  background: var(--yellow);
+  color: var(--ink);
+  border: var(--border);
+  padding: 12px 28px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  position: relative;
+  transition: transform 0.1s, box-shadow 0.1s;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  text-transform: uppercase;
+  display: inline-block;
+  text-decoration: none;
+}
+.btn-comic:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 var(--ink);
+}
+.btn-comic:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.btn-comic.red   { background: var(--red);  color: var(--white); }
+.btn-comic.blue  { background: var(--blue); color: var(--white); }
+.btn-comic.small { font-size: 1rem; padding: 8px 18px; }
+
+.btn-icon-comic {
+  background: var(--white);
+  border: var(--border);
+  width: 44px; height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  font-size: 1.3rem;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.btn-icon-comic:hover {
+  transform: translate(-2px,-2px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+/* ============================================================
+   NAV BAR (Comic footer style)
+   ============================================================ */
+.comic-nav {
+  display: flex;
+  border-top: var(--border-thick);
+  background: var(--paper);
+  position: sticky;
+  bottom: 0;
+  z-index: 100;
+}
+.comic-nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  cursor: pointer;
+  border-right: 3px solid var(--ink);
+  font-family: 'Bangers', cursive;
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  gap: 2px;
+  transition: background 0.15s;
+}
+.comic-nav-item:last-child { border-right: none; }
+.comic-nav-item.active { background: var(--red); color: var(--white); }
+.comic-nav-item .nav-icon { font-size: 1.4rem; }
+
+/* ============================================================
+   FORM / UPLOAD
+   ============================================================ */
+.upload-zone {
+  border: 4px dashed var(--ink);
+  background: var(--paper-dark);
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.2s;
+  position: relative;
+}
+.upload-zone:hover, .upload-zone.drag-over {
+  background: #ffeeb8;
+}
+.upload-zone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.select-comic {
+  font-family: 'Comic Neue', cursive;
+  font-weight: 700;
+  border: var(--border);
+  background: var(--white);
+  padding: 8px 12px;
+  width: 100%;
+  font-size: 1rem;
+  box-shadow: var(--shadow-sm);
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0l6 8 6-8z' fill='%23111'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
+}
+
+/* ============================================================
+   REMINDER CARDS (Comic Caption style)
+   ============================================================ */
+.reminder-panel {
+  border: var(--border);
+  background: var(--white);
+  padding: 12px;
+  position: relative;
+  box-shadow: var(--shadow-sm);
+}
+.reminder-panel::before {
+  content: attr(data-time);
+  position: absolute;
+  top: -1px;
+  right: 8px;
+  background: var(--red);
+  color: var(--white);
+  font-family: 'Bangers', cursive;
+  font-size: 0.85rem;
+  padding: 1px 8px;
+  border: 2px solid var(--ink);
+  border-top: none;
+  letter-spacing: 0.05em;
+}
+.reminder-panel.next-up {
+  border-color: var(--red);
+  border-width: 5px;
+  background: #FFF5F5;
+}
+.reminder-panel.done {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+
+.subject-tag {
+  font-family: 'Bangers', cursive;
+  font-size: 1.5rem;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+}
+.room-tag {
+  font-family: 'Comic Neue', cursive;
+  font-size: 0.78rem;
+  color: var(--ink-mid);
+  font-weight: 700;
+}
+
+/* "Next Up" badge */
+.next-badge {
+  background: var(--red);
+  color: var(--white);
+  font-family: 'Bangers', cursive;
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border: 2px solid var(--ink);
+  letter-spacing: 0.08em;
+  display: inline-block;
+}
+
+/* ============================================================
+   ONBOARDING STEPS
+   ============================================================ */
+.step-dots {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  padding: 10px 0;
+}
+.step-dot {
+  width: 12px; height: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--white);
+  transition: background 0.2s;
+}
+.step-dot.active { background: var(--red); }
+.step-dot.done   { background: var(--ink); }
+
+/* Install step panels */
+.install-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px;
+  border: 3px solid var(--ink);
+  background: var(--paper);
+  margin-bottom: 8px;
+  box-shadow: var(--shadow-sm);
+}
+.install-step-num {
+  width: 32px; height: 32px;
+  min-width: 32px;
+  background: var(--red);
+  color: var(--white);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Bangers', cursive;
+  font-size: 1.1rem;
+}
+
+/* ============================================================
+   CLOCK PANEL
+   ============================================================ */
+.clock-panel {
+  background: var(--ink);
+  color: var(--yellow);
+  font-family: 'Bangers', cursive;
+  font-size: 2.4rem;
+  letter-spacing: 0.1em;
+  padding: 12px 16px;
+  border: var(--border);
+  text-align: center;
+  position: relative;
+}
+.clock-date {
+  font-size: 0.8rem;
+  color: var(--paper-dark);
+  letter-spacing: 0.12em;
+  font-family: 'Comic Neue', cursive;
+  font-weight: 700;
+  margin-top: -4px;
+}
+
+/* ============================================================
+   TOAST NOTIFICATIONS
+   ============================================================ */
+.toast-container {
+  position: fixed;
+  top: 16px; left: 50%; transform: translateX(-50%);
+  z-index: 999;
+  width: 90%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  background: var(--white);
+  border: var(--border);
+  padding: 12px 16px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: all;
+  animation: slide-in-top 0.4s cubic-bezier(0.175,0.885,0.32,1.275) both;
+}
+.toast.hiding { animation: slide-out-top 0.3s ease-in forwards; }
+.toast-icon { font-size: 1.8rem; }
+.toast-body { flex: 1; }
+.toast-title {
+  font-family: 'Bangers', cursive;
+  font-size: 1.1rem;
+  letter-spacing: 0.04em;
+}
+.toast-msg {
+  font-size: 0.8rem;
+  color: var(--ink-mid);
+}
+.toast-close {
+  background: none; border: none;
+  cursor: pointer; font-size: 1rem;
+  color: var(--ink-mid);
+}
+
+/* ============================================================
+   UTILITY
+   ============================================================ */
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-center { justify-content: center; }
+.justify-between { justify-content: space-between; }
+.gap-1 { gap: 4px; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.gap-4 { gap: 16px; }
+.p-2 { padding: 8px; }
+.p-3 { padding: 12px; }
+.p-4 { padding: 16px; }
+.px-4 { padding-left: 16px; padding-right: 16px; }
+.py-2 { padding-top: 8px; padding-bottom: 8px; }
+.py-3 { padding-top: 12px; padding-bottom: 12px; }
+.mt-1 { margin-top: 4px; }
+.mt-2 { margin-top: 8px; }
+.mt-3 { margin-top: 12px; }
+.mb-2 { margin-bottom: 8px; }
+.w-full { width: 100%; }
+.text-center { text-align: center; }
+.text-white { color: var(--white); }
+.text-red { color: var(--red); }
+.text-yellow { color: var(--yellow); }
+.hidden { display: none !important; }
+.relative { position: relative; }
+.overflow-hidden { overflow: hidden; }
+.z-10 { z-index: 10; }
+
+/* Screen transitions */
+.screen { display: none; }
+.screen.active { display: flex; flex-direction: column; min-height: 100vh; }
+
+/* ============================================================
+   KEYFRAME ANIMATIONS
+   ============================================================ */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-12px); }
+}
+@keyframes swing {
+  0%   { transform: rotate(-4deg); }
+  50%  { transform: rotate(4deg); }
+  100% { transform: rotate(-4deg); }
+}
+@keyframes bounce {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-8px); }
+}
+@keyframes burst-pop {
+  from { transform: rotate(-5deg) scale(0.3); opacity: 0; }
+  to   { transform: rotate(-5deg) scale(1);   opacity: 1; }
+}
+@keyframes slide-in-right {
+  from { transform: translateX(60px); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+@keyframes slide-in-top {
+  from { transform: translateY(-30px); opacity: 0; }
+  to   { transform: translateY(0);     opacity: 1; }
+}
+@keyframes slide-out-top {
+  from { transform: translateY(0);    opacity: 1; }
+  to   { transform: translateY(-30px); opacity: 0; }
+}
+@keyframes panel-pop {
+  from { transform: scale(0.92); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+
+.animate-panel { animation: panel-pop 0.35s cubic-bezier(0.175,0.885,0.32,1.275) both; }
+
+/* Stagger children */
+.stagger > * { animation: panel-pop 0.35s cubic-bezier(0.175,0.885,0.32,1.275) both; }
+.stagger > *:nth-child(1) { animation-delay: 0.05s; }
+.stagger > *:nth-child(2) { animation-delay: 0.12s; }
+.stagger > *:nth-child(3) { animation-delay: 0.19s; }
+.stagger > *:nth-child(4) { animation-delay: 0.26s; }
+.stagger > *:nth-child(5) { animation-delay: 0.33s; }
+.stagger > *:nth-child(6) { animation-delay: 0.40s; }
+
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--paper-dark); }
+::-webkit-scrollbar-thumb { background: var(--ink); border: 2px solid var(--paper-dark); }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 360px) {
+  h1, .h1 { font-size: 2.4rem; }
+  .action-burst { font-size: 2.8rem; }
+  .sprite-img { max-height: 45vh; }
+}
+@media (min-width: 600px) {
+  .comic-page { border-left: 8px solid var(--ink); border-right: 8px solid var(--ink); }
+}
