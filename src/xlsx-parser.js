@@ -144,38 +144,54 @@ function parseSectionSheet(rows, sectionName) {
 }
 
 /**
- * Parse a cell value like:
- * "SE NB 311" → { subject: "SE", room: "NB 311", isLab: false }
- * "ML LAB NB209" → { subject: "ML", room: "NB209", isLab: true }
- * "IoT-NAA LAB GA202B" → { subject: "IoT-NAA", room: "GA202B", isLab: true }
- * "ADS CSEI+CSEII LAB NB209 /CE&DHA LAB NB309" → take first entry
+ * Parse a cell value and return structured data.
+ *
+ * CONTRACT:
+ *   - `subject`  — Short label for notification titles only (extracted from the
+ *                   START of the string, before the first '/').
+ *   - `room`     — First room code found anywhere in the full string.
+ *   - `isLab`    — true if 'LAB' appears anywhere in the full string.
+ *   - `fullText` — The COMPLETE, UNMODIFIED raw cell string. Never truncated.
+ *                   The dashboard MUST use `r.rawCell` (which is set to the raw
+ *                   cellValue before this function is called) for display, NOT
+ *                   `r.subject`, so that multi-class cells like:
+ *                     "ADS CSEI+CSEII NB 313 /CE&DHA 314 /BDA 307 /SAD 311"
+ *                   are shown in full.
+ *
+ * Bug fix: Previously `rawValue.split('/')[0]` was used as the only data source,
+ * silently discarding everything after the first slash. This is now only used
+ * to extract the short subject label; the full string is always preserved.
  */
 function parseCell(rawValue) {
-  // If multiple subjects separated by "/", take the first one
-  const primary = rawValue.split('/')[0].trim();
-  if (!primary) return null;
+  if (!rawValue || !rawValue.trim()) return null;
 
-  // Common room patterns: NB311, NB 311, GA202B, NB209, etc.
-  const roomMatch = primary.match(/\b([A-Z]{1,3}\s?\d{3}[A-Z]?)\b/i);
+  // ── Full-string checks (do NOT truncate at '/') ──
+  const isLab = /\bLAB\b/i.test(rawValue);
+
+  // First room code found anywhere in the complete cell string
+  const roomMatch = rawValue.match(/\b([A-Z]{1,3}\s?\d{3}[A-Z]?)\b/i);
   const room = roomMatch ? roomMatch[1].replace(/\s+/g, ' ').toUpperCase() : '';
 
-  // Detect lab
-  const isLab = /\bLAB\b/i.test(primary);
-
-  // Extract subject: everything before " LAB" or " NB" or " GA" or similar room indicator
-  let subject = primary
+  // ── Short subject label — from the FIRST segment only, for notification titles ──
+  // We still split here, but ONLY to derive the short label; the full text
+  // is returned separately and stored as rawCell on the Reminder object.
+  const firstSegment = rawValue.split('/')[0].trim();
+  let subject = firstSegment
     .replace(/\s+LAB\b.*/i, '')
     .replace(/\s+(NB|GA|SKL)\s*\d+.*/i, '')
     .replace(/\s+CSE[IVX]+\+?CSE[IVX]*/ig, '')
     .replace(/\s+CSE\s*[IVX]+/ig, '')
     .trim();
 
-  // Clean up trailing fluff
   subject = subject.replace(/\s+\d+$/, '').trim();
-
   if (!subject) return null;
 
-  return { subject, room, isLab };
+  return {
+    subject,   // Short label — use for notification titles
+    room,      // First room in full cell
+    isLab,     // Detected from full cell
+    fullText: rawValue,  // Complete untruncated cell string
+  };
 }
 
 /**

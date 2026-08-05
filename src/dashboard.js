@@ -246,14 +246,31 @@ function renderTodayTab(todayR, nextUp) {
 
 function renderReminderCard(r, isNext) {
   const done = isPast(r);
+  // Use rawCell (full untruncated cell text) for display.
+  // r.subject is only the short label used for notification titles.
+  const displayText = r.rawCell || r.subject;
   return `
     <div class="reminder-panel ${isNext ? 'next-up' : ''} ${done ? 'done' : ''}" data-time="${r.timeLabel}">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
-        <div>
-          <div class="subject-tag">${r.isLab ? '🧪 ' : '📚 '}${r.subject}</div>
-          <div class="room-tag" style="margin-top:2px">Room: ${r.room || 'TBA'}</div>
+        <div style="flex:1;min-width:0;">
+          <!-- Subject badge: short label for quick scan -->
+          <div class="subject-tag" style="word-break:break-word;overflow-wrap:anywhere;white-space:normal;">
+            ${r.isLab ? '🧪 ' : '📚 '}${r.subject}
+          </div>
+          <!-- Full cell text: shows all concurrent classes across '/' separators -->
+          <div class="font-comic" style="
+            font-size:0.78rem;
+            line-height:1.45;
+            color:var(--ink-mid);
+            margin-top:4px;
+            word-break:break-word;
+            overflow-wrap:anywhere;
+            white-space:normal;
+            border-left:3px solid var(--red);
+            padding-left:6px;
+          ">${displayText}</div>
         </div>
-        <div style="text-align:right;min-width:60px">
+        <div style="text-align:right;min-width:54px;flex-shrink:0;">
           ${isNext ? '<div class="next-badge" style="margin-bottom:4px">NEXT</div>' : ''}
           ${done ? '<div style="font-size:0.7rem;color:var(--ink-mid);font-weight:700">DONE ✓</div>' : ''}
         </div>
@@ -261,6 +278,7 @@ function renderReminderCard(r, isNext) {
     </div>
   `;
 }
+
 
 /* ── WEEK TAB ── */
 function renderWeekTab() {
@@ -285,11 +303,20 @@ function renderWeekTab() {
             ? `<div style="padding:10px 12px;color:var(--ink-mid)" class="font-comic font-size:0.82rem">Free day!</div>`
             : `<div style="padding:6px;display:flex;flex-direction:column;gap:4px">
                 ${byDay[day].map(r => `
-                  <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:2px solid var(--ink);background:var(--white)">
-                    <div class="font-bangers" style="font-size:0.75rem;color:var(--red);min-width:52px">${r.timeLabel}</div>
-                    <div style="flex:1">
+                  <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border:2px solid var(--ink);background:var(--white)">
+                    <div class="font-bangers" style="font-size:0.75rem;color:var(--red);min-width:52px;flex-shrink:0;padding-top:2px">${r.timeLabel}</div>
+                    <div style="flex:1;min-width:0;">
                       <div class="font-bangers" style="font-size:1rem">${r.isLab ? '🧪 ' : ''}${r.subject}</div>
-                      <div class="font-comic" style="font-size:0.72rem;color:var(--ink-mid)">${r.room || ''}</div>
+                      <!-- Full cell text with word-wrap so multi-class strings don't overflow -->
+                      <div class="font-comic" style="
+                        font-size:0.72rem;
+                        color:var(--ink-mid);
+                        margin-top:2px;
+                        word-break:break-word;
+                        overflow-wrap:anywhere;
+                        white-space:normal;
+                        line-height:1.4;
+                      ">${r.rawCell || r.room || ''}</div>
                     </div>
                   </div>
                 `).join('')}
@@ -526,12 +553,20 @@ async function processFile(file) {
     state.timetable = timetable;
     state.sections  = sections;
 
-    // Persist to localStorage (as JSON — might be large but workable)
+    // ── Bug 1 fix: write hasCompletedOnboarding BEFORE anything else ──
+    // app.js reads this key on every boot. Setting it here (immediately after a
+    // successful parse) guarantees that on any subsequent page load or refresh
+    // the user lands directly on the dashboard without going through onboarding.
     try {
-      localStorage.setItem('timetable_data', JSON.stringify(timetable));
+      localStorage.setItem('hasCompletedOnboarding', 'true');
+      localStorage.setItem('timetable_data',     JSON.stringify(timetable));
       localStorage.setItem('timetable_sections', JSON.stringify(sections));
+      // Persist the currently selected section too, so restoreState() can match it
+      if (state.selectedSection) {
+        localStorage.setItem('selected_section', state.selectedSection);
+      }
     } catch (e) {
-      console.warn('Storage quota, skipping persistence:', e);
+      console.warn('[THWIP] Storage quota exceeded, persistence skipped:', e);
     }
 
     if (statusEl) {
