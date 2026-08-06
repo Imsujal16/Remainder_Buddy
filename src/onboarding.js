@@ -75,7 +75,7 @@ const STEPS = [
     caption: 'FINAL STEP!',
     actionWord: 'ZAP!',
     actionClass: '',
-    bubbleText: 'Allow notifications so I can ping you 10 minutes before every class — even when you\'re busy doom-scrolling!',
+    bubbleText: 'Allow notifications so I can ping you 5 minutes before every class — even when you\'re busy doom-scrolling!',
     nextLabel: '🔔 ALLOW NOTIFICATIONS',
     isNotifStep: true,
   },
@@ -437,7 +437,7 @@ function renderStep(container, stepIndex) {
         nextBtn.textContent = 'REQUESTING...';
         const result = await requestNotificationPermission();
         if (result === 'granted') {
-          renderToast('THWIP! 🕷️', 'Notifications enabled! I\'ll remind you 10 min before class!', '🔔', 4000);
+          renderToast('THWIP! 🕷️', 'Notifications enabled! I\'ll remind you 5 min before class!', '🔔', 4000);
           finishOnboarding();
         } else if (result === 'denied') {
           renderToast('Uh oh!', 'Notifications blocked — enable them in browser settings.', '⚠️', 6000);

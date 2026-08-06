@@ -614,7 +614,7 @@ async function processFile(file) {
 
           renderToast(
             'THWIP! Notifications Active! 🕷️',
-            `Push reminders armed for ${sectionToSave}. You'll get a notification 10 min before each class!`,
+            `Push reminders armed for ${sectionToSave}. You'll get a notification 5 min before each class!`,
             '🔔',
             8000
           );
