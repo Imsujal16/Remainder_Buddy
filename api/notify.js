@@ -18,19 +18,18 @@ const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore }                  = require('firebase-admin/firestore');
 const { getMessaging }                  = require('firebase-admin/messaging');
 
-/* ── Singleton Firebase init ─────────────────────────────────────────────────
-   Vercel may reuse the same function container across invocations.
-   getApps().length guard prevents "app already exists" error on warm starts.  */
-if (!getApps().length) {
-  initializeApp({
-    credential: cert(
-      JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
-    ),
-  });
+/* ── Safe Singleton Firebase init helper ── */
+function initAdmin() {
+  if (!getApps().length) {
+    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+    if (!raw) {
+      throw new Error('FIREBASE_SERVICE_ACCOUNT environment variable is missing in Vercel settings');
+    }
+    const serviceAccount = JSON.parse(raw);
+    initializeApp({ credential: cert(serviceAccount) });
+  }
+  return { db: getFirestore(), messaging: getMessaging() };
 }
-
-const db        = getFirestore();
-const messaging = getMessaging();
 
 /* ── Constants ── */
 const NOTIFY_BEFORE_MINUTES = 10;
@@ -114,6 +113,17 @@ module.exports = async (req, res) => {
   /* ── Only allow GET and POST ── */
   if (req.method !== 'GET' && req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  /* ── Initialize Firebase Admin safely ── */
+  let db, messaging;
+  try {
+    const admin = initAdmin();
+    db = admin.db;
+    messaging = admin.messaging;
+  } catch (err) {
+    console.error('[THWIP] Init error:', err.message);
+    return res.status(500).json({ ok: false, error: err.message });
   }
 
   /* ── Security: verify secret token set in Vercel + cron-job.org ──
