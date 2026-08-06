@@ -33,7 +33,7 @@ const FIREBASE_CONFIG = {
 // ── STEP 2: Paste your VAPID public key here ─────────────────────────────────
 // Firebase Console → Project Settings → Cloud Messaging → Web Push certificates
 // Click "Generate key pair" → copy the Key Pair string
-const VAPID_KEY = 'BEj7yyO_xuNcbk-xx7sYHfkd9Y2PY3m-7udHKZyncMm04rgIN2NhWGLdVBXvmHIJS8J1f-3IIu_Zt7IGg-5db2k';
+const VAPID_KEY = 'BIhEfKennJV3s-s3_JeAoCO2MdDL_GczCQw7ckgSQyGKIG0pgNj98l5NeWkb-YQCiYZSkel_uB_-6E4Rj_e9GmI';
 
 // ── Firestore collection name ─────────────────────────────────────────────────
 // Each document = one device, keyed by FCM token
