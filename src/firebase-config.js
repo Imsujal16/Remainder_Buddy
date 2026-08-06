@@ -21,7 +21,7 @@
 // Replace ALL placeholder values with your actual project credentials.
 // You can find these in: Firebase Console → Project Settings → General → Your Apps
 const FIREBASE_CONFIG = {
-  apiKey:            "AIzaSyBuaVKFmO_XEZl2q8Ro2kdiQ7FkecQiycA",
+  apiKey:            "AIzaSyBuaVKFmO_XEZ12q8Ro2kdiQ7FkecQiYcA",
   authDomain:        "slinger-buddy.firebaseapp.com",
   projectId:         "slinger-buddy",
   storageBucket:     "slinger-buddy.firebasestorage.app",
