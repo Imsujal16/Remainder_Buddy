@@ -5,7 +5,7 @@
  */
 
 import { renderSprite, transitionSprite } from './sprite.js';
-import { getTodayReminders, getWeekReminders } from './xlsx-parser.js';
+import { getTodayReminders, getWeekReminders, detectSubjectsForSection } from './xlsx-parser.js';
 import { scheduleAll, getNextReminder, isPast, renderToast } from './notifications.js';
 import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages } from './firebase-config.js';
 
@@ -530,18 +530,125 @@ function wireUploadEvents() {
     btnLoad.addEventListener('click', () => {
       const sel = dashContainer.querySelector('#post-parse-section');
       if (sel && sel.value) {
-        state.selectedSection = sel.value;
-        localStorage.setItem('selected_section', sel.value);
-        state.activeTab = 'today';
-        const todayR = getTodayReminders(state.timetable, state.selectedSection);
-        scheduleAll(todayR);
-        renderToast('THWIP! 🕷️', `${sel.value} loaded! ${todayR.length} classes today.`, '📅');
-        render();
+        const chosenSec = sel.value;
+        // Show subject picker modal so user can customise for the new timetable
+        showSubjectPickerModal(chosenSec, (chosenSubjs) => {
+          state.chosenSubjects = chosenSubjs;
+          if (chosenSubjs) localStorage.setItem('chosen_subjects', JSON.stringify(chosenSubjs));
+          else             localStorage.removeItem('chosen_subjects');
+
+          state.selectedSection = chosenSec;
+          localStorage.setItem('selected_section', chosenSec);
+          state.activeTab = 'today';
+          const todayR = filterSubjects(getTodayReminders(state.timetable, state.selectedSection));
+          scheduleAll(todayR);
+          renderToast('THWIP! 🕷️', `${chosenSec} loaded! ${todayR.length} classes today.`, '📅');
+          render();
+        });
       } else {
         renderToast('Oops!', 'Please select your section first!', '⚠️');
       }
     });
   }
+}
+
+/* ── Subject Picker Modal (shown after section selection in Upload tab) ── */
+function showSubjectPickerModal(section, onDone) {
+  const subjects = detectSubjectsForSection(state.timetable, section);
+  if (!subjects.length) { onDone(null); return; }  // no subjects? skip modal
+
+  let choices = subjects.filter(s => s.defaultOn).map(s => s.subject);
+
+  function buildList() {
+    return subjects.map(s => {
+      const isOn = choices.includes(s.subject);
+      let tag = '';
+      if (s.isMinor)    tag = `<span style="background:var(--red);color:#fff;font-size:0.5rem;padding:1px 4px;border:1px solid var(--ink);margin-left:4px">MINOR</span>`;
+      else if (s.isOE)  tag = `<span style="background:var(--yellow);color:var(--ink);font-size:0.5rem;padding:1px 4px;border:1px solid var(--ink);margin-left:4px">OE</span>`;
+      else if (s.isMDC) tag = `<span style="background:var(--yellow);color:var(--ink);font-size:0.5rem;padding:1px 4px;border:1px solid var(--ink);margin-left:4px">MDC</span>`;
+      return `
+        <div class="subj-modal-row" data-subj="${s.subject.replace(/"/g,'&quot;')}"
+             style="display:flex;align-items:center;gap:10px;padding:10px 12px;
+                    border:3px solid var(--ink);cursor:pointer;
+                    background:${isOn ? 'var(--blue)' : 'var(--white)'};
+                    box-shadow:3px 3px 0 var(--ink);user-select:none;">
+          <span style="font-size:1.2rem">${isOn ? '\u2705' : '\u2B1C'}</span>
+          <div style="flex:1;min-width:0">
+            <div class="font-bangers" style="font-size:0.9rem;color:${isOn ? 'white' : 'var(--ink)'}">${s.subject}${tag}</div>
+            ${s.rawCell && s.rawCell !== s.subject ? `<div class="font-comic" style="font-size:0.63rem;color:${isOn ? 'rgba(255,255,255,0.75)' : 'var(--ink-mid)'};word-break:break-word">${s.rawCell}</div>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  const overlay = document.createElement('div');
+  overlay.id = 'subj-modal-overlay';
+  overlay.innerHTML = `
+    <div style="position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:2000;display:flex;align-items:flex-end">
+      <div style="background:var(--paper);border-top:4px solid var(--ink);width:100%;max-height:82vh;display:flex;flex-direction:column">
+        <div style="padding:14px 16px 0">
+          <div class="font-bangers" style="font-size:1.25rem;letter-spacing:0.08em">PICK YOUR SUBJECTS!</div>
+          <div class="font-comic" style="font-size:0.73rem;color:var(--ink-mid);margin-top:2px">
+            Toggle OFF subjects you don't attend. Minor subjects are OFF by default.
+          </div>
+        </div>
+        <div id="subj-modal-list" style="overflow-y:auto;flex:1;padding:12px 16px;display:flex;flex-direction:column;gap:8px">
+          ${buildList()}
+        </div>
+        <div style="padding:12px 16px;border-top:2px solid var(--ink-light)">
+          <div id="subj-modal-count" class="caption-box blue" style="font-size:0.7rem;text-align:center;margin-bottom:10px">
+            ${choices.length} of ${subjects.length} subjects active
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-comic" id="subj-modal-skip" style="flex:0.5;font-size:0.8rem">SKIP →</button>
+            <button class="btn-comic red" id="subj-modal-confirm" style="flex:1">✅ CONFIRM SUBJECTS!</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  // Wire toggles
+  overlay.querySelectorAll('.subj-modal-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const subj = row.dataset.subj;
+      if (choices.includes(subj)) choices = choices.filter(s => s !== subj);
+      else choices.push(subj);
+      // Rebuild list
+      overlay.querySelector('#subj-modal-list').innerHTML = buildList();
+      overlay.querySelectorAll('.subj-modal-row').forEach(r => r.addEventListener('click', arguments.callee));
+      overlay.querySelector('#subj-modal-count').textContent = `${choices.length} of ${subjects.length} subjects active`;
+      // Re-wire after rebuild
+      wireModalToggles();
+    });
+  });
+
+  function wireModalToggles() {
+    overlay.querySelectorAll('.subj-modal-row').forEach(row => {
+      row.replaceWith(row.cloneNode(true)); // remove old listeners
+    });
+    overlay.querySelectorAll('.subj-modal-row').forEach(row => {
+      row.addEventListener('click', () => {
+        const subj = row.dataset.subj;
+        if (choices.includes(subj)) choices = choices.filter(s => s !== subj);
+        else choices.push(subj);
+        overlay.querySelector('#subj-modal-list').innerHTML = buildList();
+        overlay.querySelector('#subj-modal-count').textContent = `${choices.length} of ${subjects.length} subjects active`;
+        wireModalToggles();
+      });
+    });
+  }
+  wireModalToggles();
+
+  overlay.querySelector('#subj-modal-confirm').addEventListener('click', () => {
+    overlay.remove();
+    onDone(choices.length > 0 ? choices : null);
+  });
+  overlay.querySelector('#subj-modal-skip').addEventListener('click', () => {
+    overlay.remove();
+    onDone(null);
+  });
 }
 
 async function processFile(file) {
@@ -578,6 +685,9 @@ async function processFile(file) {
 
     state.timetable = timetable;
     state.sections  = sections;
+    // Clear old subject choices — new timetable = new subjects
+    state.chosenSubjects = null;
+    localStorage.removeItem('chosen_subjects');
 
     // ── Bug 1 fix: write hasCompletedOnboarding BEFORE anything else ──
     // app.js reads this key on every boot. Setting it here (immediately after a
@@ -642,7 +752,7 @@ async function processFile(file) {
 
           // Persist token + timetable to Firestore
           const sectionToSave = state.selectedSection || (sections.length > 0 ? sections[0] : 'unknown');
-          await saveTimetableToFirestore(token, sectionToSave, timetable);
+          await saveTimetableToFirestore(token, sectionToSave, timetable, state.chosenSubjects);
 
           renderToast(
             'THWIP! Notifications Active! 🕷️',
