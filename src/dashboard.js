@@ -7,7 +7,7 @@
 import { renderSprite, transitionSprite } from './sprite.js';
 import { getTodayReminders, getWeekReminders } from './xlsx-parser.js';
 import { scheduleAll, getNextReminder, isPast, renderToast } from './notifications.js';
-import { downloadICS } from './ics-generator.js';
+import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages } from './firebase-config.js';
 
 const DAY_NAMES  = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAY_SHORT  = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -93,73 +93,6 @@ function render() {
 
       <!-- ── BOTTOM NAV ── -->
       ${renderNav()}
-
-      <!-- ════════════════════════════════════════════════
-           SYNC ALARMS FAB — fixed web-shooter style button
-           Exports current section's timetable as .ics file
-           which iOS/Android Calendar apps import natively.
-      ═══════════════════════════════════════════════════ -->
-      ${state.timetable.length > 0 ? `
-        <div id="ics-fab-wrap" style="
-          position: fixed;
-          bottom: 74px;
-          right: 14px;
-          z-index: 200;
-          pointer-events: all;
-        ">
-          <!-- Radial burst ring -->
-          <div style="position:relative;display:inline-flex;align-items:center;justify-content:center;">
-            <!-- Action-burst ring (decorative) -->
-            <svg width="72" height="72" viewBox="0 0 72 72"
-                 style="position:absolute;inset:0;animation:fab-spin 12s linear infinite;pointer-events:none"
-                 aria-hidden="true">
-              ${Array.from({length: 12}, (_, i) => {
-                const angle = (i * 30) * Math.PI / 180;
-                const x1 = 36 + 26 * Math.cos(angle), y1 = 36 + 26 * Math.sin(angle);
-                const x2 = 36 + 34 * Math.cos(angle), y2 = 36 + 34 * Math.sin(angle);
-                return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#F5E642" stroke-width="2.5"/>`;
-              }).join('')}
-            </svg>
-            <!-- Main FAB button -->
-            <button
-              id="ics-sync-btn"
-              aria-label="Sync class alarms to calendar"
-              title="Export timetable as .ics for your Calendar app"
-              style="
-                width: 58px;
-                height: 58px;
-                border-radius: 50%;
-                background: var(--red);
-                border: 4px solid var(--ink);
-                box-shadow: 3px 3px 0 var(--ink);
-                cursor: pointer;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                justify-content: center;
-                gap: 1px;
-                position: relative;
-                z-index: 1;
-                transition: transform 0.12s ease, box-shadow 0.12s ease;
-              "
-              onmousedown="this.style.transform='translate(2px,2px)';this.style.boxShadow='1px 1px 0 var(--ink)'"
-              onmouseup="this.style.transform='';this.style.boxShadow='3px 3px 0 var(--ink)'"
-              onmouseleave="this.style.transform='';this.style.boxShadow='3px 3px 0 var(--ink)'"
-            >
-              <span style="font-size:1.3rem;line-height:1">🕸️</span>
-              <span class="font-bangers" style="font-size:0.52rem;letter-spacing:0.06em;color:var(--yellow);line-height:1.1">SYNC</span>
-              <span class="font-bangers" style="font-size:0.52rem;letter-spacing:0.06em;color:var(--white);line-height:1.1">ALARMS</span>
-            </button>
-          </div>
-        </div>
-
-        <style>
-          @keyframes fab-spin {
-            from { transform: rotate(0deg); }
-            to   { transform: rotate(360deg); }
-          }
-        </style>
-      ` : ''}
 
     </div>
   `;
@@ -543,49 +476,6 @@ function wireEvents() {
     });
   }
 
-  // ── SYNC ALARMS FAB ──
-  // Generates and downloads a .ics file for the current section.
-  // On iOS Safari and Android Chrome, tapping the downloaded file
-  // opens the native Calendar app and imports all events + alarms.
-  const syncBtn = dashContainer.querySelector('#ics-sync-btn');
-  if (syncBtn) {
-    syncBtn.addEventListener('click', () => {
-      if (!state.selectedSection) {
-        renderToast(
-          'Select a section first!',
-          'Choose your class (e.g. CSE III) from the dropdown above, then sync.',
-          '⚠️', 4000
-        );
-        return;
-      }
-      if (!state.timetable || state.timetable.length === 0) {
-        renderToast(
-          'No timetable loaded!',
-          'Upload your .xlsx first, then hit Sync Alarms.',
-          '📂', 4000
-        );
-        return;
-      }
-
-      try {
-        syncBtn.style.transform = 'scale(0.9)';
-        setTimeout(() => { syncBtn.style.transform = ''; }, 200);
-
-        const count = downloadICS(state.timetable, state.selectedSection);
-
-        renderToast(
-          'THWIP! Calendar Sync! 🕸️',
-          `Downloaded ${count} events for ${state.selectedSection}. Open the .ics file to import into your Calendar app — alarms fire 10 min before each class!`,
-          '📅',
-          8000
-        );
-      } catch (err) {
-        renderToast('Sync failed ✗', err.message, '❌', 5000);
-        console.error('[THWIP] ICS error:', err);
-      }
-    });
-  }
-
   // Mascot zone
   const mascotZone = dashContainer.querySelector('#mascot-zone');
   if (mascotZone && mascotZone.children.length === 0) {
@@ -697,6 +587,69 @@ async function processFile(file) {
           sections.map(s => `<option value="${s}">${s}</option>`).join('');
       }
     }
+
+    // ── FCM: Request permission, generate token, persist to Firestore ──
+    // Runs after a successful XLSX parse. Non-blocking — failures are toasted
+    // but do NOT interrupt the timetable load or the comic dashboard flow.
+    (async () => {
+      try {
+        // Update status to show FCM step
+        if (statusEl) {
+          const fcmEl = document.createElement('div');
+          fcmEl.className = 'caption-box mt-2';
+          fcmEl.style.cssText = 'font-size:0.7rem;background:var(--ink);color:var(--yellow)';
+          fcmEl.textContent = '🔔 Activating push notifications…';
+          statusEl.appendChild(fcmEl);
+        }
+
+        const token = await requestFCMToken();
+
+        if (token) {
+          // Register foreground message handler so in-app toasts show up
+          initForegroundMessages(renderToast);
+
+          // Persist token + timetable to Firestore
+          const sectionToSave = state.selectedSection || (sections.length > 0 ? sections[0] : 'unknown');
+          await saveTimetableToFirestore(token, sectionToSave, timetable);
+
+          renderToast(
+            'THWIP! Notifications Active! 🕷️',
+            `Push reminders armed for ${sectionToSave}. You'll get a notification 10 min before each class!`,
+            '🔔',
+            8000
+          );
+
+          // Cache token for re-use (e.g. section changes)
+          localStorage.setItem('fcm_token', token);
+
+          if (statusEl) {
+            const doneEl = document.createElement('div');
+            doneEl.className = 'caption-box mt-1';
+            doneEl.style.cssText = 'font-size:0.7rem;background:#2E7D32;color:#fff';
+            doneEl.textContent = '✅ Push notifications active!';
+            statusEl.appendChild(doneEl);
+          }
+
+        } else {
+          // Permission denied or token unavailable — inform but don't block
+          renderToast(
+            'Notifications blocked',
+            'Enable notifications in your browser settings to get class reminders.',
+            '⚠️',
+            6000
+          );
+        }
+
+      } catch (fcmErr) {
+        console.error('[THWIP] FCM/Firestore error:', fcmErr);
+        renderToast(
+          'Reminder sync failed',
+          `Could not activate push notifications: ${fcmErr.message}. Timetable is still saved locally.`,
+          '❌',
+          7000
+        );
+      }
+    })(); // IIFE — fire-and-forget, does not block UI
   } catch (err) {
     if (statusEl) {
       statusEl.innerHTML = `
