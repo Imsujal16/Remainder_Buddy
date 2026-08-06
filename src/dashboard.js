@@ -366,12 +366,11 @@ function renderUploadTab() {
       </div>
     </div>
 
-    <!-- File path shortcut -->
+    <!-- Quick tip -->
     <div class="panel panel-paper" style="padding:12px">
       <div class="caption-box" style="font-size:0.65rem;margin-bottom:8px">QUICK TIP</div>
       <div class="font-comic" style="font-size:0.8rem;line-height:1.5">
-        Your timetable file is already downloaded!<br>
-        <strong>Look for:</strong> "2024 Batch Timetable 5th Sem..."
+        📲 Get your timetable <strong>.xlsx</strong> file from your college WhatsApp group or Gmail, then drop it above!
       </div>
     </div>
   `;
