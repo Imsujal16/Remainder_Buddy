@@ -71,12 +71,11 @@ function buildMessage(token, reminder) {
 
   return {
     token,
-    /* Short notification for systems that don't support webpush overrides */
     notification: {
       title: 'THWIP! 🕷️',
       body:  `${lab}${reminder.subject || display} · Room ${room}`,
     },
-    /* Webpush override — full branded notification for PWA on browser/Android */
+    /* Webpush override — Android / Chrome / Edge */
     webpush: {
       notification: {
         title:              'THWIP! 🕷️',
@@ -94,6 +93,21 @@ function buildMessage(token, reminder) {
       },
       fcmOptions: { link: PWA_URL },
     },
+    /* APNs override — iOS Safari PWA (best-effort, Apple restricts killed apps) */
+    apns: {
+      payload: {
+        aps: {
+          alert: {
+            title: 'THWIP! 🕷️',
+            body:  `${lab}${display} · 📍 ${room}`,
+          },
+          sound: 'default',
+          badge: 1,
+          'content-available': 1,
+        },
+      },
+      fcmOptions: { link: PWA_URL },
+    },
     /* Data payload readable by the service worker */
     data: {
       subject:   String(reminder.subject   || ''),
@@ -105,6 +119,7 @@ function buildMessage(token, reminder) {
     },
   };
 }
+
 
 /* ════════════════════════════════════════════════════════════════════════════
    MAIN HANDLER — called by Vercel on every HTTP request from cron-job.org
