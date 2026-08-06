@@ -228,13 +228,6 @@ function renderTodayTab(todayR, nextUp) {
       </div>
     `}
 
-    <!-- ⚡ 1-Tap Test Notification Panel -->
-    <div style="background:var(--yellow);border:var(--border);padding:8px 12px;text-align:center;">
-      <button id="btn-test-push" class="font-bangers" style="width:100%;background:var(--red);color:white;border:3px solid var(--ink);padding:10px;font-size:1.2rem;letter-spacing:0.05em;cursor:pointer;box-shadow:3px 3px 0 var(--ink);text-transform:uppercase;">
-        ⚡ TEST PUSH NOTIFICATION (THWIP! 🕷️)
-      </button>
-    </div>
-
     <!-- Today's missions list -->
     <div style="background:var(--paper);border:var(--border);padding:0">
       <div style="background:var(--ink);padding:8px 12px;border-bottom:3px solid var(--ink);">
@@ -471,49 +464,6 @@ function wireEvents() {
       const todayR = getTodayReminders(state.timetable, state.selectedSection);
       scheduleAll(todayR);
       render();
-    });
-  }
-
-  // 🕷️ TEST NOTIFICATION BUTTON (1-Tap Test)
-  const btnTestPush = dashContainer.querySelector('#btn-test-push');
-  if (btnTestPush) {
-    btnTestPush.addEventListener('click', async () => {
-      try {
-        renderToast('Testing Notifications... 🕷️', 'Acquiring token & sending test alert in 3s!', '🔔', 3000);
-        const token = await requestFCMToken();
-        if (token) {
-          localStorage.setItem('fcm_token', token);
-          if (state.selectedSection && state.timetable.length > 0) {
-            saveTimetableToFirestore(token, state.selectedSection, state.timetable).catch(() => {});
-          }
-          // Schedule a 3-second delayed native notification so user can test background alerts
-          setTimeout(() => {
-            if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-              navigator.serviceWorker.ready.then(reg => {
-                reg.showNotification('THWIP! 🕷️ (Test Alert)', {
-                  body: 'ADS · Room NB 311\nClass starting in 10 minutes!',
-                  icon: './crouch.png',
-                  badge: './crouch.png',
-                  tag: 'thwip-test-notif',
-                  requireInteraction: true,
-                });
-              });
-            } else if (Notification.permission === 'granted') {
-              new Notification('THWIP! 🕷️ (Test Alert)', {
-                body: 'ADS · Room NB 311\nClass starting in 10 minutes!',
-                icon: './crouch.png'
-              });
-            }
-          }, 3000);
-
-          renderToast('THWIP! Active! 🕷️', 'MINIMIZE APP NOW! Notification pops up in 3 seconds.', '✅', 6000);
-        } else {
-          renderToast('Notifications Blocked ⚠️', 'Please allow notification permission in your browser settings.', '❌', 5000);
-        }
-      } catch (err) {
-        console.error('[THWIP] Notif test error:', err);
-        renderToast('Notif Error', err.message, '❌', 5000);
-      }
     });
   }
 
