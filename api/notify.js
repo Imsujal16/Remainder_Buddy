@@ -2,7 +2,7 @@
  * api/notify.js — Vercel Serverless Function
  *
  * Called every minute by cron-job.org (free, no credit card).
- * Checks Firestore → finds classes starting in 10 min → sends FCM push.
+ * Checks Firestore → finds classes starting in 5 min → sends FCM push.
  *
  * ─── Environment variables (set in Vercel Dashboard → Settings → Env Vars) ───
  *   FIREBASE_SERVICE_ACCOUNT   Full JSON string from serviceAccountKey.json
@@ -32,11 +32,35 @@ function initAdmin() {
 }
 
 /* ── Constants ── */
-const NOTIFY_BEFORE_MINUTES = 10;
-const CLASS_HOUR_START      = 8;   // First reminder checked from 8:50 AM IST (for 9 AM class)
+const NOTIFY_BEFORE_MINUTES = 5;
+const CLASS_HOUR_START      = 7;   // First reminder fires at 8:55 AM (5 min before 9 AM first class)
 const CLASS_HOUR_END        = 18;  // Reminders stop checking after 6:00 PM IST (classes end by 6 PM)
 const PWA_URL   = 'https://remainder-buddy.vercel.app'; // ← your Vercel URL
 const ICON_URL  = `${PWA_URL}/crouch.png`;
+
+/* ── Spider-Man flavoured first-class-of-day messages (rotating) ── */
+const FIRST_CLASS_LINES = [
+  {
+    title: 'RISE & THWIP! 🕷️',
+    body:  (sub, room) => `First mission of the day — ${sub} 📍 ${room} in 5 min. Spider-senses: ACTIVATED!`,
+  },
+  {
+    title: 'WITH GREAT POWER... 🕸️',
+    body:  (sub, room) => `...comes attendance! ${sub} · 📍 ${room} starts in 5 min. Don't ghost it, hero!`,
+  },
+  {
+    title: '🦸 SUIT UP, HERO!',
+    body:  (sub, room) => `Day's first mission: ${sub} · 📍 ${room} — 5 min to go. No web-slinging in the hallways!`,
+  },
+  {
+    title: 'GOOD MORNING, HERO! ☀️🕷️',
+    body:  (sub, room) => `${sub} · 📍 ${room} in 5 min! Even Spider-Man shows up on time. Mostly.`,
+  },
+  {
+    title: 'THWIP THWIP! WAKE UP! 🕸️',
+    body:  (sub, room) => `First class alert: ${sub} · 📍 ${room} in 5 min. Your city needs you... in the lecture hall!`,
+  },
+];
 
 /* ── Get current date/time in IST without any library ── */
 function getNowIST() {
@@ -54,13 +78,74 @@ function getNowIST() {
   return new Date(s.replace(',', ''));
 }
 
-/* ── Compute notification fire time (classTime − 10 min) ── */
+/* ── Compute notification fire time (classTime − 5 min) ── */
 function getNotifTime(classHour, classMinute) {
   let notifMinute = classMinute - NOTIFY_BEFORE_MINUTES;
   let notifHour   = classHour;
   if (notifMinute < 0) { notifMinute += 60; notifHour -= 1; }
   if (notifHour   < 0)   notifHour   += 24;
   return { notifHour, notifMinute };
+}
+
+/* ── Get the first class of the day for a timetable on a given weekday ── */
+function getFirstClassToday(timetable, dayOfWeek) {
+  const todayClasses = timetable
+    .filter(r => r.day === dayOfWeek)
+    .sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
+  return todayClasses[0] || null;
+}
+
+/* ── Build special first-class Spider-Man notification ── */
+function buildFirstClassMessage(token, reminder) {
+  const display = reminder.rawCell || reminder.subject || 'Class';
+  const room    = reminder.room    || 'TBA';
+  const lab     = reminder.isLab  ? '🧪 LAB · ' : '';
+
+  // Pick a line based on the day-of-week so it rotates predictably
+  const line = FIRST_CLASS_LINES[reminder.day % FIRST_CLASS_LINES.length];
+  const title = line.title;
+  const body  = `${lab}${line.body(reminder.subject || display, room)}`;
+
+  return {
+    token,
+    notification: { title, body: `${lab}${reminder.subject || display} · Room ${room}` },
+    webpush: {
+      notification: {
+        title,
+        body,
+        icon:               ICON_URL,
+        badge:              ICON_URL,
+        requireInteraction: true,
+        vibrate:            [300, 100, 300, 100, 300, 100, 300],
+        tag:                `thwip-first-${reminder.day}-${reminder.hour}-${reminder.minute}`,
+        timestamp:          Date.now(),
+        actions: [
+          { action: 'open',    title: '🕷️ Swing to Class!' },
+          { action: 'dismiss', title: '✕ Later'           },
+        ],
+      },
+      fcmOptions: { link: PWA_URL },
+    },
+    apns: {
+      payload: {
+        aps: {
+          alert: { title, body },
+          sound: 'default',
+          badge: 1,
+          'content-available': 1,
+        },
+      },
+      fcmOptions: { link: PWA_URL },
+    },
+    data: {
+      subject:   String(reminder.subject   || ''),
+      room:      String(reminder.room      || ''),
+      rawCell:   String(reminder.rawCell   || ''),
+      timeLabel: String(reminder.timeLabel || ''),
+      url:       PWA_URL,
+      type:      'first_class_reminder',
+    },
+  };
 }
 
 /* ── Build FCM message for a single class reminder ── */
@@ -192,8 +277,17 @@ module.exports = async (req, res) => {
       const { notifHour, notifMinute } = getNotifTime(reminder.hour, reminder.minute);
       if (notifHour !== currentHour || notifMinute !== currentMinute) continue;
 
-      // ✅ Match — this class fires in exactly NOTIFY_BEFORE_MINUTES
-      sendJobs.push({ token, message: buildMessage(token, reminder), reminder });
+      // ✅ Match — check if this is the first class of the day (gets special Spidey notification)
+      const firstClass   = getFirstClassToday(timetable, todayDayOfWeek);
+      const isFirstClass = firstClass &&
+        firstClass.hour   === reminder.hour &&
+        firstClass.minute === reminder.minute;
+
+      const message = isFirstClass
+        ? buildFirstClassMessage(token, reminder)
+        : buildMessage(token, reminder);
+
+      sendJobs.push({ token, message, reminder, isFirstClass });
     }
   }
 
@@ -204,10 +298,11 @@ module.exports = async (req, res) => {
 
   /* ── Fire all notifications in parallel ── */
   const results = await Promise.allSettled(
-    sendJobs.map(async ({ token, message, reminder }) => {
+    sendJobs.map(async ({ token, message, reminder, isFirstClass }) => {
       try {
         await messaging.send(message);
-        console.log(`[THWIP] ✅ Sent to ${token.slice(0,15)}… → ${reminder.subject} @ ${reminder.timeLabel}`);
+        const tag = isFirstClass ? '🌅 FIRST CLASS' : '📚 CLASS';
+        console.log(`[THWIP] ✅ ${tag} sent to ${token.slice(0,15)}… → ${reminder.subject} @ ${reminder.timeLabel}`);
         return { success: true, token };
       } catch (err) {
         console.error(`[THWIP] ❌ Failed ${token.slice(0,15)}…:`, err.code);
