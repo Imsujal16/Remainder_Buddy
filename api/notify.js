@@ -33,8 +33,8 @@ function initAdmin() {
 
 /* ── Constants ── */
 const NOTIFY_BEFORE_MINUTES = 10;
-const CLASS_HOUR_START      = 0;   // Allow testing at any hour
-const CLASS_HOUR_END        = 24;  // Allow testing at any hour
+const CLASS_HOUR_START      = 8;   // First reminder checked from 8:50 AM IST (for 9 AM class)
+const CLASS_HOUR_END        = 18;  // Reminders stop checking after 6:00 PM IST (classes end by 6 PM)
 const PWA_URL   = 'https://remainder-buddy.vercel.app'; // ← your Vercel URL
 const ICON_URL  = `${PWA_URL}/crouch.png`;
 
