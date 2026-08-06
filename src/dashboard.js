@@ -75,9 +75,6 @@ function render() {
           <div class="font-bangers text-yellow" style="font-size:0.75rem;letter-spacing:0.2em">REMINDER BUDDY</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
-          <button id="btn-test-push" class="font-bangers" style="background:var(--yellow);color:var(--ink);border:2px solid var(--ink);padding:4px 8px;font-size:0.85rem;cursor:pointer;box-shadow:2px 2px 0 var(--ink);border-radius:4px;" title="Test Push Notification">
-            🕷️ TEST NOTIF
-          </button>
           <div id="header-clock" class="font-bangers text-white" style="font-size:1.3rem;letter-spacing:0.1em"></div>
           <div id="notif-icon" title="Notifications" style="cursor:pointer;font-size:1.4rem">🔔</div>
         </div>
