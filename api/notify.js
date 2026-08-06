@@ -33,8 +33,8 @@ function initAdmin() {
 
 /* ── Constants ── */
 const NOTIFY_BEFORE_MINUTES = 10;
-const CLASS_HOUR_START      = 7;   // Skip Firestore reads before 7 AM IST
-const CLASS_HOUR_END        = 19;  // Skip Firestore reads after  7 PM IST
+const CLASS_HOUR_START      = 8;   // First reminder can fire from 8:50 AM IST (for 9:00 AM class)
+const CLASS_HOUR_END        = 18;  // No reminders checked after 6:00 PM IST (classes end by 6 PM)
 const PWA_URL   = 'https://remainder-buddy.vercel.app'; // ← your Vercel URL
 const ICON_URL  = `${PWA_URL}/crouch.png`;
 
