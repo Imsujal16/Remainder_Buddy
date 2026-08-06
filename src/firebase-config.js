@@ -21,12 +21,13 @@
 // Replace ALL placeholder values with your actual project credentials.
 // You can find these in: Firebase Console → Project Settings → General → Your Apps
 const FIREBASE_CONFIG = {
-  apiKey:            "YOUR_API_KEY",
-  authDomain:        "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId:         "YOUR_PROJECT_ID",
-  storageBucket:     "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId:             "YOUR_APP_ID",
+  apiKey:            "AIzaSyBuaVKFmO_XEZl2q8Ro2kdiQ7FkecQiycA",
+  authDomain:        "slinger-buddy.firebaseapp.com",
+  projectId:         "slinger-buddy",
+  storageBucket:     "slinger-buddy.firebasestorage.app",
+  messagingSenderId: "219750102323",
+  appId:             "1:219750102323:web:7e6353ab48422521d7fa46",
+  measurementId:     "G-Y00BTC0SSS",
 };
 
 // ── STEP 2: Paste your VAPID public key here ─────────────────────────────────

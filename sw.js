@@ -24,12 +24,13 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-com
 /* ── 2. Firebase config — MUST MATCH src/firebase-config.js ─────────────────
         Replace ALL placeholder values with your actual credentials.          */
 const FIREBASE_CONFIG = {
-  apiKey:            "YOUR_API_KEY",
-  authDomain:        "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId:         "YOUR_PROJECT_ID",
-  storageBucket:     "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId:             "YOUR_APP_ID",
+  apiKey:            "AIzaSyBuaVKFmO_XEZl2q8Ro2kdiQ7FkecQiycA",
+  authDomain:        "slinger-buddy.firebaseapp.com",
+  projectId:         "slinger-buddy",
+  storageBucket:     "slinger-buddy.firebasestorage.app",
+  messagingSenderId: "219750102323",
+  appId:             "1:219750102323:web:7e6353ab48422521d7fa46",
+  measurementId:     "G-Y00BTC0SSS",
 };
 /* ─────────────────────────────────────────────────────────────────────────── */
 
