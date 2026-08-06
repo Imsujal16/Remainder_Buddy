@@ -12,13 +12,15 @@
 
 import { renderSprite, transitionSprite } from './sprite.js';
 import { requestNotificationPermission, renderToast } from './notifications.js';
-import { parseXLSX } from './xlsx-parser.js';
+import { parseXLSX, detectSubjectsForSection } from './xlsx-parser.js';
 
 /* Tracks which section was picked during onboarding */
 let chosenSection = null;
 /* Timetable + sections parsed during onboarding */
 let _parsedTimetable = [];
 let _parsedSections  = [];
+/* Subject selection — null means "use all subjects" */
+let _chosenSubjects  = null;
 
 const STEPS = [
   {
@@ -54,6 +56,18 @@ const STEPS = [
     bubbleText: 'Drop your timetable .xlsx file below — I\'ll auto-detect all sections and you pick yours!',
     nextLabel: 'LOCKED IN! →',
     isClassStep: true,
+  },
+  {
+    sprite: 'crouch',
+    anim: 'animate-bounce',
+    bgGradient: 'linear-gradient(160deg, #f3e5f5 0%, #e8eaf6 60%, #e3f2fd 100%)',
+    captionColor: 'blue',
+    caption: 'MY SUBJECTS',
+    actionWord: 'PICK!',
+    actionClass: 'blue',
+    bubbleText: 'Toggle OFF subjects you don\'t attend — like minors or electives you haven\'t chosen. Everything else stays ON by default!',
+    nextLabel: 'SORTED! ALL SET! →',
+    isSubjectStep: true,
   },
   {
     sprite: 'swing1',
@@ -233,7 +247,73 @@ function renderTimetableUploadPanel() {
   `;
 }
 
-/* ── State ── */
+/* —— Subject Selection Panel —— */
+function renderSubjectPickerPanel() {
+  if (!_parsedTimetable.length || !chosenSection) {
+    return `<div class="font-comic mt-3" style="font-size:0.8rem;text-align:center;color:var(--ink-mid)">Upload a timetable and pick your section first!</div>`;
+  }
+
+  const subjects = detectSubjectsForSection(_parsedTimetable, chosenSection);
+  if (!subjects.length) {
+    return `<div class="font-comic mt-3" style="font-size:0.8rem;text-align:center;color:var(--ink-mid)">No subjects found. Tap Next to continue.</div>`;
+  }
+
+  // Initialise defaults if not yet set
+  if (!_chosenSubjects) {
+    _chosenSubjects = subjects.filter(s => s.defaultOn).map(s => s.subject);
+    localStorage.setItem('chosen_subjects', JSON.stringify(_chosenSubjects));
+  }
+
+  const activeCount = _chosenSubjects.length;
+
+  return `
+    <div style="margin-top:10px;">
+      <div class="font-comic" style="font-size:0.74rem;color:var(--ink-mid);margin-bottom:10px;line-height:1.4;">
+        Tap to toggle. • <strong>MINOR</strong> subjects are OFF by default — turn ON if you have that minor!
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${subjects.map(s => {
+          const isOn = _chosenSubjects.includes(s.subject);
+          let tag = '';
+          if (s.isMinor)    tag = `<span style="background:var(--red);color:white;font-size:0.52rem;padding:1px 5px;border:1px solid var(--ink);margin-left:5px;letter-spacing:0.08em">MINOR</span>`;
+          else if (s.isOE)  tag = `<span style="background:var(--yellow);color:var(--ink);font-size:0.52rem;padding:1px 5px;border:1px solid var(--ink);margin-left:5px;letter-spacing:0.08em">OE</span>`;
+          else if (s.isMDC) tag = `<span style="background:var(--yellow);color:var(--ink);font-size:0.52rem;padding:1px 5px;border:1px solid var(--ink);margin-left:5px;letter-spacing:0.08em">MDC</span>`;
+          return `
+            <div class="subject-toggle"
+                 data-subj="${s.subject.replace(/"/g, '&quot;')}"
+                 style="
+                   display:flex;align-items:center;gap:10px;
+                   padding:10px 12px;
+                   border:3px solid var(--ink);
+                   background:${isOn ? 'var(--blue)' : 'var(--white)'};
+                   cursor:pointer;
+                   box-shadow:3px 3px 0 var(--ink);
+                   transition:background 0.12s;
+                   user-select:none;
+                 ">
+              <span style="font-size:1.25rem;flex-shrink:0">${isOn ? '\u2705' : '\u2B1C'}</span>
+              <div style="flex:1;min-width:0;">
+                <div class="font-bangers" style="font-size:0.92rem;letter-spacing:0.04em;color:${isOn ? 'white' : 'var(--ink)'}">
+                  ${s.subject}${tag}
+                </div>
+                ${s.rawCell && s.rawCell !== s.subject ? `
+                  <div class="font-comic" style="font-size:0.65rem;color:${isOn ? 'rgba(255,255,255,0.75)' : 'var(--ink-mid)'};margin-top:2px;word-break:break-word;overflow-wrap:anywhere">
+                    ${s.rawCell}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+      <div class="caption-box blue mt-3" style="font-size:0.7rem;text-align:center;">
+        ${activeCount} of ${subjects.length} subjects active — notifs only for these
+      </div>
+    </div>
+  `;
+}
+
+/* —— State —— */
 let currentStep = 0;
 let onComplete = null;
 let _container = null;
@@ -248,8 +328,10 @@ export function initOnboarding(container, completeCb) {
   try {
     const saved = localStorage.getItem('timetable_sections');
     if (saved) _parsedSections = JSON.parse(saved);
-    const savedTT = localStorage.getItem('timetable');
+    const savedTT = localStorage.getItem('timetable_data') || localStorage.getItem('timetable');
     if (savedTT) _parsedTimetable = JSON.parse(savedTT);
+    const savedCS = localStorage.getItem('chosen_subjects');
+    if (savedCS) _chosenSubjects = JSON.parse(savedCS);
   } catch (_) { /* ignore */ }
 
   renderStep(container, currentStep);
@@ -286,7 +368,7 @@ function renderStep(container, stepIndex) {
 
       <!-- Sprite panel -->
       <div id="sprite-zone" class="sprite-wrap"
-           style="flex:1;min-height:${step.isClassStep ? '20vh' : '42vh'};position:relative;z-index:5;">
+           style="flex:1;min-height:${(step.isClassStep || step.isSubjectStep) ? '20vh' : '42vh'};position:relative;z-index:5;">
       </div>
 
       <!-- Content panel (scrollable on class step) -->
@@ -296,7 +378,7 @@ function renderStep(container, stepIndex) {
         padding:16px 16px 0;
         position:relative;
         z-index:10;
-        ${step.isClassStep ? 'max-height:72vh;overflow-y:auto;' : ''}
+        ${(step.isClassStep || step.isSubjectStep) ? 'max-height:72vh;overflow-y:auto;' : ''}
       ">
 
         <!-- Speech bubble -->
@@ -309,6 +391,9 @@ function renderStep(container, stepIndex) {
 
         <!-- Timetable upload + section picker -->
         ${step.isClassStep ? renderTimetableUploadPanel() : ''}
+
+        <!-- Subject selection -->
+        ${step.isSubjectStep ? renderSubjectPickerPanel() : ''}
 
         <!-- Step progress dots -->
         <div class="step-dots mt-3">
@@ -385,7 +470,7 @@ function renderStep(container, stepIndex) {
 
         // Persist so dashboard can read it
         localStorage.setItem('timetable_sections', JSON.stringify(sections));
-        localStorage.setItem('timetable',          JSON.stringify(timetable));
+        localStorage.setItem('timetable_data',      JSON.stringify(timetable));
 
         // Auto-select if only one section
         if (sections.length === 1) {
@@ -409,6 +494,23 @@ function renderStep(container, stepIndex) {
         }
       }
     }
+  }
+
+  // —— Wire subject toggles ——
+  if (step.isSubjectStep) {
+    container.querySelectorAll('.subject-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const subj = btn.dataset.subj;
+        if (!_chosenSubjects) _chosenSubjects = [];
+        if (_chosenSubjects.includes(subj)) {
+          _chosenSubjects = _chosenSubjects.filter(s => s !== subj);
+        } else {
+          _chosenSubjects.push(subj);
+        }
+        localStorage.setItem('chosen_subjects', JSON.stringify(_chosenSubjects));
+        renderStep(container, stepIndex);
+      });
+    });
   }
 
   // Back button
@@ -473,6 +575,8 @@ function transitionAndRender(container, stepIndex) {
 
 function finishOnboarding() {
   localStorage.setItem('pwa_onboarded', 'true');
+  localStorage.setItem('hasCompletedOnboarding', 'true');
+  if (_chosenSubjects) localStorage.setItem('chosen_subjects', JSON.stringify(_chosenSubjects));
   if (typeof onComplete === 'function') onComplete({ selectedSection: chosenSection });
 }
 

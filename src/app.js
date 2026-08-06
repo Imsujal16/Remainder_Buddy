@@ -102,9 +102,14 @@ async function registerSW() {
 /* ── Restore persisted state from localStorage ── */
 function restoreState() {
   try {
-    const ttRaw  = localStorage.getItem('timetable_data');
+    const ttRaw  = localStorage.getItem('timetable_data') || localStorage.getItem('timetable');
     const secRaw = localStorage.getItem('timetable_sections');
     const selSec = localStorage.getItem('selected_section');
+    const chosenSubjectsRaw = localStorage.getItem('chosen_subjects');
+    let chosenSubjects = null;
+    try {
+      if (chosenSubjectsRaw) chosenSubjects = JSON.parse(chosenSubjectsRaw);
+    } catch { /* ignore */ }
 
     if (!ttRaw || !secRaw) return null;
 
@@ -129,6 +134,7 @@ function restoreState() {
       timetable,
       sections: normSections,
       selectedSection: matchedSection,
+      chosenSubjects,
       activeTab: 'today',
     };
   } catch (e) {

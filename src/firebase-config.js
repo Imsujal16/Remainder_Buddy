@@ -123,9 +123,10 @@ export async function requestFCMToken() {
  * @param {string}  token      FCM device token
  * @param {string}  section    Selected section name
  * @param {Array}   timetable  Parsed Reminder objects
+ * @param {Array}   chosenSubjects  Array of chosen subject names
  * @returns {Promise<void>}
  */
-export async function saveTimetableToFirestore(token, section, timetable) {
+export async function saveTimetableToFirestore(token, section, timetable, chosenSubjects = null) {
   if (!token || !section || !timetable?.length) {
     console.warn('[THWIP] saveTimetableToFirestore: missing params, skipping.');
     return;
@@ -137,6 +138,7 @@ export async function saveTimetableToFirestore(token, section, timetable) {
       token,
       section,
       timetable,           // Full array — Firestore 1MB doc limit is plenty for one semester
+      chosenSubjects,      // Null = all subjects; array = filtered list
       lastUpdated: serverTimestamp(),
     }, { merge: true });   // merge:true preserves createdAt on subsequent uploads
 

@@ -193,6 +193,8 @@ function parseSectionSheet(rows, sectionName) {
  */
 function parseCell(rawValue) {
   if (!rawValue || !rawValue.trim()) return null;
+  // Clean embedded newlines (e.g. "OE & MDC\r\n (BKT-2)")
+  rawValue = rawValue.replace(/\r?\n/g, ' ').replace(/\s+/g, ' ').trim();
 
   const isLab = /\bLAB\b/i.test(rawValue);
 
@@ -236,7 +238,46 @@ function getWeekReminders(timetable, section) {
     .sort((a, b) => a.day - b.day || (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute));
 }
 
+/**
+ * Detect all unique subjects for a section from the parsed timetable.
+ * Returns metadata for each subject to drive the subject picker UI.
+ */
+function detectSubjectsForSection(timetable, section) {
+  const seen = new Set();
+  const subjects = [];
+
+  for (const r of timetable) {
+    if (r.section !== section || !r.subject) continue;
+    const key = r.subject.trim();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+
+    const raw = (r.rawCell || r.subject || '').toLowerCase();
+    const isMinor    = /\bminor\b/i.test(raw);
+    const isOE       = /\bOE\b|\bopen.?elective\b/i.test(r.subject);
+    const isMDC      = /\bMDC\b/i.test(raw);
+    const isElective = isOE || isMDC;
+
+    subjects.push({
+      subject:   r.subject,
+      rawCell:   r.rawCell,
+      isMinor,
+      isOE,
+      isMDC,
+      isElective,
+      defaultOn: !isMinor,  // Minor subjects OFF by default
+    });
+  }
+
+  // Sort: normal first, then OE, then minors
+  return subjects.sort((a, b) => {
+    const ra = a.isMinor ? 2 : a.isElective ? 1 : 0;
+    const rb = b.isMinor ? 2 : b.isElective ? 1 : 0;
+    return ra - rb || a.subject.localeCompare(b.subject);
+  });
+}
+
 // KNOWN_SECTIONS kept for backward-compat — now always empty (dynamic detection)
 const KNOWN_SECTIONS = [];
 
-export { parseXLSX, getTodayReminders, getWeekReminders, parseCell, KNOWN_SECTIONS };
+export { parseXLSX, getTodayReminders, getWeekReminders, parseCell, KNOWN_SECTIONS, detectSubjectsForSection };

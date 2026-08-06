@@ -18,7 +18,8 @@ let state = {
   timetable: [],
   sections: [],
   selectedSection: null,
-  activeTab: 'today', // 'today' | 'week' | 'upload'
+  chosenSubjects: null,   // null = show all; array of strings = show only those
+  activeTab: 'today',    // 'today' | 'week' | 'upload'
 };
 
 let clockInterval = null;
@@ -29,9 +30,11 @@ let dashContainer = null;
 export function initDashboard(container, appState) {
   dashContainer = container;
   if (appState) {
-    state.timetable  = appState.timetable  || [];
-    state.sections   = appState.sections   || [];
+    state.timetable       = appState.timetable       || [];
+    state.sections        = appState.sections        || [];
     state.selectedSection = appState.selectedSection || state.sections[0] || null;
+    state.chosenSubjects  = appState.chosenSubjects  || null;
+    state.activeTab       = appState.activeTab       || 'today';
   }
   render();
   // Schedule today's reminders
@@ -60,9 +63,10 @@ function render() {
   if (!dashContainer) return;
 
   const today = new Date();
-  const todayR = state.selectedSection
+  const todayAllR = state.selectedSection
     ? getTodayReminders(state.timetable, state.selectedSection)
     : [];
+  const todayR = filterSubjects(todayAllR);
   const nextUp = getNextReminder(todayR);
 
   dashContainer.innerHTML = `
@@ -111,6 +115,12 @@ function render() {
     const sprite = nextUp ? 'swing1' : (todayR.length === 0 ? 'upside_down' : 'swing2');
     renderSprite(mascotZone, sprite, { anim: 'animate-float' });
   }
+}
+
+/* ── Subject filter (respects chosen_subjects) ── */
+function filterSubjects(reminders) {
+  if (!state.chosenSubjects || state.chosenSubjects.length === 0) return reminders;
+  return reminders.filter(r => state.chosenSubjects.includes(r.subject));
 }
 
 /* ── Section Selector ── */
@@ -289,7 +299,7 @@ function renderWeekTab() {
     </div>`;
   }
 
-  const weekR = getWeekReminders(state.timetable, state.selectedSection);
+  const weekR = filterSubjects(getWeekReminders(state.timetable, state.selectedSection));
   const byDay = {};
   for (let d = 1; d <= 5; d++) byDay[d] = weekR.filter(r => r.day === d);
 

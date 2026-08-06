@@ -268,11 +268,15 @@ module.exports = async (req, res) => {
   const staleTokens = new Set();
 
   for (const docSnap of snapshot.docs) {
-    const { token, timetable } = docSnap.data();
+    const { token, timetable, chosenSubjects } = docSnap.data();
     if (!token || !Array.isArray(timetable) || !timetable.length) continue;
 
     for (const reminder of timetable) {
       if (reminder.day !== todayDayOfWeek) continue;
+      
+      if (Array.isArray(chosenSubjects) && chosenSubjects.length > 0) {
+        if (!chosenSubjects.includes(reminder.subject)) continue; // skip non-chosen subjects
+      }
 
       const { notifHour, notifMinute } = getNotifTime(reminder.hour, reminder.minute);
       if (notifHour !== currentHour || notifMinute !== currentMinute) continue;
