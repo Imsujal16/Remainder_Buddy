@@ -5,30 +5,20 @@
  * Steps:
  *   0 — Welcome          (upside_down sprite)
  *   1 — How it works     (swing1 sprite)
- *   2 — Pick Your Class  (crouch sprite) ← NEW
+ *   2 — Load Timetable   (crouch sprite) ← File upload + dynamic section picker
  *   3 — Install PWA      (swing1 sprite) — OS-aware instructions
  *   4 — Allow notifs     (swing2 sprite)
  */
 
 import { renderSprite, transitionSprite } from './sprite.js';
 import { requestNotificationPermission, renderToast } from './notifications.js';
-
-/* ── All available sections extracted from timetable ── */
-const ALL_SECTIONS = [
-  { id: '24-CSE I',    label: 'CSE  I',    emoji: '1️⃣', color: '#E8392A' },
-  { id: '24-CSE II ', label: 'CSE  II',   emoji: '2️⃣', color: '#1565C0' },
-  { id: '24-CSE III', label: 'CSE  III',  emoji: '3️⃣', color: '#6A1B9A' },
-  { id: '24-CSE IV',  label: 'CSE  IV',   emoji: '4️⃣', color: '#2E7D32' },
-  { id: '24-CSE V ',  label: 'CSE  V',    emoji: '5️⃣', color: '#E65100' },
-  { id: '24-CSE VI',  label: 'CSE  VI',   emoji: '6️⃣', color: '#880E4F' },
-  { id: '24-CSE VII', label: 'CSE  VII',  emoji: '7️⃣', color: '#004D40' },
-  { id: '24-CSE VIII',label: 'CSE  VIII', emoji: '8️⃣', color: '#37474F' },
-  { id: '24-ME',      label: 'ME',         emoji: '⚙️', color: '#4E342E' },
-  { id: '24-ECoM',    label: 'ECoM',       emoji: '💡', color: '#283593' },
-];
+import { parseXLSX } from './xlsx-parser.js';
 
 /* Tracks which section was picked during onboarding */
 let chosenSection = null;
+/* Timetable + sections parsed during onboarding */
+let _parsedTimetable = [];
+let _parsedSections  = [];
 
 const STEPS = [
   {
@@ -39,7 +29,7 @@ const STEPS = [
     caption: 'ISSUE #1',
     actionWord: 'THWIP!',
     actionClass: '',
-    bubbleText: 'Hey there! Your schedule is a mess — but I\'ve got spider-sense! Let me sort out your 5th Sem timetable into smart reminders!',
+    bubbleText: 'Hey there! Your schedule is a mess — but I\'ve got spider-sense! Drop in your timetable and I\'ll web-sling your schedule into smart reminders!',
     nextLabel: 'YEAH, LET\'S GO! →',
   },
   {
@@ -50,18 +40,18 @@ const STEPS = [
     caption: 'HOW IT WORKS',
     actionWord: 'POW!',
     actionClass: 'red',
-    bubbleText: 'I parse every subject, room & time slot from your batch timetable → and fire a reminder 5 minutes before each class. No more lates!',
-    nextLabel: 'NICE! WHICH CLASS? →',
+    bubbleText: 'I parse every subject, room & time slot from your batch timetable → and fire a reminder 10 minutes before each class. No more lates!',
+    nextLabel: 'NICE! LOAD MY TT →',
   },
   {
     sprite: 'crouch',
     anim: 'animate-bounce',
     bgGradient: 'linear-gradient(160deg, #e8f5e9 0%, #fffde7 60%, #fff3e0 100%)',
     captionColor: 'blue',
-    caption: 'YOUR SQUAD',
+    caption: 'LOAD TIMETABLE',
     actionWord: 'CHOOSE!',
     actionClass: 'blue',
-    bubbleText: 'Alright — which class are you in? Pick it and I\'ll load the right timetable for you!',
+    bubbleText: 'Drop your timetable .xlsx file below — I\'ll auto-detect all sections and you pick yours!',
     nextLabel: 'LOCKED IN! →',
     isClassStep: true,
   },
@@ -85,7 +75,7 @@ const STEPS = [
     caption: 'FINAL STEP!',
     actionWord: 'ZAP!',
     actionClass: '',
-    bubbleText: 'Allow notifications so I can ping you 5 minutes before every class — even when you\'re busy doom-scrolling!',
+    bubbleText: 'Allow notifications so I can ping you 10 minutes before every class — even when you\'re busy doom-scrolling!',
     nextLabel: '🔔 ALLOW NOTIFICATIONS',
     isNotifStep: true,
   },
@@ -159,56 +149,87 @@ function renderInstallPanel() {
   `;
 }
 
-/* ── Class Picker Panel ── */
-function renderClassPickerPanel() {
+/* ── Timetable Upload + Dynamic Section Picker Panel ── */
+function renderTimetableUploadPanel() {
+  const hasFile = _parsedSections.length > 0;
+
   return `
-    <div id="class-picker-grid" style="
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+    <!-- File drop zone -->
+    <div id="ob-upload-zone" style="
+      border: 3px dashed var(--ink);
+      background: var(--white);
+      border-radius: 6px;
+      padding: 16px 10px;
+      text-align: center;
+      cursor: pointer;
       margin-top: 10px;
+      transition: background 0.15s;
+      ${hasFile ? 'opacity:0.6;pointer-events:none;' : ''}
     ">
-      ${ALL_SECTIONS.map(sec => {
-        const isSelected = chosenSection === sec.id;
-        return `
-          <button
-            class="class-pick-btn font-bangers"
-            data-section-id="${sec.id}"
-            style="
-              background: ${isSelected ? sec.color : 'var(--white)'};
-              color: ${isSelected ? 'var(--white)' : 'var(--ink)'};
-              border: ${isSelected ? '4px solid var(--ink)' : '3px solid var(--ink)'};
-              padding: 10px 6px;
-              cursor: pointer;
-              font-size: 1rem;
-              letter-spacing: 0.06em;
-              box-shadow: ${isSelected ? '4px 4px 0 var(--ink)' : '2px 2px 0 var(--ink)'};
-              transform: ${isSelected ? 'translate(-2px,-2px)' : 'none'};
-              transition: all 0.15s;
-              text-align: center;
-              display: flex;
-              flex-direction: column;
-              align-items: center;
-              gap: 2px;
-              position: relative;
-            "
-          >
-            <span style="font-size:1.5rem;line-height:1">${sec.emoji}</span>
-            <span>${sec.label}</span>
-            ${isSelected ? '<span style="font-size:0.6rem;letter-spacing:0.12em;opacity:0.9">✓ SELECTED</span>' : ''}
-          </button>
-        `;
-      }).join('')}
+      <div style="font-size:2rem">📁</div>
+      <div class="font-bangers" style="font-size:1rem;letter-spacing:0.06em;margin-top:4px">
+        ${hasFile ? '✅ FILE LOADED!' : 'DROP .XLSX HERE'}
+      </div>
+      <div class="font-comic" style="font-size:0.72rem;color:var(--ink-mid);margin-top:2px">
+        ${hasFile ? `Found ${_parsedSections.length} section(s)` : 'or tap to browse · .xlsx / .xls'}
+      </div>
+      <input type="file" id="ob-file-input" accept=".xlsx,.xls" style="display:none">
     </div>
-    ${chosenSection ? `
-      <div class="caption-box blue mt-3" style="font-size:0.72rem;text-align:center;width:100%">
-        ✅ SELECTED: ${ALL_SECTIONS.find(s => s.id === chosenSection)?.label || chosenSection}
+
+    <!-- Parse status -->
+    <div id="ob-parse-status" style="margin-top:8px;font-size:0.78rem;text-align:center;"></div>
+
+    <!-- Dynamic section grid — shown after file is parsed -->
+    ${hasFile ? `
+      <div style="margin-top:10px;">
+        <div class="font-bangers" style="font-size:0.85rem;letter-spacing:0.08em;margin-bottom:6px;text-align:center">
+          PICK YOUR SECTION:
+        </div>
+        <div id="ob-section-grid" style="
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+        ">
+          ${_parsedSections.map((sec, i) => {
+            const COLORS = ['#E8392A','#1565C0','#6A1B9A','#2E7D32','#E65100','#880E4F','#004D40','#37474F','#4E342E','#283593'];
+            const color = COLORS[i % COLORS.length];
+            const isSelected = chosenSection === sec;
+            return `
+              <button
+                class="class-pick-btn font-bangers"
+                data-section-id="${sec}"
+                style="
+                  background: ${isSelected ? color : 'var(--white)'};
+                  color: ${isSelected ? 'white' : 'var(--ink)'};
+                  border: ${isSelected ? '4px' : '3px'} solid var(--ink);
+                  padding: 10px 6px;
+                  cursor: pointer;
+                  font-size: 0.88rem;
+                  letter-spacing: 0.04em;
+                  box-shadow: ${isSelected ? '4px 4px 0 var(--ink)' : '2px 2px 0 var(--ink)'};
+                  transform: ${isSelected ? 'translate(-2px,-2px)' : 'none'};
+                  transition: all 0.15s;
+                  text-align: center;
+                  word-break: break-word;
+                "
+              >
+                ${sec}
+                ${isSelected ? '<br><span style="font-size:0.6rem;letter-spacing:0.1em">✓ SELECTED</span>' : ''}
+              </button>
+            `;
+          }).join('')}
+        </div>
+        ${chosenSection ? `
+          <div class="caption-box blue mt-3" style="font-size:0.72rem;text-align:center;width:100%">
+            ✅ SELECTED: ${chosenSection}
+          </div>
+        ` : `
+          <div class="font-comic mt-3" style="font-size:0.78rem;color:var(--red);font-weight:700;text-align:center">
+            ↑ Tap your section above!
+          </div>
+        `}
       </div>
-    ` : `
-      <div class="font-comic mt-3" style="font-size:0.78rem;color:var(--red);font-weight:700;text-align:center">
-        ↑ Tap your class above!
-      </div>
-    `}
+    ` : ''}
   `;
 }
 
@@ -222,12 +243,24 @@ export function initOnboarding(container, completeCb) {
   _container = container;
   currentStep = 0;
   chosenSection = localStorage.getItem('selected_section') || null;
+
+  // Restore already-parsed timetable if available (e.g. user refreshed mid-onboarding)
+  try {
+    const saved = localStorage.getItem('timetable_sections');
+    if (saved) _parsedSections = JSON.parse(saved);
+    const savedTT = localStorage.getItem('timetable');
+    if (savedTT) _parsedTimetable = JSON.parse(savedTT);
+  } catch (_) { /* ignore */ }
+
   renderStep(container, currentStep);
 }
 
 function renderStep(container, stepIndex) {
   const step = STEPS[stepIndex];
   const isLast = stepIndex === STEPS.length - 1;
+
+  // Next button disabled if class step and no section chosen yet
+  const nextDisabled = step.isClassStep && (!chosenSection || !_parsedSections.length);
 
   container.innerHTML = `
     <div class="screen active" id="onboarding-screen"
@@ -253,7 +286,7 @@ function renderStep(container, stepIndex) {
 
       <!-- Sprite panel -->
       <div id="sprite-zone" class="sprite-wrap"
-           style="flex:1;min-height:${step.isClassStep ? '28vh' : '42vh'};position:relative;z-index:5;">
+           style="flex:1;min-height:${step.isClassStep ? '20vh' : '42vh'};position:relative;z-index:5;">
       </div>
 
       <!-- Content panel (scrollable on class step) -->
@@ -263,7 +296,7 @@ function renderStep(container, stepIndex) {
         padding:16px 16px 0;
         position:relative;
         z-index:10;
-        ${step.isClassStep ? 'max-height:58vh;overflow-y:auto;' : ''}
+        ${step.isClassStep ? 'max-height:72vh;overflow-y:auto;' : ''}
       ">
 
         <!-- Speech bubble -->
@@ -274,8 +307,8 @@ function renderStep(container, stepIndex) {
         <!-- Install instructions -->
         ${step.isInstallStep ? renderInstallPanel() : ''}
 
-        <!-- Class picker grid -->
-        ${step.isClassStep ? renderClassPickerPanel() : ''}
+        <!-- Timetable upload + section picker -->
+        ${step.isClassStep ? renderTimetableUploadPanel() : ''}
 
         <!-- Step progress dots -->
         <div class="step-dots mt-3">
@@ -287,8 +320,9 @@ function renderStep(container, stepIndex) {
         <!-- Navigation buttons -->
         <div style="padding:16px 0;display:flex;gap:10px;">
           ${stepIndex > 0 ? `<button class="btn-comic small" id="ob-back">← BACK</button>` : ''}
-          <button class="btn-comic ${isLast ? 'red' : ''}" id="ob-next" style="flex:1"
-                  ${step.isClassStep && !chosenSection ? 'disabled style="flex:1;opacity:0.5;cursor:not-allowed"' : 'style="flex:1"'}>
+          <button class="btn-comic ${isLast ? 'red' : ''}" id="ob-next"
+                  style="flex:1${nextDisabled ? ';opacity:0.5;cursor:not-allowed' : ''}"
+                  ${nextDisabled ? 'disabled' : ''}>
             ${step.nextLabel}
           </button>
         </div>
@@ -300,24 +334,81 @@ function renderStep(container, stepIndex) {
   const spriteZone = container.querySelector('#sprite-zone');
   renderSprite(spriteZone, step.sprite, { anim: step.anim, enter: true });
 
-  // Wire class-picker clicks
+  // ── Wire upload zone ──
   if (step.isClassStep) {
+    const uploadZone = container.querySelector('#ob-upload-zone');
+    const fileInput  = container.querySelector('#ob-file-input');
+    const statusEl   = container.querySelector('#ob-parse-status');
+
+    if (uploadZone && fileInput) {
+      uploadZone.addEventListener('click', () => fileInput.click());
+
+      uploadZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadZone.style.background = '#fffde7';
+      });
+      uploadZone.addEventListener('dragleave', () => {
+        uploadZone.style.background = 'var(--white)';
+      });
+      uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadZone.style.background = 'var(--white)';
+        if (e.dataTransfer.files[0]) handleTimetableFile(e.dataTransfer.files[0]);
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files[0]) handleTimetableFile(e.target.files[0]);
+      });
+    }
+
+    // Section picker clicks
     container.querySelectorAll('.class-pick-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         chosenSection = btn.dataset.sectionId;
         localStorage.setItem('selected_section', chosenSection);
-        // Re-render picker in-place
-        const pickerWrap = container.querySelector('#class-picker-grid')?.parentElement;
-        if (pickerWrap) {
-          const newHtml = renderClassPickerPanel();
-          pickerWrap.innerHTML = newHtml +
-            container.querySelector('.step-dots')?.outerHTML +
-            container.querySelector('[style*="padding:16px 0"]')?.outerHTML;
-        }
-        // Actually simpler — just re-render the step with updated selection
         renderStep(container, stepIndex);
       });
     });
+
+    async function handleTimetableFile(file) {
+      if (statusEl) {
+        statusEl.textContent = '⏳ Parsing timetable...';
+        statusEl.style.color = 'var(--ink-mid)';
+      }
+
+      try {
+        const buf = await file.arrayBuffer();
+        const { sections, timetable } = parseXLSX(buf);
+
+        _parsedSections  = sections;
+        _parsedTimetable = timetable;
+
+        // Persist so dashboard can read it
+        localStorage.setItem('timetable_sections', JSON.stringify(sections));
+        localStorage.setItem('timetable',          JSON.stringify(timetable));
+
+        // Auto-select if only one section
+        if (sections.length === 1) {
+          chosenSection = sections[0];
+          localStorage.setItem('selected_section', chosenSection);
+        }
+
+        if (statusEl) {
+          statusEl.textContent = `✅ Found ${sections.length} section(s) · ${timetable.length} time slots`;
+          statusEl.style.color = '#2E7D32';
+        }
+
+        // Re-render to show section grid
+        renderStep(container, stepIndex);
+
+      } catch (err) {
+        console.error('[THWIP] Onboarding parse error:', err);
+        if (statusEl) {
+          statusEl.textContent = `❌ ${err.message || 'Could not read this file. Make sure it is the correct timetable.'}`;
+          statusEl.style.color = 'var(--red)';
+        }
+      }
+    }
   }
 
   // Back button
@@ -334,9 +425,9 @@ function renderStep(container, stepIndex) {
   if (nextBtn) {
     nextBtn.addEventListener('click', async () => {
 
-      // Guard: class step must have a selection
-      if (step.isClassStep && !chosenSection) {
-        renderToast('Pick your class!', 'Tap one of the panels above first 👆', '🕷️', 3000);
+      // Guard: class step must have a selection + file loaded
+      if (step.isClassStep && (!chosenSection || !_parsedSections.length)) {
+        renderToast('Upload first!', 'Drop your timetable file and pick your section 👆', '🕷️', 3000);
         return;
       }
 
@@ -346,7 +437,7 @@ function renderStep(container, stepIndex) {
         nextBtn.textContent = 'REQUESTING...';
         const result = await requestNotificationPermission();
         if (result === 'granted') {
-          renderToast('THWIP! 🕷️', 'Notifications enabled! I\'ll remind you 5 min before class!', '🔔', 4000);
+          renderToast('THWIP! 🕷️', 'Notifications enabled! I\'ll remind you 10 min before class!', '🔔', 4000);
           finishOnboarding();
         } else if (result === 'denied') {
           renderToast('Uh oh!', 'Notifications blocked — enable them in browser settings.', '⚠️', 6000);
