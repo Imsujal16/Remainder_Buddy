@@ -332,45 +332,47 @@ function renderWeekTab() {
 /* ── UPLOAD TAB ── */
 function renderUploadTab() {
   return `
-    <div class="panel panel-paper" style="padding:16px;position:relative;overflow:hidden">
-      <div class="action-lines-dark action-lines" style="opacity:0.05;position:absolute;inset:0"></div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="panel panel-paper" style="padding:16px;position:relative;overflow:hidden">
+        <div class="action-lines-dark action-lines" style="opacity:0.05;position:absolute;inset:0"></div>
 
-      <!-- Mascot + speech bubble -->
-      <div style="display:flex;align-items:flex-end;gap:12px;margin-bottom:16px;position:relative;z-index:5">
-        <div id="mascot-zone" class="sprite-wrap" style="height:120px;width:100px;flex-shrink:0"></div>
-        <div class="speech-bubble" style="font-size:0.82rem;margin-bottom:20px">
-          Drop your <strong>timetable .xlsx</strong> and I'll web-sling your schedule into shape!
+        <!-- Mascot + speech bubble -->
+        <div style="display:flex;align-items:flex-end;gap:12px;margin-bottom:16px;position:relative;z-index:5">
+          <div id="mascot-zone" class="sprite-wrap" style="height:120px;width:100px;flex-shrink:0"></div>
+          <div class="speech-bubble" style="font-size:0.82rem;margin-bottom:20px">
+            Drop your <strong>timetable .xlsx</strong> and I'll web-sling your schedule into shape!
+          </div>
+        </div>
+
+        <!-- Upload zone -->
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="xlsx-file-input" accept=".xlsx,.xls" aria-label="Upload timetable XLSX file">
+          <div style="font-size:2.5rem;margin-bottom:8px">📂</div>
+          <div class="font-bangers" style="font-size:1.2rem;letter-spacing:0.05em">DROP .XLSX HERE</div>
+          <div class="font-comic" style="font-size:0.78rem;color:var(--ink-mid);margin-top:4px">
+            or tap to browse · Supports .xlsx / .xls
+          </div>
+        </div>
+
+        <!-- Parse status -->
+        <div id="parse-status" class="mt-3"></div>
+
+        <!-- Section select after parse -->
+        <div id="post-parse" class="hidden mt-3">
+          <div class="font-bangers" style="font-size:1rem;margin-bottom:6px">CHOOSE YOUR SECTION:</div>
+          <select class="select-comic" id="post-parse-section">
+            <option value="">-- SELECT YOUR SECTION --</option>
+          </select>
+          <button class="btn-comic red w-full mt-3" id="btn-load-section">LOAD MY TIMETABLE! →</button>
         </div>
       </div>
 
-      <!-- Upload zone -->
-      <div class="upload-zone" id="upload-zone">
-        <input type="file" id="xlsx-file-input" accept=".xlsx,.xls" aria-label="Upload timetable XLSX file">
-        <div style="font-size:2.5rem;margin-bottom:8px">📂</div>
-        <div class="font-bangers" style="font-size:1.2rem;letter-spacing:0.05em">DROP .XLSX HERE</div>
-        <div class="font-comic" style="font-size:0.78rem;color:var(--ink-mid);margin-top:4px">
-          or tap to browse · Supports .xlsx / .xls
+      <!-- Quick tip -->
+      <div class="panel panel-paper" style="padding:12px">
+        <div class="caption-box" style="font-size:0.65rem;margin-bottom:8px">QUICK TIP</div>
+        <div class="font-comic" style="font-size:0.8rem;line-height:1.5">
+          📲 Get your timetable <strong>.xlsx</strong> file from your college WhatsApp group or Gmail, then drop it above!
         </div>
-      </div>
-
-      <!-- Parse status -->
-      <div id="parse-status" class="mt-3"></div>
-
-      <!-- Section select after parse -->
-      <div id="post-parse" class="hidden mt-3">
-        <div class="font-bangers" style="font-size:1rem;margin-bottom:6px">CHOOSE YOUR SECTION:</div>
-        <select class="select-comic" id="post-parse-section">
-          <option value="">-- SELECT YOUR SECTION --</option>
-        </select>
-        <button class="btn-comic red w-full mt-3" id="btn-load-section">LOAD MY TIMETABLE! →</button>
-      </div>
-    </div>
-
-    <!-- Quick tip -->
-    <div class="panel panel-paper" style="padding:12px">
-      <div class="caption-box" style="font-size:0.65rem;margin-bottom:8px">QUICK TIP</div>
-      <div class="font-comic" style="font-size:0.8rem;line-height:1.5">
-        📲 Get your timetable <strong>.xlsx</strong> file from your college WhatsApp group or Gmail, then drop it above!
       </div>
     </div>
   `;
