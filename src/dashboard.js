@@ -231,6 +231,13 @@ function renderTodayTab(todayR, nextUp) {
       </div>
     `}
 
+    <!-- ⚡ 1-Tap Test Notification Panel -->
+    <div style="background:var(--yellow);border:var(--border);padding:8px 12px;text-align:center;">
+      <button id="btn-test-push" class="font-bangers" style="width:100%;background:var(--red);color:white;border:3px solid var(--ink);padding:10px;font-size:1.2rem;letter-spacing:0.05em;cursor:pointer;box-shadow:3px 3px 0 var(--ink);text-transform:uppercase;">
+        ⚡ TEST PUSH NOTIFICATION (THWIP! 🕷️)
+      </button>
+    </div>
+
     <!-- Today's missions list -->
     <div style="background:var(--paper);border:var(--border);padding:0">
       <div style="background:var(--ink);padding:8px 12px;border-bottom:3px solid var(--ink);">
