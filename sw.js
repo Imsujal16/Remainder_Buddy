@@ -3,7 +3,7 @@
  * Strategy: Cache-first for assets, network-first for API calls
  */
 
-const CACHE_NAME = 'thwip-v1';
+const CACHE_NAME = 'thwip-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const ASSETS_TO_CACHE = [
   './src/sprite.js',
   './src/notifications.js',
   './src/xlsx-parser.js',
+  './src/ics-generator.js',
   './upside_down.svg',
   './upside_down.png',
   './swing 1.svg',
