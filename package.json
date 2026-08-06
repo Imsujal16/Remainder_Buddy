@@ -1,0 +1,26 @@
+{
+  "name": "alpha",
+  "version": "1.0.0",
+  "description": "A **Spider-Man themed Progressive Web App** that turns your 5th Semester timetable into smart comic-book style reminders.",
+  "main": "notifier.js",
+  "scripts": {
+    "start": "node notifier.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Imsujal16/Remainder_Buddy.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Imsujal16/Remainder_Buddy/issues"
+  },
+  "homepage": "https://github.com/Imsujal16/Remainder_Buddy#readme",
+  "dependencies": {
+    "firebase-admin": "^14.2.0",
+    "node-cron": "^4.6.0"
+  }
+}
