@@ -339,7 +339,7 @@ function renderUploadTab() {
       <div style="display:flex;align-items:flex-end;gap:12px;margin-bottom:16px;position:relative;z-index:5">
         <div id="mascot-zone" class="sprite-wrap" style="height:120px;width:100px;flex-shrink:0"></div>
         <div class="speech-bubble" style="font-size:0.82rem;margin-bottom:20px">
-          Drop your <strong>5th Sem timetable .xlsx</strong> and I'll web-sling your schedule into shape!
+          Drop your <strong>timetable .xlsx</strong> and I'll web-sling your schedule into shape!
         </div>
       </div>
 
@@ -537,6 +537,20 @@ async function processFile(file) {
   const statusEl = dashContainer.querySelector('#parse-status');
   const postParse = dashContainer.querySelector('#post-parse');
 
+  // Extract semester/batch info from filename e.g. "2023 Batch Timetable 7th Sem w.e.f..."
+  function extractSemInfo(filename) {
+    const semMatch = filename.match(/(\d+(?:st|nd|rd|th)\s*Sem(?:ester)?)/i);
+    const batchMatch = filename.match(/(\d{4})\s*Batch/i);
+    const sem   = semMatch   ? semMatch[1]   : null;
+    const batch = batchMatch ? batchMatch[1] : null;
+    if (sem && batch) return `${batch} Batch · ${sem}`;
+    if (sem)   return sem;
+    if (batch) return `${batch} Batch`;
+    return null;
+  }
+
+  const semInfo = extractSemInfo(file.name);
+
   if (statusEl) {
     statusEl.innerHTML = `
       <div class="caption-box blue" style="font-size:0.75rem">PARSING: ${file.name}</div>
@@ -571,11 +585,18 @@ async function processFile(file) {
     }
 
     if (statusEl) {
+      const semLabel = semInfo ? `<strong>${semInfo}</strong> · ` : '';
       statusEl.innerHTML = `
         <div class="caption-box" style="background:var(--blue);color:var(--white);font-size:0.75rem">
-          ✅ PARSED! Found ${sections.length} sections · ${timetable.length} total slots
+          ✅ PARSED! ${semLabel}${sections.length} sections · ${timetable.length} total slots
         </div>
       `;
+    }
+
+    // Update the speech bubble with semester info if available
+    const bubble = dashContainer.querySelector('.speech-bubble');
+    if (bubble && semInfo) {
+      bubble.innerHTML = `Loaded your <strong>${semInfo} timetable</strong> — now pick your section below! 🕷️`;
     }
 
     // Populate section dropdown
