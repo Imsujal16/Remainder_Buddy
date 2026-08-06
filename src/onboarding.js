@@ -40,7 +40,7 @@ const STEPS = [
     caption: 'HOW IT WORKS',
     actionWord: 'POW!',
     actionClass: 'red',
-    bubbleText: 'I parse every subject, room & time slot from your batch timetable → and fire a reminder 10 minutes before each class. No more lates!',
+    bubbleText: 'I parse every subject, room & time slot from your batch timetable → and fire a reminder 5 minutes before each class. No more lates!',
     nextLabel: 'NICE! LOAD MY TT →',
   },
   {
