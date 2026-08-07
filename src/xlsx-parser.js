@@ -318,9 +318,15 @@ function detectSubjectsForSection(timetable, section) {
     }
   }
 
-  // Append choice groups after regular subjects
-  for (const group of seenGroups.values()) {
-    result.push(group);
+  // Append choice groups — but first merge overlapping ones.
+  // Example: "ADS/BDA/SAD" and "ADS/CE&DHA" both contain ADS, so they're the
+  // same elective pool and should show as ONE card, not two separate rows.
+  const mergedGroups = mergeOverlappingChoiceGroups([...seenGroups.values()]);
+  for (const group of mergedGroups) {
+    // Skip groups whose subjects are all already in regular subject list
+    // (this avoids double-listing when a slot is sometimes a choice, sometimes solo)
+    const hasNewSubject = group.choices.some(c => !seenSubjects.has(c));
+    if (hasNewSubject) result.push(group);
   }
 
   // Sort: regular core → regular OE/MDC → regular minors → choice groups
@@ -333,6 +339,60 @@ function detectSubjectsForSection(timetable, section) {
       return ra - rb || a.subject.localeCompare(b.subject);
     }
     return 0;
+  });
+}
+
+/**
+ * Merge overlapping choice groups into one.
+ *
+ * Two groups "overlap" if they share ANY subject (meaning they're the same
+ * elective pool appearing in different time slots / day combinations).
+ * Uses iterative union-find until stable.
+ *
+ * E.g.:
+ *   Group A: {ADS, CE&DHA, BDA, SAD, AD&ST}
+ *   Group B: {ADS, CE&DHA}           ← shares ADS
+ *   Group C: {AD&ST, BDA, SAD, CE&DHA} ← shares AD&ST
+ *   Group D: {AD&ST, ADS, BDA}        ← shares ADS
+ *   → All merged into ONE group: {ADS, CE&DHA, BDA, SAD, AD&ST}
+ */
+function mergeOverlappingChoiceGroups(groups) {
+  // Work with mutable sets internally
+  let sets = groups.map(g => ({
+    choices: new Set(g.choices),
+    rawCell: g.rawCell,       // keep the richest rawCell for display
+  }));
+
+  let changed = true;
+  while (changed) {
+    changed = false;
+    outer: for (let i = 0; i < sets.length; i++) {
+      for (let j = i + 1; j < sets.length; j++) {
+        // Check for any shared subject
+        const overlaps = [...sets[i].choices].some(c => sets[j].choices.has(c));
+        if (overlaps) {
+          // Merge j into i — keep the rawCell of the larger group for display
+          for (const c of sets[j].choices) sets[i].choices.add(c);
+          if (sets[j].choices.size > sets[i].choices.size) {
+            sets[i].rawCell = sets[j].rawCell;
+          }
+          sets.splice(j, 1);
+          changed = true;
+          break outer;
+        }
+      }
+    }
+  }
+
+  // Convert back to proper group objects
+  return sets.map(s => {
+    const choices = [...s.choices];
+    return {
+      type:     'choice_group',
+      choices,
+      groupKey: choices.slice().sort().join('|'),
+      rawCell:  s.rawCell,
+    };
   });
 }
 
