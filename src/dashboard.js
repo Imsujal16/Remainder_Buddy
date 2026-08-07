@@ -129,6 +129,20 @@ function filterSubjects(reminders) {
   });
 }
 
+/**
+ * Resolve the display subject for a reminder.
+ * For elective slots (r.choices[]), return the subject the student actually chose,
+ * not the default first segment stored in r.subject.
+ * E.g. student chose "ADS" but r.subject = "AD&ST" → return "ADS".
+ */
+function resolveSubject(r) {
+  if (r.choices && r.choices.length > 1 && state.chosenSubjects && state.chosenSubjects.length > 0) {
+    const picked = r.choices.find(c => state.chosenSubjects.includes(c));
+    if (picked) return picked;
+  }
+  return r.subject;
+}
+
 /* ── Section Selector ── */
 function renderSectionSelector() {
   if (state.sections.length === 0) return '';
@@ -225,7 +239,7 @@ function renderTodayTab(todayR, nextUp) {
         <div class="caption-box" style="font-size:0.65rem;margin-bottom:8px">NEXT MISSION</div>
         <div class="next-badge" style="margin-bottom:6px">⚡ UP NEXT — ${nextUp.timeLabel}</div>
         <div class="font-bangers text-white" style="font-size:2.2rem;letter-spacing:0.04em;line-height:1">
-          ${nextUp.subject}
+          ${resolveSubject(nextUp)}
         </div>
         <div class="font-comic text-white" style="font-size:0.82rem;opacity:0.9;margin-top:2px">
           ${nextUp.isLab ? '🧪 Lab • ' : '📚 Class • '} Room: ${nextUp.room || 'TBA'}
@@ -272,7 +286,7 @@ function renderReminderCard(r, isNext) {
         <div style="flex:1;min-width:0;">
           <!-- Subject badge: short label for quick scan -->
           <div class="subject-tag" style="word-break:break-word;overflow-wrap:anywhere;white-space:normal;">
-            ${r.isLab ? '🧪 ' : '📚 '}${r.subject}
+            ${r.isLab ? '🧪 ' : '📚 '}${resolveSubject(r)}
           </div>
           <!-- Full cell text: shows all concurrent classes across '/' separators -->
           <div class="font-comic" style="
@@ -323,7 +337,7 @@ function renderWeekTab() {
                   <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 8px;border:2px solid var(--ink);background:var(--white)">
                     <div class="font-bangers" style="font-size:0.75rem;color:var(--red);min-width:52px;flex-shrink:0;padding-top:2px">${r.timeLabel}</div>
                     <div style="flex:1;min-width:0;">
-                      <div class="font-bangers" style="font-size:1rem">${r.isLab ? '🧪 ' : ''}${r.subject}</div>
+                      <div class="font-bangers" style="font-size:1rem">${r.isLab ? '🧪 ' : ''}${resolveSubject(r)}</div>
                       <!-- Full cell text with word-wrap so multi-class strings don't overflow -->
                       <div class="font-comic" style="
                         font-size:0.72rem;
