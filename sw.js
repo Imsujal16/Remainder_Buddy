@@ -38,7 +38,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const messaging = firebase.messaging();
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v15';
+const CACHE_NAME   = 'thwip-v16';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -184,6 +184,7 @@ self.addEventListener('notificationclick', (event) => {
       })
   );
 });
+
 
 
 
