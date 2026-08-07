@@ -148,15 +148,28 @@ function renderSprite(container, spriteName, opts = {}) {
 function transitionSprite(container, spriteName, opts = {}) {
   const existingImg = container.querySelector('.sprite-img');
   if (existingImg) {
-    existingImg.style.transition = 'transform 0.25s ease, opacity 0.25s ease';
-    existingImg.style.transform = 'translateX(-40px)';
+    existingImg.style.transition = 'transform 0.12s ease, opacity 0.12s ease';
+    existingImg.style.transform = 'translateX(-20px)';
     existingImg.style.opacity = '0';
-    setTimeout(() => renderSprite(container, spriteName, { ...opts, enter: true }), 260);
+    setTimeout(() => renderSprite(container, spriteName, { ...opts, enter: true }), 120);
   } else {
     renderSprite(container, spriteName, { ...opts, enter: true });
   }
 }
 
+/**
+ * Preload all sprite assets into memory cache for instant rendering
+ */
+function preloadAllSprites() {
+  Object.values(SPRITES).forEach(s => {
+    if (s.png) { const img1 = new Image(); img1.src = s.png; }
+    if (s.svg) { const img2 = new Image(); img2.src = s.svg; }
+  });
+}
+
+// Automatically trigger background preloading on module load
+preloadAllSprites();
+
 const ALL_SPRITES = Object.keys(SPRITES);
 
-export { SPRITES, ALL_SPRITES, renderSprite, transitionSprite };
+export { SPRITES, ALL_SPRITES, renderSprite, transitionSprite, preloadAllSprites };
