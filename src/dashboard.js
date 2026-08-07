@@ -112,8 +112,13 @@ function render() {
   // Render mascot sprite
   const mascotZone = dashContainer.querySelector('#mascot-zone');
   if (mascotZone) {
-    const sprite = nextUp ? 'swing1' : (todayR.length === 0 ? 'upside_down' : 'swing2');
-    renderSprite(mascotZone, sprite, { anim: 'animate-float' });
+    // Pick sprite based on schedule state — varied new sprites
+    const sprite = nextUp
+      ? ['sp_action', 'sp_swing_classic'][Math.floor(Math.random() * 2)]
+      : (todayR.length === 0
+        ? 'sp_thinking'  // No classes today — Spidey is relaxed/thinking
+        : 'sp_leap');    // Classes exist but none next — leaping/ready
+    renderSprite(mascotZone, sprite, { anim: nextUp ? 'animate-swing' : 'animate-float' });
   }
 }
 
@@ -461,7 +466,10 @@ function updateNextUp() {
       tabContent.innerHTML = renderTodayTab(todayR, nextUp);
       const mascotZone = tabContent.querySelector('#mascot-zone');
       if (mascotZone) {
-        renderSprite(mascotZone, nextUp ? 'swing1' : 'swing2', { anim: 'animate-float' });
+        const sp = nextUp
+          ? ['sp_action', 'sp_swing_classic'][Math.floor(Math.random() * 2)]
+          : ['sp_thinking', 'sp_crouch_web'][Math.floor(Math.random() * 2)];
+        renderSprite(mascotZone, sp, { anim: nextUp ? 'animate-swing' : 'animate-float' });
       }
       updateClock();
     }
@@ -512,8 +520,10 @@ function wireEvents() {
   if (mascotZone && mascotZone.children.length === 0) {
     const todayR = getTodayReminders(state.timetable, state.selectedSection || '');
     const nextUp = getNextReminder(todayR);
-    const sprite = nextUp ? 'swing1' : (todayR.length === 0 ? 'upside_down' : 'swing2');
-    renderSprite(mascotZone, sprite, { anim: 'animate-float' });
+    const sprite3 = nextUp
+      ? ['sp_action', 'sp_swing_classic'][Math.floor(Math.random() * 2)]
+      : (todayR.length === 0 ? 'sp_thinking' : 'sp_leap');
+    renderSprite(mascotZone, sprite3, { anim: nextUp ? 'animate-swing' : 'animate-float' });
   }
 
   // Upload zone

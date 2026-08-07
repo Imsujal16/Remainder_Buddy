@@ -25,8 +25,9 @@ let _chosenSubjects  = null;
 
 const STEPS = [
   {
-    sprite: 'upside_down',
-    anim: 'animate-float',
+    // Step 0 — Welcome: classic hero web-swing arrival
+    sprite: 'sp_swing_classic',
+    anim: 'animate-swing',
     bgGradient: 'linear-gradient(170deg, #c8e6ff 0%, #f0d0d0 50%, #ffe0c0 100%)',
     captionColor: 'blue',
     caption: 'ISSUE #1',
@@ -36,7 +37,8 @@ const STEPS = [
     nextLabel: 'YEAH, LET\'S GO! →',
   },
   {
-    sprite: 'swing1',
+    // Step 1 — How it works: action/shooting web = firing reminders
+    sprite: 'sp_action',
     anim: 'animate-swing',
     bgGradient: 'linear-gradient(160deg, #ffecd2 0%, #fcb69f 100%)',
     captionColor: 'red',
@@ -47,8 +49,9 @@ const STEPS = [
     nextLabel: 'NICE! LOAD MY TT →',
   },
   {
-    sprite: 'crouch',
-    anim: 'animate-bounce',
+    // Step 2 — Load Timetable: thinking pose = "let me check your schedule"
+    sprite: 'sp_thinking',
+    anim: 'animate-float',
     bgGradient: 'linear-gradient(160deg, #e8f5e9 0%, #fffde7 60%, #fff3e0 100%)',
     captionColor: 'blue',
     caption: 'LOAD TIMETABLE',
@@ -59,7 +62,8 @@ const STEPS = [
     isClassStep: true,
   },
   {
-    sprite: 'crouch',
+    // Step 3 — My Subjects: leap = excited about picking your classes!
+    sprite: 'sp_leap',
     anim: 'animate-bounce',
     bgGradient: 'linear-gradient(160deg, #f3e5f5 0%, #e8eaf6 60%, #e3f2fd 100%)',
     captionColor: 'blue',
@@ -71,8 +75,9 @@ const STEPS = [
     isSubjectStep: true,
   },
   {
-    sprite: 'swing1',
-    anim: 'animate-bounce',
+    // Step 4 — Install: crouching on web = stealthy, ready to run offline
+    sprite: 'sp_crouch_web',
+    anim: 'animate-float',
     bgGradient: 'linear-gradient(160deg, #d4e8ff 0%, #ffe0f5 100%)',
     captionColor: 'blue',
     caption: 'INSTALL ME!',
@@ -83,8 +88,9 @@ const STEPS = [
     isInstallStep: true,
   },
   {
-    sprite: 'swing2',
-    anim: 'animate-float',
+    // Step 5 — Notifications: action shoot = firing push reminders
+    sprite: 'sp_action',
+    anim: 'animate-swing',
     bgGradient: 'linear-gradient(160deg, #fff9c4 0%, #ffe082 60%, #ffb74d 100%)',
     captionColor: 'red',
     caption: 'FINAL STEP!',
