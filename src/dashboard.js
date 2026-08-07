@@ -148,6 +148,23 @@ function resolveSubject(r) {
   return r.subject;
 }
 
+/**
+ * Returns the specific segment of the raw cell that corresponds to the chosen subject,
+ * so users don't see the entire raw string (with other electives) if they've made a choice.
+ */
+function resolveDisplayText(r) {
+  if (r.choices && r.choices.length > 1 && state.chosenSubjects && state.chosenSubjects.length > 0 && r.rawCell) {
+    const picked = r.choices.find(c => state.chosenSubjects.includes(c));
+    if (picked) {
+      const segments = r.rawCell.split('/').map(s => s.trim()).filter(Boolean);
+      // Find the segment containing the picked subject name
+      const match = segments.find(seg => seg.toUpperCase().includes(picked.toUpperCase()));
+      if (match) return match;
+    }
+  }
+  return r.rawCell || r.subject;
+}
+
 /* ── Section Selector ── */
 function renderSectionSelector() {
   if (state.sections.length === 0) return '';
@@ -284,7 +301,7 @@ function renderReminderCard(r, isNext) {
   const done = isPast(r);
   // Use rawCell (full untruncated cell text) for display.
   // r.subject is only the short label used for notification titles.
-  const displayText = r.rawCell || r.subject;
+  const displayText = resolveDisplayText(r);
   return `
     <div class="reminder-panel ${isNext ? 'next-up' : ''} ${done ? 'done' : ''}" data-time="${r.timeLabel}">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
@@ -352,7 +369,7 @@ function renderWeekTab() {
                         overflow-wrap:anywhere;
                         white-space:normal;
                         line-height:1.4;
-                      ">${r.rawCell || r.room || ''}</div>
+                      ">${resolveDisplayText(r)}</div>
                     </div>
                   </div>
                 `).join('')}
