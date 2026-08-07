@@ -37,8 +37,8 @@ const STEPS = [
     nextLabel: 'YEAH, LET\'S GO! →',
   },
   {
-    // Step 1 — How it works: old swing1 (SVG quality, swinging on web)
-    sprite: 'swing1',
+    // Step 1 — How it works
+    sprite: 'crouch',
     anim: 'animate-swing',
     bgGradient: 'linear-gradient(160deg, #ffecd2 0%, #fcb69f 100%)',
     captionColor: 'red',
