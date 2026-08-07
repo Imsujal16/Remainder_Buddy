@@ -75,7 +75,7 @@ function render() {
       <!-- ── TOP STRIP: Title ── -->
       <div style="background:var(--red);border-bottom:var(--border-thick);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;">
         <div>
-          <div class="font-bangers text-white" style="font-size:1.8rem;letter-spacing:0.06em;line-height:1">WEB SLINGER</div>
+          <div class="font-bangers text-white" style="font-size:1.8rem;letter-spacing:0.06em;line-height:1">SPIDER-SENSE</div>
           <div class="font-bangers text-yellow" style="font-size:0.75rem;letter-spacing:0.2em">REMINDER BUDDY</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">

@@ -1,4 +1,4 @@
-# 🕷️ Web Slinger Reminders — THWIP!
+# 🕷️ Spider-Sense — THWIP!
 
 A **Spider-Man themed Progressive Web App** that turns your 5th Semester timetable into smart comic-book style reminders.
 
@@ -28,7 +28,7 @@ A **Spider-Man themed Progressive Web App** that turns your 5th Semester timetab
 ```
 alpha/
 ├── index.html          ← PWA shell
-├── manifest.json       ← PWA manifest (name: Web Slinger Reminders)
+├── manifest.json       ← PWA manifest (name: Spider-Sense)
 ├── sw.js               ← Service Worker (cache-first, offline support)
 ├── src/
 │   ├── app.js          ← Main orchestrator
@@ -63,4 +63,4 @@ The parser is tuned for the **"2024 Batch — V Sem"** format:
 
 ---
 
-Made with 🕸️ by Web Slinger. *"With great timetables come great reminders."*
+Made with 🕸️ by Spider-Sense. *"With great timetables come great reminders."*

@@ -1,5 +1,5 @@
 /**
- * firebase-config.js — Web Slinger Reminders
+ * firebase-config.js — Spider-Sense
  *
  * Initializes Firebase App, Firestore, and Firebase Cloud Messaging (FCM).
  * Uses the Firebase v9 Modular SDK loaded from the Google CDN.

@@ -1,5 +1,5 @@
 /**
- * sw.js — Web Slinger Reminders Service Worker
+ * sw.js — Spider-Sense Service Worker
  *
  * Dual responsibility:
  *   1. Cache-first app-shell caching (offline PWA support)
@@ -38,7 +38,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const messaging = firebase.messaging();
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v16';
+const CACHE_NAME   = 'thwip-v17';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -184,6 +184,7 @@ self.addEventListener('notificationclick', (event) => {
       })
   );
 });
+
 
 
 

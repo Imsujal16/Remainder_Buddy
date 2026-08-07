@@ -123,7 +123,7 @@ function getInstallInstructions() {
       { icon: '🌐', text: 'Open this page in <strong>Safari</strong> (required for iOS)' },
       { icon: '📤', text: 'Tap the <strong>Share</strong> button at the bottom of the screen' },
       { icon: '➕', text: 'Scroll down and tap <strong>"Add to Home Screen"</strong>' },
-      { icon: '✅', text: 'Tap <strong>Add</strong> — Web Slinger is on your home screen!' },
+      { icon: '✅', text: 'Tap <strong>Add</strong> — Spider-Sense is on your home screen!' },
     ],
     'ios-chrome': [
       { icon: '⚠️', text: '<strong>On iOS, use Safari</strong> to install PWAs. Open this URL in Safari.' },
@@ -132,7 +132,7 @@ function getInstallInstructions() {
     'android-chrome': [
       { icon: '⋮', text: 'Tap the <strong>3-dot menu</strong> in Chrome (top right)' },
       { icon: '➕', text: 'Tap <strong>"Add to Home Screen"</strong> or <strong>"Install App"</strong>' },
-      { icon: '✅', text: 'Tap <strong>Install</strong> — Web Slinger is now on your home screen!' },
+      { icon: '✅', text: 'Tap <strong>Install</strong> — Spider-Sense is now on your home screen!' },
     ],
     'android-other': [
       { icon: '🌐', text: 'Open this page in <strong>Chrome for Android</strong> for best results' },
