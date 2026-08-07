@@ -75,8 +75,8 @@ const STEPS = [
     isSubjectStep: true,
   },
   {
-    // Step 4 — Install: crouching on web rope, ready to go offline (NEW)
-    sprite: 'sp_crouch_web',
+    // Step 4 — Install: swinging on web
+    sprite: 'swing2',
     anim: 'animate-float',
     bgGradient: 'linear-gradient(160deg, #d4e8ff 0%, #ffe0f5 100%)',
     captionColor: 'blue',
