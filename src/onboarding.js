@@ -13,6 +13,7 @@
 import { renderSprite, transitionSprite } from './sprite.js';
 import { requestNotificationPermission, renderToast } from './notifications.js';
 import { parseXLSX, detectSubjectsForSection } from './xlsx-parser.js';
+import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages } from './firebase-config.js';
 
 /* Tracks which section was picked during onboarding */
 let chosenSection = null;
@@ -533,17 +534,40 @@ function renderStep(container, stepIndex) {
         return;
       }
 
-      // Notification step: request permission
+      // Notification step: request permission + arm FCM push to Firestore
       if (step.isNotifStep) {
         nextBtn.disabled = true;
-        nextBtn.textContent = 'REQUESTING...';
+        nextBtn.textContent = 'SETTING UP...';
+
         const result = await requestNotificationPermission();
-        if (result === 'granted') {
-          renderToast('THWIP! 🕷️', 'Notifications enabled! I\'ll remind you 5 min before class!', '🔔', 4000);
+
+        if (result === 'granted' || result === 'denied') {
+          if (result === 'granted') {
+            renderToast('THWIP! \ud83d\udd77\ufe0f', 'Notifications enabled! Arming push reminders...', '\ud83d\udd14', 3000);
+          } else {
+            renderToast('Uh oh!', 'Notifications blocked \u2014 enable in browser settings. Proceeding anyway.', '\u26a0\ufe0f', 5000);
+          }
+
+          // ✨ THE CRITICAL STEP: Get FCM token + save timetable to Firestore
+          // Without this, the server-side cron never knows about this user and
+          // push notifications NEVER fire — even if browser permission is granted.
+          if (result === 'granted' && _parsedTimetable.length && chosenSection) {
+            try {
+              nextBtn.textContent = 'ARMING PUSH...';
+              const fcmToken = await requestFCMToken();
+              if (fcmToken) {
+                localStorage.setItem('fcm_token', fcmToken);
+                await saveTimetableToFirestore(fcmToken, chosenSection, _parsedTimetable, _chosenSubjects);
+                initForegroundMessages(renderToast);
+                renderToast('\ud83d\udd14 ALL SYSTEMS GO!', 'Push reminders armed! You\'ll get a ping 5 min before every class.', '\u2705', 5000);
+              }
+            } catch (fcmErr) {
+              console.warn('[THWIP] FCM setup during onboarding failed:', fcmErr);
+              // Non-fatal — user can still see dashboard; Upload tab can re-arm later
+            }
+          }
+
           finishOnboarding();
-        } else if (result === 'denied') {
-          renderToast('Uh oh!', 'Notifications blocked — enable them in browser settings.', '⚠️', 6000);
-          finishOnboarding(); // still proceed
         } else {
           nextBtn.disabled = false;
           nextBtn.textContent = step.nextLabel;

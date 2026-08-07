@@ -532,7 +532,7 @@ function wireUploadEvents() {
       if (sel && sel.value) {
         const chosenSec = sel.value;
         // Show subject picker modal so user can customise for the new timetable
-        showSubjectPickerModal(chosenSec, (chosenSubjs) => {
+        showSubjectPickerModal(chosenSec, async (chosenSubjs) => {
           state.chosenSubjects = chosenSubjs;
           if (chosenSubjs) localStorage.setItem('chosen_subjects', JSON.stringify(chosenSubjs));
           else             localStorage.removeItem('chosen_subjects');
@@ -540,11 +540,25 @@ function wireUploadEvents() {
           state.selectedSection = chosenSec;
           localStorage.setItem('selected_section', chosenSec);
           state.activeTab = 'today';
+
+          // Re-save to Firestore with the NOW-CORRECT section + chosenSubjects.
+          // processFile() saved with chosenSubjects=null and possibly the wrong section,
+          // so we must update it here once the user has confirmed their actual choices.
+          const cachedToken = localStorage.getItem('fcm_token');
+          if (cachedToken && state.timetable.length) {
+            try {
+              await saveTimetableToFirestore(cachedToken, chosenSec, state.timetable, chosenSubjs);
+            } catch (e) {
+              console.warn('[THWIP] Firestore re-save after section/subject confirm failed:', e);
+            }
+          }
+
           const todayR = filterSubjects(getTodayReminders(state.timetable, state.selectedSection));
           scheduleAll(todayR);
           renderToast('THWIP! 🕷️', `${chosenSec} loaded! ${todayR.length} classes today.`, '📅');
           render();
         });
+
       } else {
         renderToast('Oops!', 'Please select your section first!', '⚠️');
       }
