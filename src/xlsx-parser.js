@@ -169,6 +169,7 @@ function parseSectionSheet(rows, sectionName) {
         minute:    timeInfo.m,
         timeLabel: timeInfo.label,
         subject:   parsed.subject,
+        choices:   parsed.choices,
         room:      parsed.room,
         isLab:     parsed.isLab,
         rawCell:   cellValue,
@@ -180,40 +181,65 @@ function parseSectionSheet(rows, sectionName) {
 }
 
 /**
- * Parse a cell value into { subject, room, isLab, fullText }.
+ * Extract a clean subject name from a single timetable cell segment.
+ * Strips room codes, LAB suffix, section tags, and parenthetical codes.
+ *
+ * Examples:
+ *   "AD&ST LAB (NB309)"            → "AD&ST"
+ *   "ADS CSE V +CSEVI NB 315"      → "ADS"
+ *   "BDA LAB NB102"                → "BDA"
+ *   "SAD NB311"                    → "SAD"
+ *   "CE&DHA NB 314"                → "CE&DHA"
+ *   "ML NB 415"                    → "ML"
+ */
+function extractSubjectFromSegment(seg) {
+  let s = seg.trim();
+  s = s.replace(/\s*\([^)]*\)/g, '');                          // strip (NB309), (BKT-2)
+  s = s.replace(/\s+LAB\b.*/i, '');                            // strip "LAB" and everything after
+  s = s.replace(/\s+(?:NB|GA|SKL|LT|GAL|SJ)\s*\d{2,4}[A-Z]?.*/i, ''); // strip room codes
+  s = s.replace(/\s+CSE\s*[IVXivx]+/g, '');                   // strip "CSE V", "CSE VI"
+  s = s.replace(/\s*\+[A-Z]+[IVXivx]*/g, '');                 // strip "+CSEVI", "+CSEII"
+  s = s.replace(/\s+[A-Z]{2,4}[IVXivx]+[A-Z]*/g, '');         // strip CSEI, CSEII etc.
+  s = s.replace(/\s+\d{2,3}[A-Z]?\s*$/, '');                  // strip trailing bare room numbers
+  return s.trim();
+}
+
+/**
+ * Parse CELL VALUE into { subject, choices, room, isLab, fullText }.
  *
  * CONTRACT:
- *   - `subject`  — Short label for notification titles (first segment before '/').
+ *   - `subject`  — Short label (first clean segment); used as fallback/default.
+ *   - `choices`  — Array of ALL subjects when cell is a multi-choice elective slot
+ *                  (e.g. "ADS/CE&DHA/BDA/SAD"). null for single-subject cells.
  *   - `room`     — First room code found anywhere in the full string.
  *   - `isLab`    — true if 'LAB' appears anywhere in the full string.
- *   - `fullText` — Complete, unmodified raw cell string. Never truncated.
- *                  Dashboard uses `r.rawCell` for display so multi-class cells like:
- *                    "ADS CSEI+CSEII NB 313 /CE&DHA 314 /BDA 307 /SAD 311"
- *                  are shown in full.
+ *   - `fullText` — Complete raw cell string (used for display).
  */
 function parseCell(rawValue) {
   if (!rawValue || !rawValue.trim()) return null;
-  // Clean embedded newlines (e.g. "OE & MDC\r\n (BKT-2)")
   rawValue = rawValue.replace(/\r?\n/g, ' ').replace(/\s+/g, ' ').trim();
 
   const isLab = /\bLAB\b/i.test(rawValue);
 
-  // First room code (e.g. "NB 311", "GA209", "SKL 3A")
   const roomMatch = rawValue.match(/\b([A-Z]{1,3}\s?\d{3}[A-Z]?)\b/i);
   const room = roomMatch ? roomMatch[1].replace(/\s+/g, ' ').toUpperCase() : '';
 
-  // Short subject label from first segment only (before first '/')
-  const firstSegment = rawValue.split('/')[0].trim();
-  let subject = firstSegment
-    .replace(/\s+LAB\b.*/i, '')
-    .replace(/\s+(NB|GA|SKL|LT)\s*\d+.*/i, '')    // strip room codes
-    .replace(/\s+[A-Z]{2,4}[IVX]+\+?[A-Z]*[IVX]*/g, '') // strip section tags like CSEI, CSEII
-    .replace(/\s+\d+$/, '')                          // strip trailing room numbers
-    .trim();
+  const segments = rawValue.split('/').map(s => s.trim()).filter(Boolean);
 
+  if (segments.length > 1) {
+    // Multi-subject cell — each segment is one elective option
+    const choices = [...new Set(
+      segments.map(seg => extractSubjectFromSegment(seg)).filter(Boolean)
+    )];
+    if (choices.length > 1) {
+      return { subject: choices[0], choices, room, isLab, fullText: rawValue };
+    }
+  }
+
+  // Single subject
+  const subject = extractSubjectFromSegment(segments[0] || rawValue);
   if (!subject) return null;
-
-  return { subject, room, isLab, fullText: rawValue };
+  return { subject, choices: null, room, isLab, fullText: rawValue };
 }
 
 /**
@@ -240,40 +266,73 @@ function getWeekReminders(timetable, section) {
 
 /**
  * Detect all unique subjects for a section from the parsed timetable.
- * Returns metadata for each subject to drive the subject picker UI.
+ * Returns two kinds of entries:
+ *
+ *   { type:'subject', subject, rawCell, isMinor, isOE, isMDC, isElective, defaultOn }
+ *     — a regular subject that can be toggled ON/OFF
+ *
+ *   { type:'choice_group', groupKey, choices[], rawCell }
+ *     — an elective slot where the student picks exactly ONE option
+ *     — groupKey is choices sorted + joined with '|' (stable ID for localStorage)
  */
 function detectSubjectsForSection(timetable, section) {
-  const seen = new Set();
-  const subjects = [];
+  const seenSubjects = new Set();
+  const seenGroups   = new Map(); // groupKey → entry
+  const result = [];
 
   for (const r of timetable) {
     if (r.section !== section || !r.subject) continue;
-    const key = r.subject.trim();
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
 
-    const raw = (r.rawCell || r.subject || '').toLowerCase();
-    const isMinor    = /\bminor\b/i.test(raw);
-    const isOE       = /\bOE\b|\bopen.?elective\b/i.test(r.subject);
-    const isMDC      = /\bMDC\b/i.test(raw);
-    const isElective = isOE || isMDC;
+    if (r.choices && r.choices.length > 1) {
+      // Elective choice slot — group by sorted choices for dedup
+      const groupKey = r.choices.slice().sort().join('|');
+      if (!seenGroups.has(groupKey)) {
+        seenGroups.set(groupKey, {
+          type:    'choice_group',
+          groupKey,
+          choices: r.choices,   // in display order (as they appear in cell)
+          rawCell: r.rawCell,
+        });
+      }
+    } else {
+      const key = r.subject.trim();
+      if (!key || seenSubjects.has(key)) continue;
+      seenSubjects.add(key);
 
-    subjects.push({
-      subject:   r.subject,
-      rawCell:   r.rawCell,
-      isMinor,
-      isOE,
-      isMDC,
-      isElective,
-      defaultOn: !isMinor,  // Minor subjects OFF by default
-    });
+      const raw = (r.rawCell || r.subject || '').toLowerCase();
+      const isMinor    = /\bminor\b/i.test(raw);
+      const isOE       = /\bOE\b|\bopen.?elective\b/i.test(r.subject);
+      const isMDC      = /\bMDC\b/i.test(raw);
+      const isElective = isOE || isMDC;
+
+      result.push({
+        type:      'subject',
+        subject:   r.subject,
+        rawCell:   r.rawCell,
+        isMinor,
+        isOE,
+        isMDC,
+        isElective,
+        defaultOn: !isMinor,   // Minor subjects OFF by default
+      });
+    }
   }
 
-  // Sort: normal first, then OE, then minors
-  return subjects.sort((a, b) => {
-    const ra = a.isMinor ? 2 : a.isElective ? 1 : 0;
-    const rb = b.isMinor ? 2 : b.isElective ? 1 : 0;
-    return ra - rb || a.subject.localeCompare(b.subject);
+  // Append choice groups after regular subjects
+  for (const group of seenGroups.values()) {
+    result.push(group);
+  }
+
+  // Sort: regular core → regular OE/MDC → regular minors → choice groups
+  return result.sort((a, b) => {
+    if (a.type === 'choice_group' && b.type !== 'choice_group') return  1;
+    if (a.type !== 'choice_group' && b.type === 'choice_group') return -1;
+    if (a.type === 'subject' && b.type === 'subject') {
+      const ra = a.isMinor ? 2 : a.isElective ? 1 : 0;
+      const rb = b.isMinor ? 2 : b.isElective ? 1 : 0;
+      return ra - rb || a.subject.localeCompare(b.subject);
+    }
+    return 0;
   });
 }
 

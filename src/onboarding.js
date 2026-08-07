@@ -261,54 +261,106 @@ function renderSubjectPickerPanel() {
 
   // Initialise defaults if not yet set
   if (!_chosenSubjects) {
-    _chosenSubjects = subjects.filter(s => s.defaultOn).map(s => s.subject);
+    _chosenSubjects = [];
+    for (const s of subjects) {
+      if (s.type === 'subject' && s.defaultOn) {
+        _chosenSubjects.push(s.subject);
+      } else if (s.type === 'choice_group') {
+        // Default: first choice in the group
+        _chosenSubjects.push(s.choices[0]);
+      }
+    }
     localStorage.setItem('chosen_subjects', JSON.stringify(_chosenSubjects));
   }
 
-  const activeCount = _chosenSubjects.length;
+  const activeCount  = subjects.filter(s => s.type === 'subject' && _chosenSubjects.includes(s.subject)).length;
+  const groupCount   = subjects.filter(s => s.type === 'choice_group').length;
 
   return `
     <div style="margin-top:10px;">
       <div class="font-comic" style="font-size:0.74rem;color:var(--ink-mid);margin-bottom:10px;line-height:1.4;">
-        Tap to toggle. • <strong>MINOR</strong> subjects are OFF by default — turn ON if you have that minor!
+        Toggle OFF subjects you don't attend. For <strong>elective slots</strong> — pick the ONE you're enrolled in.
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;">
         ${subjects.map(s => {
-          const isOn = _chosenSubjects.includes(s.subject);
-          let tag = '';
-          if (s.isMinor)    tag = `<span style="background:var(--red);color:white;font-size:0.52rem;padding:1px 5px;border:1px solid var(--ink);margin-left:5px;letter-spacing:0.08em">MINOR</span>`;
-          else if (s.isOE)  tag = `<span style="background:var(--yellow);color:var(--ink);font-size:0.52rem;padding:1px 5px;border:1px solid var(--ink);margin-left:5px;letter-spacing:0.08em">OE</span>`;
-          else if (s.isMDC) tag = `<span style="background:var(--yellow);color:var(--ink);font-size:0.52rem;padding:1px 5px;border:1px solid var(--ink);margin-left:5px;letter-spacing:0.08em">MDC</span>`;
-          return `
-            <div class="subject-toggle"
-                 data-subj="${s.subject.replace(/"/g, '&quot;')}"
-                 style="
-                   display:flex;align-items:center;gap:10px;
-                   padding:10px 12px;
-                   border:3px solid var(--ink);
-                   background:${isOn ? 'var(--blue)' : 'var(--white)'};
-                   cursor:pointer;
-                   box-shadow:3px 3px 0 var(--ink);
-                   transition:background 0.12s;
-                   user-select:none;
-                 ">
-              <span style="font-size:1.25rem;flex-shrink:0">${isOn ? '\u2705' : '\u2B1C'}</span>
-              <div style="flex:1;min-width:0;">
-                <div class="font-bangers" style="font-size:0.92rem;letter-spacing:0.04em;color:${isOn ? 'white' : 'var(--ink)'}">
-                  ${s.subject}${tag}
-                </div>
-                ${s.rawCell && s.rawCell !== s.subject ? `
-                  <div class="font-comic" style="font-size:0.65rem;color:${isOn ? 'rgba(255,255,255,0.75)' : 'var(--ink-mid)'};margin-top:2px;word-break:break-word;overflow-wrap:anywhere">
-                    ${s.rawCell}
+
+          /* ── Regular toggle subject ── */
+          if (!s.type || s.type === 'subject') {
+            const isOn = _chosenSubjects.includes(s.subject);
+            let tag = '';
+            if (s.isMinor)    tag = `<span style="background:var(--red);color:white;font-size:0.52rem;padding:1px 5px;border:1px solid var(--ink);margin-left:5px;letter-spacing:0.08em">MINOR</span>`;
+            else if (s.isOE)  tag = `<span style="background:var(--yellow);color:var(--ink);font-size:0.52rem;padding:1px 5px;border:1px solid var(--ink);margin-left:5px;letter-spacing:0.08em">OE</span>`;
+            else if (s.isMDC) tag = `<span style="background:var(--yellow);color:var(--ink);font-size:0.52rem;padding:1px 5px;border:1px solid var(--ink);margin-left:5px;letter-spacing:0.08em">MDC</span>`;
+            return `
+              <div class="subject-toggle"
+                   data-subj="${s.subject.replace(/"/g, '&quot;')}"
+                   style="
+                     display:flex;align-items:center;gap:10px;
+                     padding:10px 12px;
+                     border:3px solid var(--ink);
+                     background:${isOn ? 'var(--blue)' : 'var(--white)'};
+                     cursor:pointer;
+                     box-shadow:3px 3px 0 var(--ink);
+                     transition:background 0.12s;
+                     user-select:none;
+                   ">
+                <span style="font-size:1.25rem;flex-shrink:0">${isOn ? '\u2705' : '\u2B1C'}</span>
+                <div style="flex:1;min-width:0;">
+                  <div class="font-bangers" style="font-size:0.92rem;letter-spacing:0.04em;color:${isOn ? 'white' : 'var(--ink)'}">
+                    ${s.subject}${tag}
                   </div>
-                ` : ''}
+                  ${s.rawCell && s.rawCell !== s.subject ? `
+                    <div class="font-comic" style="font-size:0.65rem;color:${isOn ? 'rgba(255,255,255,0.75)' : 'var(--ink-mid)'};margin-top:2px;word-break:break-word;overflow-wrap:anywhere">
+                      ${s.rawCell}
+                    </div>
+                  ` : ''}
+                </div>
               </div>
-            </div>
-          `;
+            `;
+          }
+
+          /* ── Elective choice group ── */
+          if (s.type === 'choice_group') {
+            const currentPick = s.choices.find(c => _chosenSubjects.includes(c)) || s.choices[0];
+            const encodedChoices = JSON.stringify(s.choices).replace(/"/g, '&quot;');
+            return `
+              <div style="border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:10px 12px;background:var(--paper);">
+                <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
+                  <span style="font-size:0.65rem;background:var(--ink);color:var(--yellow);padding:2px 7px;font-family:Bangers,cursive;letter-spacing:0.1em">ELECTIVE SLOT</span>
+                  <span class="font-comic" style="font-size:0.68rem;color:var(--ink-mid)">— pick the ONE you attend:</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  ${s.choices.map(c => {
+                    const picked = c === currentPick;
+                    return `
+                      <button class="choice-btn"
+                              data-group-choices="${encodedChoices}"
+                              data-choice="${c.replace(/"/g,'&quot;')}"
+                              style="
+                                padding:7px 12px;
+                                border:2px solid var(--ink);
+                                background:${picked ? 'var(--red)' : 'var(--white)'};
+                                color:${picked ? 'white' : 'var(--ink)'};
+                                font-family:Bangers,cursive;
+                                font-size:0.88rem;
+                                letter-spacing:0.05em;
+                                cursor:pointer;
+                                box-shadow:${picked ? '3px 3px 0 var(--ink)' : '1px 1px 0 var(--ink)'};
+                                transition:all 0.1s;
+                              ">${c}</button>
+                    `;
+                  }).join('')}
+                </div>
+                <div class="font-comic" style="font-size:0.6rem;color:var(--ink-mid);margin-top:6px;word-break:break-word">${s.rawCell}</div>
+              </div>
+            `;
+          }
+
+          return '';
         }).join('')}
       </div>
       <div class="caption-box blue mt-3" style="font-size:0.7rem;text-align:center;">
-        ${activeCount} of ${subjects.length} subjects active — notifs only for these
+        ${activeCount} subject${activeCount !== 1 ? 's' : ''} active${groupCount ? ` · ${groupCount} elective slot${groupCount !== 1 ? 's' : ''} configured` : ''}
       </div>
     </div>
   `;
@@ -499,6 +551,7 @@ function renderStep(container, stepIndex) {
 
   // —— Wire subject toggles ——
   if (step.isSubjectStep) {
+    // Regular toggle subjects
     container.querySelectorAll('.subject-toggle').forEach(btn => {
       btn.addEventListener('click', () => {
         const subj = btn.dataset.subj;
@@ -508,6 +561,22 @@ function renderStep(container, stepIndex) {
         } else {
           _chosenSubjects.push(subj);
         }
+        localStorage.setItem('chosen_subjects', JSON.stringify(_chosenSubjects));
+        renderStep(container, stepIndex);
+      });
+    });
+
+    // Elective choice group buttons — exactly ONE per group stays selected
+    container.querySelectorAll('.choice-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        let groupChoices;
+        try { groupChoices = JSON.parse(btn.dataset.groupChoices); } catch { return; }
+        const picked = btn.dataset.choice;
+        if (!_chosenSubjects) _chosenSubjects = [];
+        // Remove any existing pick from this group
+        _chosenSubjects = _chosenSubjects.filter(s => !groupChoices.includes(s));
+        // Add the new pick
+        _chosenSubjects.push(picked);
         localStorage.setItem('chosen_subjects', JSON.stringify(_chosenSubjects));
         renderStep(container, stepIndex);
       });

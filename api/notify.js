@@ -275,8 +275,17 @@ module.exports = async (req, res) => {
       if (reminder.day !== todayDayOfWeek) continue;
       
       if (Array.isArray(chosenSubjects) && chosenSubjects.length > 0) {
-        if (!chosenSubjects.includes(reminder.subject)) continue; // skip non-chosen subjects
+        const passes = (Array.isArray(reminder.choices) && reminder.choices.length > 1)
+          ? reminder.choices.some(c => chosenSubjects.includes(c))
+          : chosenSubjects.includes(reminder.subject);
+        if (!passes) continue; // skip non-chosen subjects
       }
+
+      // Resolve the subject name to show in the notification:
+      // For elective slots, show the subject the user actually chose, not the default first one.
+      const notifSubject = (Array.isArray(reminder.choices) && reminder.choices.length > 1 && Array.isArray(chosenSubjects))
+        ? (reminder.choices.find(c => chosenSubjects.includes(c)) || reminder.subject)
+        : reminder.subject;
 
       const { notifHour, notifMinute } = getNotifTime(reminder.hour, reminder.minute);
       if (notifHour !== currentHour || notifMinute !== currentMinute) continue;
@@ -288,10 +297,11 @@ module.exports = async (req, res) => {
         firstClass.minute === reminder.minute;
 
       const message = isFirstClass
-        ? buildFirstClassMessage(token, reminder)
-        : buildMessage(token, reminder);
+        ? buildFirstClassMessage(token, { ...reminder, subject: notifSubject })
+        : buildMessage(token, { ...reminder, subject: notifSubject });
 
-      sendJobs.push({ token, message, reminder, isFirstClass });
+      sendJobs.push({ token, message, reminder: { ...reminder, subject: notifSubject }, isFirstClass });
+
     }
   }
 
