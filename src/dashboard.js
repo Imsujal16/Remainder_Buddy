@@ -4,7 +4,7 @@
  * Panels: Clock | Next-Up Hero | Today's Missions | Upload | Week View
  */
 
-import { renderSprite, transitionSprite } from './sprite.js';
+import { renderSprite, transitionSprite, ALL_SPRITES } from './sprite.js';
 import { getTodayReminders, getWeekReminders, detectSubjectsForSection } from './xlsx-parser.js';
 import { scheduleAll, getNextReminder, isPast, renderToast } from './notifications.js';
 import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages } from './firebase-config.js';
@@ -109,16 +109,10 @@ function render() {
   updateClock();
   clockInterval = setInterval(updateClock, 30000);
 
-  // Render mascot sprite
+  // Render mascot sprite from all available project sprites
   const mascotZone = dashContainer.querySelector('#mascot-zone');
   if (mascotZone) {
-    // Randomly pick from pools — 9 total sprites, no repeats vs onboarding
-    const sprite = nextUp
-      ? ['sp_action', 'upside_down', 'swing2'][Math.floor(Math.random() * 3)]
-      : (todayR.length === 0
-        ? ['sp_thinking', 'crouch'][Math.floor(Math.random() * 2)]  // relaxed / no classes
-        : ['sp_leap', 'sp_crouch_web'][Math.floor(Math.random() * 2)]); // between classes
-    renderSprite(mascotZone, sprite, { anim: nextUp ? 'animate-swing' : 'animate-float' });
+    renderSprite(mascotZone, ALL_SPRITES, { anim: nextUp ? 'animate-swing' : 'animate-float' });
   }
 }
 
@@ -483,10 +477,7 @@ function updateNextUp() {
       tabContent.innerHTML = renderTodayTab(todayR, nextUp);
       const mascotZone = tabContent.querySelector('#mascot-zone');
       if (mascotZone) {
-        const sp = nextUp
-          ? ['sp_action', 'upside_down', 'swing2'][Math.floor(Math.random() * 3)]
-          : ['sp_thinking', 'crouch', 'sp_crouch_web'][Math.floor(Math.random() * 3)];
-        renderSprite(mascotZone, sp, { anim: nextUp ? 'animate-swing' : 'animate-float' });
+        renderSprite(mascotZone, ALL_SPRITES, { anim: nextUp ? 'animate-swing' : 'animate-float' });
       }
       updateClock();
     }
@@ -537,12 +528,7 @@ function wireEvents() {
   if (mascotZone && mascotZone.children.length === 0) {
     const todayR = getTodayReminders(state.timetable, state.selectedSection || '');
     const nextUp = getNextReminder(todayR);
-    const sprite3 = nextUp
-      ? ['sp_action', 'upside_down', 'swing2'][Math.floor(Math.random() * 3)]
-      : (todayR.length === 0
-        ? ['sp_thinking', 'crouch'][Math.floor(Math.random() * 2)]
-        : ['sp_leap', 'sp_crouch_web'][Math.floor(Math.random() * 2)]);
-    renderSprite(mascotZone, sprite3, { anim: nextUp ? 'animate-swing' : 'animate-float' });
+    renderSprite(mascotZone, ALL_SPRITES, { anim: nextUp ? 'animate-swing' : 'animate-float' });
   }
 
   // Upload zone

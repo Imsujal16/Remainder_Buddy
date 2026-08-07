@@ -157,4 +157,6 @@ function transitionSprite(container, spriteName, opts = {}) {
   }
 }
 
-export { SPRITES, renderSprite, transitionSprite };
+const ALL_SPRITES = Object.keys(SPRITES);
+
+export { SPRITES, ALL_SPRITES, renderSprite, transitionSprite };
