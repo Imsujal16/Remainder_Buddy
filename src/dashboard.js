@@ -112,12 +112,12 @@ function render() {
   // Render mascot sprite
   const mascotZone = dashContainer.querySelector('#mascot-zone');
   if (mascotZone) {
-    // Pick sprite based on schedule state — varied new sprites
+    // Randomly pick from pools — 9 total sprites, no repeats vs onboarding
     const sprite = nextUp
-      ? ['sp_action', 'sp_swing_classic'][Math.floor(Math.random() * 2)]
+      ? ['sp_action', 'upside_down', 'swing2'][Math.floor(Math.random() * 3)]
       : (todayR.length === 0
-        ? 'sp_thinking'  // No classes today — Spidey is relaxed/thinking
-        : 'sp_leap');    // Classes exist but none next — leaping/ready
+        ? ['sp_thinking', 'crouch'][Math.floor(Math.random() * 2)]  // relaxed / no classes
+        : ['sp_leap', 'sp_crouch_web'][Math.floor(Math.random() * 2)]); // between classes
     renderSprite(mascotZone, sprite, { anim: nextUp ? 'animate-swing' : 'animate-float' });
   }
 }
@@ -467,8 +467,8 @@ function updateNextUp() {
       const mascotZone = tabContent.querySelector('#mascot-zone');
       if (mascotZone) {
         const sp = nextUp
-          ? ['sp_action', 'sp_swing_classic'][Math.floor(Math.random() * 2)]
-          : ['sp_thinking', 'sp_crouch_web'][Math.floor(Math.random() * 2)];
+          ? ['sp_action', 'upside_down', 'swing2'][Math.floor(Math.random() * 3)]
+          : ['sp_thinking', 'crouch', 'sp_crouch_web'][Math.floor(Math.random() * 3)];
         renderSprite(mascotZone, sp, { anim: nextUp ? 'animate-swing' : 'animate-float' });
       }
       updateClock();
@@ -521,8 +521,10 @@ function wireEvents() {
     const todayR = getTodayReminders(state.timetable, state.selectedSection || '');
     const nextUp = getNextReminder(todayR);
     const sprite3 = nextUp
-      ? ['sp_action', 'sp_swing_classic'][Math.floor(Math.random() * 2)]
-      : (todayR.length === 0 ? 'sp_thinking' : 'sp_leap');
+      ? ['sp_action', 'upside_down', 'swing2'][Math.floor(Math.random() * 3)]
+      : (todayR.length === 0
+        ? ['sp_thinking', 'crouch'][Math.floor(Math.random() * 2)]
+        : ['sp_leap', 'sp_crouch_web'][Math.floor(Math.random() * 2)]);
     renderSprite(mascotZone, sprite3, { anim: nextUp ? 'animate-swing' : 'animate-float' });
   }
 

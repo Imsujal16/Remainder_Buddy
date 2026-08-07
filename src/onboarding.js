@@ -25,7 +25,7 @@ let _chosenSubjects  = null;
 
 const STEPS = [
   {
-    // Step 0 — Welcome: classic hero web-swing arrival
+    // Step 0 — Welcome: classic hero web-swing arrival (NEW)
     sprite: 'sp_swing_classic',
     anim: 'animate-swing',
     bgGradient: 'linear-gradient(170deg, #c8e6ff 0%, #f0d0d0 50%, #ffe0c0 100%)',
@@ -37,8 +37,8 @@ const STEPS = [
     nextLabel: 'YEAH, LET\'S GO! →',
   },
   {
-    // Step 1 — How it works: action/shooting web = firing reminders
-    sprite: 'sp_action',
+    // Step 1 — How it works: old swing1 (SVG quality, swinging on web)
+    sprite: 'swing1',
     anim: 'animate-swing',
     bgGradient: 'linear-gradient(160deg, #ffecd2 0%, #fcb69f 100%)',
     captionColor: 'red',
@@ -49,7 +49,7 @@ const STEPS = [
     nextLabel: 'NICE! LOAD MY TT →',
   },
   {
-    // Step 2 — Load Timetable: thinking pose = "let me check your schedule"
+    // Step 2 — Load Timetable: thinking pose = "let me scan your schedule" (NEW)
     sprite: 'sp_thinking',
     anim: 'animate-float',
     bgGradient: 'linear-gradient(160deg, #e8f5e9 0%, #fffde7 60%, #fff3e0 100%)',
@@ -62,7 +62,7 @@ const STEPS = [
     isClassStep: true,
   },
   {
-    // Step 3 — My Subjects: leap = excited about picking your classes!
+    // Step 3 — My Subjects: leaping = excited to customise (NEW)
     sprite: 'sp_leap',
     anim: 'animate-bounce',
     bgGradient: 'linear-gradient(160deg, #f3e5f5 0%, #e8eaf6 60%, #e3f2fd 100%)',
@@ -75,7 +75,7 @@ const STEPS = [
     isSubjectStep: true,
   },
   {
-    // Step 4 — Install: crouching on web = stealthy, ready to run offline
+    // Step 4 — Install: crouching on web rope, ready to go offline (NEW)
     sprite: 'sp_crouch_web',
     anim: 'animate-float',
     bgGradient: 'linear-gradient(160deg, #d4e8ff 0%, #ffe0f5 100%)',
@@ -88,7 +88,7 @@ const STEPS = [
     isInstallStep: true,
   },
   {
-    // Step 5 — Notifications: action shoot = firing push reminders
+    // Step 5 — Notifications: shooting web mid-air = firing push reminders (NEW)
     sprite: 'sp_action',
     anim: 'animate-swing',
     bgGradient: 'linear-gradient(160deg, #fff9c4 0%, #ffe082 60%, #ffb74d 100%)',
