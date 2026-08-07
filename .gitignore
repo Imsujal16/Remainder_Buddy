@@ -11,15 +11,20 @@ desktop.ini
 node_modules/
 npm-debug.log*
 
-# Temp / scratch
+# Temp / scratch scripts & automation
 *.ps1
 *.log
+capture_screenshots.js
+generate_gif.py
+
+# Environment variables & secrets
+.env
+.env.*
 
 # 🔐 Firebase Service Account — NEVER commit these
 serviceAccountKey.json
 serviceAccountKey.json.json
 *.json.json
-
 
 # Sensitive / large binary screenshots (keep sprites, ignore reference screenshots)
 Screenshot*.png
