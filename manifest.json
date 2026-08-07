@@ -1,7 +1,7 @@
 {
   "name": "Spider-Sense",
   "short_name": "THWIP!",
-  "description": "Your friendly neighbourhood reminder buddy — powered by Spider-Man!",
+  "description": "Your friendly neighbourhood Spider-Sense — powered by Spider-Man!",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
