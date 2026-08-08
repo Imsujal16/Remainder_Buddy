@@ -225,6 +225,34 @@ function renderTodayTab(todayR, nextUp) {
   }
 
 const WEEKEND_MESSAGES = [
+  // 🌅 Emotional & Heartfelt "Brand New Day" Quotes
+  {
+    burst: "BRAND NEW DAY!",
+    text: "Every morning is a chance to start fresh, hero. No matter how heavy the weight felt yesterday, take a deep breath today — you've got this. 🌅🕸️",
+    badge: "FRESH START",
+  },
+  {
+    burst: "KEEP GOING!",
+    text: "Peter Parker gets knocked down a thousand times, but he always gets back up. Use today to rest, recharge, and prepare to face tomorrow with a smile! ❤️🕷️",
+    badge: "RISE AGAIN",
+  },
+  {
+    burst: "AUNT MAY'S HOPE",
+    text: "No matter how tough life gets, Aunt May always taught us that kindness and hope win in the end. Take it easy today, you're doing amazing! ☕❤️",
+    badge: "HEART OF GOLD",
+  },
+  {
+    burst: "HERO'S HEART",
+    text: "Looking out over the city lights at night... even when you feel alone in the struggle, remember there's a hero inside you fighting for your dreams. ✨🌆",
+    badge: "ROOFTOP REFLECTION",
+  },
+  {
+    burst: "NEVER GIVE UP!",
+    text: "Some days are heavy, but every sunset brings the promise of a Brand New Day. Rest your suit today, champ — you've earned every second of it! 🕸️🌅",
+    badge: "STAY STRONG",
+  },
+
+  // 🦸‍♂️ Classic Fun Spidey Weekend Rotations
   {
     burst: "WEEKEND!",
     text: "No classes today, hero! Aunt May is making hot pancakes 🥞 — go catch some Z's or stop a bank heist! Your call. 🕷️",
