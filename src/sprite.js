@@ -139,6 +139,14 @@ function renderSprite(container, spriteName, opts = {}) {
 
   container.innerHTML = '';
   container.appendChild(img);
+
+  // Remove animate-enter after 500ms so continuous loop animation (swing/float/bounce) takes over
+  if (opts.enter) {
+    setTimeout(() => {
+      img.classList.remove('animate-enter');
+    }, 500);
+  }
+
   return img;
 }
 

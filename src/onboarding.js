@@ -524,7 +524,17 @@ function renderStep(container, stepIndex) {
   // Apply retro typewriter effect to speech bubble text
   const bubbleTarget = container.querySelector('.bubble-text-target');
   if (bubbleTarget) {
-    applyTypewriter(bubbleTarget, step.bubbleText);
+    const ls = document.getElementById('loading-screen');
+    if (ls && document.body.contains(ls) && !ls.classList.contains('fade-out')) {
+      // Delay typewriter start until loading screen fades away (~1000ms)
+      setTimeout(() => {
+        if (bubbleTarget.ownerDocument.contains(bubbleTarget)) {
+          applyTypewriter(bubbleTarget, step.bubbleText);
+        }
+      }, 1000);
+    } else {
+      applyTypewriter(bubbleTarget, step.bubbleText);
+    }
   }
 
   // ── Wire upload zone ──
