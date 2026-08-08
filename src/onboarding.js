@@ -22,6 +22,49 @@ let _parsedTimetable = [];
 let _parsedSections  = [];
 /* Subject selection — null means "use all subjects" */
 let _chosenSubjects  = null;
+/* Tracks active typewriter animation timer */
+let currentTypewriterTimer = null;
+
+function applyTypewriter(element, fullText, speed = 18) {
+  if (currentTypewriterTimer) {
+    clearInterval(currentTypewriterTimer);
+    currentTypewriterTimer = null;
+  }
+
+  element.innerHTML = '<span class="typewriter-text"></span><span class="typewriter-cursor"></span>';
+  const textSpan = element.querySelector('.typewriter-text');
+  const cursorSpan = element.querySelector('.typewriter-cursor');
+
+  let index = 0;
+
+  function finishInstantly() {
+    if (currentTypewriterTimer) {
+      clearInterval(currentTypewriterTimer);
+      currentTypewriterTimer = null;
+    }
+    textSpan.textContent = fullText;
+    if (cursorSpan) cursorSpan.remove();
+  }
+
+  const bubble = element.closest('.speech-bubble');
+  if (bubble) {
+    bubble.title = "Click to reveal full text instantly";
+    bubble.style.cursor = 'pointer';
+    bubble.onclick = () => finishInstantly();
+  }
+
+  currentTypewriterTimer = setInterval(() => {
+    index++;
+    textSpan.textContent = fullText.slice(0, index);
+    if (index >= fullText.length) {
+      clearInterval(currentTypewriterTimer);
+      currentTypewriterTimer = null;
+      setTimeout(() => {
+        if (cursorSpan && cursorSpan.parentNode) cursorSpan.remove();
+      }, 2000);
+    }
+  }, speed);
+}
 
 const STEPS = [
   {
@@ -442,7 +485,7 @@ function renderStep(container, stepIndex) {
 
         <!-- Speech bubble -->
         <div class="speech-bubble top" style="margin-bottom:12px;max-width:100%">
-          <span class="font-comic">${step.bubbleText}</span>
+          <span class="font-comic bubble-text-target"></span>
         </div>
 
         <!-- Install instructions -->
@@ -477,6 +520,12 @@ function renderStep(container, stepIndex) {
   // Render sprite
   const spriteZone = container.querySelector('#sprite-zone');
   renderSprite(spriteZone, step.sprite, { anim: step.anim, enter: true });
+
+  // Apply retro typewriter effect to speech bubble text
+  const bubbleTarget = container.querySelector('.bubble-text-target');
+  if (bubbleTarget) {
+    applyTypewriter(bubbleTarget, step.bubbleText);
+  }
 
   // ── Wire upload zone ──
   if (step.isClassStep) {
