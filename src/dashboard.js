@@ -224,12 +224,52 @@ function renderTodayTab(todayR, nextUp) {
     `;
   }
 
+const WEEKEND_MESSAGES = [
+  {
+    burst: "WEEKEND!",
+    text: "No classes today, hero! Aunt May is making hot pancakes 🥞 — go catch some Z's or stop a bank heist! Your call. 🕷️",
+    badge: "HERO REST DAY",
+  },
+  {
+    burst: "THWIP!",
+    text: "Zero lectures scheduled today! Time to web-sling through Queens, grab a slice of pizza 🍕, and hang out with Ned!",
+    badge: "SPIDEY TIME",
+  },
+  {
+    burst: "ALL CLEAR!",
+    text: "With great weekends comes great responsibility to sleep in! 😴 J. Jonah Jameson isn't asking for photos today!",
+    badge: "NO LECTURES",
+  },
+  {
+    burst: "CHILL OUT!",
+    text: "Spider-Sense is on Standby Mode! 🍕 Sit back on a rooftop, enjoy the sunset, and recharge your web-shooters! 🕸️✨",
+    badge: "STANDBY MODE",
+  },
+  {
+    burst: "POW!",
+    text: "No pop quizzes, no professor lectures! 📚 Even Spider-Man takes a break from saving the city on weekends!",
+    badge: "FREE TIME",
+  },
+  {
+    burst: "NO ALERTS!",
+    text: "Spider-Sense detects 0% homework and 100% relaxation vibes! Go catch up on sleep and comic books, hero! 🕸️💤",
+    badge: "RELAX MODE",
+  },
+  {
+    burst: "SWEET DREAMS!",
+    text: "No 9 AM attendance alarm today! 💤 Remember: even Peter Parker needs to rest his web-shooters once in a while!",
+    badge: "ZERO ALARMS",
+  },
+];
+
   if (today.getDay() === 0 || today.getDay() === 6) {
+    const msg = WEEKEND_MESSAGES[Math.floor(Math.random() * WEEKEND_MESSAGES.length)];
     return `
-      <div class="panel panel-paper" style="padding:20px;text-align:center">
-        <div class="action-burst" style="font-size:3rem">WEEKEND!</div>
-        <div class="speech-bubble" style="margin:16px auto;max-width:260px">
-          No classes today, hero! Go catch some Z's... or crime. Your call. 🕷️
+      <div class="panel panel-paper" style="padding:20px 16px;text-align:center;position:relative;overflow:hidden">
+        <div class="caption-box red" style="position:absolute;top:12px;left:12px;font-size:0.65rem">${msg.badge}</div>
+        <div class="action-burst" style="font-size:2.8rem;margin-top:10px">${msg.burst}</div>
+        <div class="speech-bubble top" style="margin:16px auto 10px;max-width:280px;font-size:0.92rem;line-height:1.4">
+          <span class="font-comic">${msg.text}</span>
         </div>
         <div id="mascot-zone" class="sprite-wrap" style="height:220px"></div>
       </div>
