@@ -133,7 +133,7 @@ const STEPS = [
   {
     // Step 5 — Notifications: shooting web mid-air = firing push reminders (NEW)
     sprite: 'sp_action',
-    anim: 'animate-swing',
+    anim: 'animate-float',
     bgGradient: 'linear-gradient(160deg, #fff9c4 0%, #ffe082 60%, #ffb74d 100%)',
     captionColor: 'red',
     caption: 'FINAL STEP!',
