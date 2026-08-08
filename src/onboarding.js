@@ -82,7 +82,7 @@ const STEPS = [
   {
     // Step 1 — How it works
     sprite: 'crouch',
-    anim: 'animate-swing',
+    anim: 'animate-bounce',
     bgGradient: 'linear-gradient(160deg, #ffecd2 0%, #fcb69f 100%)',
     captionColor: 'red',
     caption: 'HOW IT WORKS',
