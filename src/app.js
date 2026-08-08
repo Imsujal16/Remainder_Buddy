@@ -92,6 +92,7 @@ async function registerSW() {
   if ('serviceWorker' in navigator) {
     try {
       const reg = await navigator.serviceWorker.register('./sw.js');
+      reg.update();
       console.log('[THWIP] SW registered:', reg.scope);
     } catch (e) {
       console.warn('[THWIP] SW registration failed:', e);
