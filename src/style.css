@@ -510,17 +510,22 @@ body {
   z-index: 5;
 }
 .sprite-img.animate-float {
-  animation: breathing-idle 5.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: breathing-idle 3.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   transform-origin: bottom center;
   will-change: transform;
 }
 .sprite-img.animate-swing {
-  animation: pendulum-swing 5.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+  animation: pendulum-swing 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+  transform-origin: 50% -140px;
+  will-change: transform;
+}
+.sprite-img.animate-swing-slow {
+  animation: pendulum-swing-slow 5.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
   transform-origin: 50% -140px;
   will-change: transform;
 }
 .sprite-img.animate-bounce {
-  animation: crouch-breathe 4.8s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+  animation: crouch-breathe 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
   transform-origin: bottom center;
   will-change: transform;
 }
@@ -886,10 +891,18 @@ h3, .h3 {
     transform: translateY(0) scale(1, 1) translateZ(0);
   }
   50% {
-    transform: translateY(-4px) scale(0.99, 1.01) translateZ(0);
+    transform: translateY(-8px) scale(0.985, 1.025) translateZ(0);
   }
 }
 @keyframes pendulum-swing {
+  0% {
+    transform: rotate(-14deg) translateZ(0);
+  }
+  100% {
+    transform: rotate(14deg) translateZ(0);
+  }
+}
+@keyframes pendulum-swing-slow {
   0% {
     transform: rotate(-6deg) translateZ(0);
   }
@@ -902,7 +915,7 @@ h3, .h3 {
     transform: translateY(0) scale(1, 1) translateZ(0);
   }
   100% {
-    transform: translateY(-3px) scale(1.01, 0.99) translateZ(0);
+    transform: translateY(-5px) scale(1.02, 0.97) translateZ(0);
   }
 }
 @keyframes float {

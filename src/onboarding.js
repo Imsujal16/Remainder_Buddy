@@ -70,7 +70,7 @@ const STEPS = [
   {
     // Step 0 — Welcome: classic hero web-swing arrival (NEW)
     sprite: 'sp_swing_classic',
-    anim: 'animate-swing',
+    anim: 'animate-swing-slow',
     bgGradient: 'linear-gradient(170deg, #c8e6ff 0%, #f0d0d0 50%, #ffe0c0 100%)',
     captionColor: 'blue',
     caption: 'ISSUE #1',
