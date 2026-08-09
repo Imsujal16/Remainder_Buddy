@@ -245,6 +245,11 @@ module.exports = async (req, res) => {
   const todayDayOfWeek = nowIST.getDay(); // 0=Sun 1=Mon … 6=Sat
   const timeStr = `${String(currentHour).padStart(2,'0')}:${String(currentMinute).padStart(2,'0')} IST`;
 
+  /* ── Skip weekends — no classes on Saturday or Sunday (saves ~2/7 of reads) ── */
+  if (todayDayOfWeek === 0 || todayDayOfWeek === 6) {
+    return res.json({ ok: true, skipped: true, reason: 'Weekend — no classes', time: timeStr });
+  }
+
   /* ── Skip outside class hours (saves Firestore reads) ── */
   if (currentHour < CLASS_HOUR_START || currentHour >= CLASS_HOUR_END) {
     return res.json({ ok: true, skipped: true, reason: 'Outside class hours', time: timeStr });
