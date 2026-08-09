@@ -122,7 +122,8 @@ function filterSubjects(reminders) {
   if (!state.chosenSubjects || state.chosenSubjects.length === 0) return reminders;
   return reminders.filter(r => {
     if (r.choices && r.choices.length > 1) {
-      // Elective slot — pass if the user's chosen subject is one of the options
+      // Elective slot — if the user explicitly picked one, include only that one.
+      // If no choice was made (neither selected), exclude the entire slot.
       return r.choices.some(c => state.chosenSubjects.includes(c));
     }
     return state.chosenSubjects.includes(r.subject);
@@ -678,20 +679,20 @@ function showSubjectPickerModal(section, onDone) {
   const subjects = detectSubjectsForSection(state.timetable, section);
   if (!subjects.length) { onDone(null); return; }  // no subjects? skip modal
 
-  // Initialize choices: regular subjects use defaultOn; choice groups default to first option
+  // Initialize choices: regular subjects use defaultOn; choice groups default to null (none)
   let choices = [];
   for (const s of subjects) {
-    if (s.type === 'choice_group') {
-      choices.push(s.choices[0]); // default first option
-    } else if (s.defaultOn) {
+    if (s.type === 'subject' && s.defaultOn) {
       choices.push(s.subject);
     }
   }
 
   function countLabel() {
-    const subjectCount = subjects.filter(s => s.type === 'subject' && choices.includes(s.subject)).length;
-    const groupCount   = subjects.filter(s => s.type === 'choice_group').length;
-    return `${subjectCount} subject${subjectCount !== 1 ? 's' : ''} active${groupCount ? ` · ${groupCount} elective slot${groupCount !== 1 ? 's' : ''} configured` : ''}`;
+    const subjectCount   = subjects.filter(s => s.type === 'subject' && choices.includes(s.subject)).length;
+    const totalGroups    = subjects.filter(s => s.type === 'choice_group').length;
+    const pickedGroups   = subjects.filter(s => s.type === 'choice_group' && s.choices.some(c => choices.includes(c))).length;
+    const groupLabel     = totalGroups ? ` · ${pickedGroups}/${totalGroups} elective${totalGroups !== 1 ? 's' : ''} chosen` : '';
+    return `${subjectCount} subject${subjectCount !== 1 ? 's' : ''} active${groupLabel}`;
   }
 
   function buildList() {
@@ -720,13 +721,14 @@ function showSubjectPickerModal(section, onDone) {
 
       /* ── Elective choice group ── */
       if (s.type === 'choice_group') {
-        const currentPick = s.choices.find(c => choices.includes(c)) || s.choices[0];
+        const currentPick = s.choices.find(c => choices.includes(c)) || null;
         const encodedChoices = JSON.stringify(s.choices).replace(/"/g, '&quot;');
+        const noneActive = currentPick === null;
         return `
           <div style="border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:10px 12px;background:var(--paper);">
             <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
               <span style="font-size:0.62rem;background:var(--ink);color:var(--yellow);padding:2px 7px;font-family:Bangers,cursive;letter-spacing:0.1em">ELECTIVE SLOT</span>
-              <span class="font-comic" style="font-size:0.68rem;color:var(--ink-mid)">— pick the ONE you attend:</span>
+              <span class="font-comic" style="font-size:0.68rem;color:var(--ink-mid)">— pick ONE you attend, or NONE:</span>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
               ${s.choices.map(c => {
@@ -741,6 +743,15 @@ function showSubjectPickerModal(section, onDone) {
                                        cursor:pointer;
                                        box-shadow:${picked ? '3px 3px 0 var(--ink)' : '1px 1px 0 var(--ink)'};">${c}</button>`;
               }).join('')}
+              <button class="modal-choice-btn"
+                      data-group-choices="${encodedChoices}"
+                      data-choice="__none__"
+                      style="padding:7px 12px;border:2px solid var(--ink);
+                             background:${noneActive ? 'var(--ink)' : 'var(--white)'};
+                             color:${noneActive ? 'var(--yellow)' : 'var(--ink)'};
+                             font-family:Bangers,cursive;font-size:0.88rem;letter-spacing:0.05em;
+                             cursor:pointer;
+                             box-shadow:${noneActive ? '3px 3px 0 var(--ink)' : '1px 1px 0 var(--ink)'};">NONE</button>
             </div>
             <div class="font-comic" style="font-size:0.6rem;color:var(--ink-mid);margin-top:6px;word-break:break-word">${s.rawCell}</div>
           </div>`;
@@ -758,7 +769,7 @@ function showSubjectPickerModal(section, onDone) {
         <div style="padding:14px 16px 0">
           <div class="font-bangers" style="font-size:1.25rem;letter-spacing:0.08em">PICK YOUR SUBJECTS!</div>
           <div class="font-comic" style="font-size:0.73rem;color:var(--ink-mid);margin-top:2px">
-            Toggle OFF subjects you don't attend. For <strong>elective slots</strong>, pick the ONE you're enrolled in.
+            Toggle OFF subjects you don't attend. For <strong>elective slots</strong>, pick the ONE you're enrolled in — or tap <strong>NONE</strong> if you attend neither.
           </div>
         </div>
         <div id="subj-modal-list" style="overflow-y:auto;flex:1;padding:12px 16px;display:flex;flex-direction:column;gap:8px">
@@ -797,15 +808,19 @@ function showSubjectPickerModal(section, onDone) {
       });
     });
 
-    // Elective choice buttons — exactly ONE per group
+    // Elective choice buttons — pick ONE or NONE per group
     overlay.querySelectorAll('.modal-choice-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         playNavigationSound();
         let groupChoices;
         try { groupChoices = JSON.parse(btn.dataset.groupChoices); } catch { return; }
         const picked = btn.dataset.choice;
+        // Always remove any existing pick for this group first
         choices = choices.filter(s => !groupChoices.includes(s));
-        choices.push(picked);
+        // If "NONE" was clicked (or clicking already-active btn), leave group unchecked
+        if (picked !== '__none__') {
+          choices.push(picked);
+        }
         overlay.querySelector('#subj-modal-list').innerHTML = buildList();
         overlay.querySelector('#subj-modal-count').textContent = countLabel();
         wireModalToggles();

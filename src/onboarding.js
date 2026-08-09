@@ -315,10 +315,8 @@ function renderSubjectPickerPanel() {
     for (const s of subjects) {
       if (s.type === 'subject' && s.defaultOn) {
         _chosenSubjects.push(s.subject);
-      } else if (s.type === 'choice_group') {
-        // Default: first choice in the group
-        _chosenSubjects.push(s.choices[0]);
       }
+      // choice_group: default is NONE — student must explicitly pick one
     }
     localStorage.setItem('chosen_subjects', JSON.stringify(_chosenSubjects));
   }
@@ -329,7 +327,7 @@ function renderSubjectPickerPanel() {
   return `
     <div style="margin-top:10px;">
       <div class="font-comic" style="font-size:0.74rem;color:var(--ink-mid);margin-bottom:10px;line-height:1.4;">
-        Toggle OFF subjects you don't attend. For <strong>elective slots</strong> — pick the ONE you're enrolled in.
+        Toggle OFF subjects you don't attend. For <strong>elective slots</strong> — pick the ONE you're enrolled in, or tap <strong>NONE</strong> if you attend neither.
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;">
         ${subjects.map(s => {
@@ -371,13 +369,14 @@ function renderSubjectPickerPanel() {
 
           /* ── Elective choice group ── */
           if (s.type === 'choice_group') {
-            const currentPick = s.choices.find(c => _chosenSubjects.includes(c)) || s.choices[0];
+            const currentPick = s.choices.find(c => _chosenSubjects.includes(c)) || null;
             const encodedChoices = JSON.stringify(s.choices).replace(/"/g, '&quot;');
+            const noneActive = currentPick === null;
             return `
               <div style="border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:10px 12px;background:var(--paper);">
                 <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
                   <span style="font-size:0.65rem;background:var(--ink);color:var(--yellow);padding:2px 7px;font-family:Bangers,cursive;letter-spacing:0.1em">ELECTIVE SLOT</span>
-                  <span class="font-comic" style="font-size:0.68rem;color:var(--ink-mid)">— pick the ONE you attend:</span>
+                  <span class="font-comic" style="font-size:0.68rem;color:var(--ink-mid)">— pick ONE or NONE:</span>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;">
                   ${s.choices.map(c => {
@@ -400,6 +399,21 @@ function renderSubjectPickerPanel() {
                               ">${c}</button>
                     `;
                   }).join('')}
+                  <button class="choice-btn"
+                          data-group-choices="${encodedChoices}"
+                          data-choice="__none__"
+                          style="
+                            padding:7px 12px;
+                            border:2px solid var(--ink);
+                            background:${noneActive ? 'var(--ink)' : 'var(--white)'};
+                            color:${noneActive ? 'var(--yellow)' : 'var(--ink)'};
+                            font-family:Bangers,cursive;
+                            font-size:0.88rem;
+                            letter-spacing:0.05em;
+                            cursor:pointer;
+                            box-shadow:${noneActive ? '3px 3px 0 var(--ink)' : '1px 1px 0 var(--ink)'};
+                            transition:all 0.1s;
+                          ">NONE</button>
                 </div>
                 <div class="font-comic" style="font-size:0.6rem;color:var(--ink-mid);margin-top:6px;word-break:break-word">${s.rawCell}</div>
               </div>
@@ -410,7 +424,11 @@ function renderSubjectPickerPanel() {
         }).join('')}
       </div>
       <div class="caption-box blue mt-3" style="font-size:0.7rem;text-align:center;">
-        ${activeCount} subject${activeCount !== 1 ? 's' : ''} active${groupCount ? ` · ${groupCount} elective slot${groupCount !== 1 ? 's' : ''} configured` : ''}
+        ${activeCount} subject${activeCount !== 1 ? 's' : ''}${(() => {
+          const totalGroups  = subjects.filter(s => s.type === 'choice_group').length;
+          const pickedGroups = subjects.filter(s => s.type === 'choice_group' && s.choices.some(c => _chosenSubjects.includes(c))).length;
+          return totalGroups ? ` · ${pickedGroups}/${totalGroups} elective${totalGroups !== 1 ? 's' : ''} chosen` : '';
+        })()} active
       </div>
     </div>
   `;
@@ -672,7 +690,7 @@ function renderStep(container, stepIndex) {
       });
     });
 
-    // Elective choice group buttons — exactly ONE per group stays selected
+    // Elective choice group buttons — pick ONE or NONE per group
     container.querySelectorAll('.choice-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         playNavigationSound();
@@ -682,8 +700,10 @@ function renderStep(container, stepIndex) {
         if (!_chosenSubjects) _chosenSubjects = [];
         // Remove any existing pick from this group
         _chosenSubjects = _chosenSubjects.filter(s => !groupChoices.includes(s));
-        // Add the new pick
-        _chosenSubjects.push(picked);
+        // Only add a subject if it's not NONE
+        if (picked !== '__none__') {
+          _chosenSubjects.push(picked);
+        }
         localStorage.setItem('chosen_subjects', JSON.stringify(_chosenSubjects));
         renderStep(container, stepIndex);
       });
