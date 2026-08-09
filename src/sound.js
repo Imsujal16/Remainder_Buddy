@@ -1,32 +1,27 @@
 /**
  * Sound Manager for Spider-Sense (THWIP!)
- * Handles onboarding audio playback and app-wide navigation sound effects.
+ * Handles app-wide navigation sound effects.
  */
 
-const ONBOARDING_AUDIO_PATH = encodeURI('./sound assets/onboarding screen.mp3');
 const NAVIGATION_AUDIO_PATH = encodeURI('./sound assets/navigation.mp3');
 
-let onboardingAudio = null;
 let navigationAudio = null;
-let isOnboardingActive = false;
+let isUnlocked = false;
 
 /**
- * Initialize audio elements and setup browser autoplay unlock handler
+ * Initialize navigation audio element and setup browser autoplay unlock handler
  */
 function initSoundManager() {
-  if (!onboardingAudio) {
-    onboardingAudio = new Audio(ONBOARDING_AUDIO_PATH);
-    onboardingAudio.loop = true;
-    onboardingAudio.volume = 0.5;
-  }
-
   if (!navigationAudio) {
     navigationAudio = new Audio(NAVIGATION_AUDIO_PATH);
     navigationAudio.volume = 0.6;
   }
 
-  // Unlock browser audio context and start onboarding sound if pending
+  // Unlock browser audio context on first user gesture
   const unlockAudio = () => {
+    if (isUnlocked) return;
+    isUnlocked = true;
+
     if (navigationAudio) {
       navigationAudio.play().then(() => {
         navigationAudio.pause();
@@ -34,11 +29,10 @@ function initSoundManager() {
       }).catch(() => {});
     }
 
-    if (isOnboardingActive && onboardingAudio && onboardingAudio.paused) {
-      onboardingAudio.play().catch((err) => {
-        console.warn('[THWIP Sound] Onboarding retry on gesture failed:', err);
-      });
-    }
+    window.removeEventListener('click', unlockAudio);
+    window.removeEventListener('touchstart', unlockAudio);
+    window.removeEventListener('keydown', unlockAudio);
+    window.removeEventListener('pointerdown', unlockAudio);
   };
 
   window.addEventListener('click', unlockAudio, { passive: true });
@@ -51,49 +45,10 @@ function initSoundManager() {
 initSoundManager();
 
 /**
- * Play onboarding background theme sound
- */
-export function playOnboardingSound() {
-  if (!onboardingAudio) initSoundManager();
-  isOnboardingActive = true;
-
-  try {
-    if (onboardingAudio.paused) {
-      const promise = onboardingAudio.play();
-      if (promise !== undefined) {
-        promise.catch((err) => {
-          console.warn('[THWIP Sound] Onboarding audio play deferred until user gesture:', err.message);
-        });
-      }
-    }
-  } catch (err) {
-    console.warn('[THWIP Sound] Could not play onboarding audio:', err);
-  }
-}
-
-/**
- * Stop onboarding sound when leaving onboarding screen
- */
-export function stopOnboardingSound() {
-  isOnboardingActive = false;
-  if (onboardingAudio) {
-    try {
-      onboardingAudio.pause();
-      onboardingAudio.currentTime = 0;
-    } catch (_) {}
-  }
-}
-
-/**
  * Play crisp navigation click/transition sound effect across the app
  */
 export function playNavigationSound() {
   if (!navigationAudio) initSoundManager();
-
-  // If onboarding is active but background audio is paused (e.g. autoplay deferred), trigger it now on user click
-  if (isOnboardingActive && onboardingAudio && onboardingAudio.paused) {
-    onboardingAudio.play().catch(() => {});
-  }
 
   try {
     // Reset position so fast consecutive taps re-trigger immediately

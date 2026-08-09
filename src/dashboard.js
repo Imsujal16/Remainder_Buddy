@@ -8,7 +8,7 @@ import { renderSprite, transitionSprite, ALL_SPRITES } from './sprite.js';
 import { getTodayReminders, getWeekReminders, detectSubjectsForSection } from './xlsx-parser.js';
 import { scheduleAll, getNextReminder, isPast, renderToast } from './notifications.js';
 import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages } from './firebase-config.js';
-import { playNavigationSound, stopOnboardingSound } from './sound.js';
+import { playNavigationSound } from './sound.js';
 
 const DAY_NAMES  = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAY_SHORT  = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -29,7 +29,6 @@ let dashContainer = null;
 /* ── Entry point ── */
 
 export function initDashboard(container, appState) {
-  stopOnboardingSound();
   dashContainer = container;
   if (appState) {
     state.timetable       = appState.timetable       || [];

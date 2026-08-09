@@ -14,7 +14,7 @@ import { renderSprite, transitionSprite } from './sprite.js';
 import { requestNotificationPermission, renderToast } from './notifications.js';
 import { parseXLSX, detectSubjectsForSection } from './xlsx-parser.js';
 import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages } from './firebase-config.js';
-import { playOnboardingSound, stopOnboardingSound, playNavigationSound } from './sound.js';
+import { playNavigationSound } from './sound.js';
 
 /* Tracks which section was picked during onboarding */
 let chosenSection = null;
@@ -427,8 +427,6 @@ export function initOnboarding(container, completeCb) {
   currentStep = 0;
   chosenSection = localStorage.getItem('selected_section') || null;
 
-  playOnboardingSound();
-
   // Restore already-parsed timetable if available (e.g. user refreshed mid-onboarding)
   try {
     const saved = localStorage.getItem('timetable_sections');
@@ -519,15 +517,6 @@ function renderStep(container, stepIndex) {
       </div>
     </div>
   `;
-
-  playOnboardingSound();
-
-  // Ensure any tap anywhere on onboarding screen starts sound if autoplay was blocked
-  const onboardingEl = container.querySelector('#onboarding-screen');
-  if (onboardingEl) {
-    onboardingEl.addEventListener('click', () => playOnboardingSound(), { passive: true });
-    onboardingEl.addEventListener('touchstart', () => playOnboardingSound(), { passive: true });
-  }
 
   // Render sprite
   const spriteZone = container.querySelector('#sprite-zone');
@@ -749,7 +738,6 @@ function transitionAndRender(container, stepIndex) {
 }
 
 function finishOnboarding() {
-  stopOnboardingSound();
   localStorage.setItem('pwa_onboarded', 'true');
   localStorage.setItem('hasCompletedOnboarding', 'true');
   if (_chosenSubjects) localStorage.setItem('chosen_subjects', JSON.stringify(_chosenSubjects));
