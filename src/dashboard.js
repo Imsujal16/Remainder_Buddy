@@ -8,6 +8,7 @@ import { renderSprite, transitionSprite, ALL_SPRITES } from './sprite.js';
 import { getTodayReminders, getWeekReminders, detectSubjectsForSection } from './xlsx-parser.js';
 import { scheduleAll, getNextReminder, isPast, renderToast } from './notifications.js';
 import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages } from './firebase-config.js';
+import { playNavigationSound, stopOnboardingSound } from './sound.js';
 
 const DAY_NAMES  = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAY_SHORT  = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -28,6 +29,7 @@ let dashContainer = null;
 /* ── Entry point ── */
 
 export function initDashboard(container, appState) {
+  stopOnboardingSound();
   dashContainer = container;
   if (appState) {
     state.timetable       = appState.timetable       || [];
@@ -557,6 +559,7 @@ function wireEvents() {
   // Tab switcher (top)
   dashContainer.querySelectorAll('.btn-tab').forEach(btn => {
     btn.addEventListener('click', () => {
+      playNavigationSound();
       state.activeTab = btn.dataset.tab;
       render();
     });
@@ -565,6 +568,7 @@ function wireEvents() {
   // Bottom nav
   dashContainer.querySelectorAll('.comic-nav-item').forEach(item => {
     item.addEventListener('click', () => {
+      playNavigationSound();
       state.activeTab = item.dataset.nav;
       render();
     });
@@ -574,6 +578,7 @@ function wireEvents() {
   const sectionSelect = dashContainer.querySelector('#section-select');
   if (sectionSelect) {
     sectionSelect.addEventListener('change', () => {
+      playNavigationSound();
       state.selectedSection = sectionSelect.value;
       localStorage.setItem('selected_section', state.selectedSection);
       const todayR = getTodayReminders(state.timetable, state.selectedSection);
@@ -783,6 +788,7 @@ function showSubjectPickerModal(section, onDone) {
     // Regular toggle rows
     overlay.querySelectorAll('.subj-modal-row').forEach(row => {
       row.addEventListener('click', () => {
+        playNavigationSound();
         const subj = row.dataset.subj;
         if (choices.includes(subj)) choices = choices.filter(s => s !== subj);
         else choices.push(subj);
@@ -795,6 +801,7 @@ function showSubjectPickerModal(section, onDone) {
     // Elective choice buttons — exactly ONE per group
     overlay.querySelectorAll('.modal-choice-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        playNavigationSound();
         let groupChoices;
         try { groupChoices = JSON.parse(btn.dataset.groupChoices); } catch { return; }
         const picked = btn.dataset.choice;
@@ -809,10 +816,12 @@ function showSubjectPickerModal(section, onDone) {
   wireModalToggles();
 
   overlay.querySelector('#subj-modal-confirm').addEventListener('click', () => {
+    playNavigationSound();
     overlay.remove();
     onDone(choices.length > 0 ? choices : null);
   });
   overlay.querySelector('#subj-modal-skip').addEventListener('click', () => {
+    playNavigationSound();
     overlay.remove();
     onDone(null);
   });

@@ -14,6 +14,7 @@ import { renderSprite, transitionSprite } from './sprite.js';
 import { requestNotificationPermission, renderToast } from './notifications.js';
 import { parseXLSX, detectSubjectsForSection } from './xlsx-parser.js';
 import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages } from './firebase-config.js';
+import { playOnboardingSound, stopOnboardingSound, playNavigationSound } from './sound.js';
 
 /* Tracks which section was picked during onboarding */
 let chosenSection = null;
@@ -426,6 +427,8 @@ export function initOnboarding(container, completeCb) {
   currentStep = 0;
   chosenSection = localStorage.getItem('selected_section') || null;
 
+  playOnboardingSound();
+
   // Restore already-parsed timetable if available (e.g. user refreshed mid-onboarding)
   try {
     const saved = localStorage.getItem('timetable_sections');
@@ -567,6 +570,7 @@ function renderStep(container, stepIndex) {
     // Section picker clicks
     container.querySelectorAll('.class-pick-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        playNavigationSound();
         chosenSection = btn.dataset.sectionId;
         localStorage.setItem('selected_section', chosenSection);
         renderStep(container, stepIndex);
@@ -619,6 +623,7 @@ function renderStep(container, stepIndex) {
     // Regular toggle subjects
     container.querySelectorAll('.subject-toggle').forEach(btn => {
       btn.addEventListener('click', () => {
+        playNavigationSound();
         const subj = btn.dataset.subj;
         if (!_chosenSubjects) _chosenSubjects = [];
         if (_chosenSubjects.includes(subj)) {
@@ -634,6 +639,7 @@ function renderStep(container, stepIndex) {
     // Elective choice group buttons — exactly ONE per group stays selected
     container.querySelectorAll('.choice-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        playNavigationSound();
         let groupChoices;
         try { groupChoices = JSON.parse(btn.dataset.groupChoices); } catch { return; }
         const picked = btn.dataset.choice;
@@ -652,6 +658,7 @@ function renderStep(container, stepIndex) {
   const backBtn = container.querySelector('#ob-back');
   if (backBtn) {
     backBtn.addEventListener('click', () => {
+      playNavigationSound();
       currentStep--;
       transitionAndRender(container, currentStep);
     });
@@ -661,6 +668,7 @@ function renderStep(container, stepIndex) {
   const nextBtn = container.querySelector('#ob-next');
   if (nextBtn) {
     nextBtn.addEventListener('click', async () => {
+      playNavigationSound();
 
       // Guard: class step must have a selection + file loaded
       if (step.isClassStep && (!chosenSection || !_parsedSections.length)) {
@@ -677,9 +685,9 @@ function renderStep(container, stepIndex) {
 
         if (result === 'granted' || result === 'denied') {
           if (result === 'granted') {
-            renderToast('THWIP! \ud83d\udd77\ufe0f', 'Notifications enabled! Arming push reminders...', '\ud83d\udd14', 3000);
+            renderToast('THWIP! 🕷️', 'Notifications enabled! Arming push reminders...', '🔔', 3000);
           } else {
-            renderToast('Uh oh!', 'Notifications blocked \u2014 enable in browser settings. Proceeding anyway.', '\u26a0\ufe0f', 5000);
+            renderToast('Uh oh!', 'Notifications blocked — enable in browser settings. Proceeding anyway.', '⚠️', 5000);
           }
 
           // ✨ THE CRITICAL STEP: Get FCM token + save timetable to Firestore
@@ -693,7 +701,7 @@ function renderStep(container, stepIndex) {
                 localStorage.setItem('fcm_token', fcmToken);
                 await saveTimetableToFirestore(fcmToken, chosenSection, _parsedTimetable, _chosenSubjects);
                 initForegroundMessages(renderToast);
-                renderToast('\ud83d\udd14 ALL SYSTEMS GO!', 'Push reminders armed! You\'ll get a ping 5 min before every class.', '\u2705', 5000);
+                renderToast('🔔 ALL SYSTEMS GO!', 'Push reminders armed! You\'ll get a ping 5 min before every class.', '✅', 5000);
               }
             } catch (fcmErr) {
               console.warn('[THWIP] FCM setup during onboarding failed:', fcmErr);
@@ -732,6 +740,7 @@ function transitionAndRender(container, stepIndex) {
 }
 
 function finishOnboarding() {
+  stopOnboardingSound();
   localStorage.setItem('pwa_onboarded', 'true');
   localStorage.setItem('hasCompletedOnboarding', 'true');
   if (_chosenSubjects) localStorage.setItem('chosen_subjects', JSON.stringify(_chosenSubjects));
