@@ -920,66 +920,69 @@ async function processFile(file) {
       }
     }
 
-    // ── FCM: Request permission, generate token, persist to Firestore ──
-    // Runs after a successful XLSX parse. Non-blocking — failures are toasted
-    // but do NOT interrupt the timetable load or the comic dashboard flow.
+    // ── FCM: Persist timetable to Firestore (silent re-save on re-upload) ──
+    // If a token is already cached (user already set up notifications), just
+    // silently re-save the new timetable — no permission prompt, no toast spam.
+    // Only request a new token if this is a fresh device with no existing token.
     (async () => {
       try {
-        // Update status to show FCM step
-        if (statusEl) {
-          const fcmEl = document.createElement('div');
-          fcmEl.className = 'caption-box mt-2';
-          fcmEl.style.cssText = 'font-size:0.7rem;background:var(--ink);color:var(--yellow)';
-          fcmEl.textContent = '🔔 Activating push notifications…';
-          statusEl.appendChild(fcmEl);
-        }
+        const cachedToken = localStorage.getItem('fcm_token');
 
-        const token = await requestFCMToken();
-
-        if (token) {
-          // Register foreground message handler so in-app toasts show up
-          initForegroundMessages(renderToast);
-
-          // Persist token + timetable to Firestore
+        if (cachedToken) {
+          // ── Already have a token — silently re-save to Firestore ──
+          // Section will be updated once user picks it in the dropdown (Confirm Subjects).
+          // We save with the current selectedSection as a placeholder.
           const sectionToSave = state.selectedSection || (sections.length > 0 ? sections[0] : 'unknown');
-          await saveTimetableToFirestore(token, sectionToSave, timetable, state.chosenSubjects);
-
-          renderToast(
-            'THWIP! Notifications Active! 🕷️',
-            `Push reminders armed for ${sectionToSave}. You'll get a notification 5 min before each class!`,
-            '🔔',
-            8000
-          );
-
-          // Cache token for re-use (e.g. section changes)
-          localStorage.setItem('fcm_token', token);
-
-          if (statusEl) {
-            const doneEl = document.createElement('div');
-            doneEl.className = 'caption-box mt-1';
-            doneEl.style.cssText = 'font-size:0.7rem;background:#2E7D32;color:#fff';
-            doneEl.textContent = '✅ Push notifications active!';
-            statusEl.appendChild(doneEl);
-          }
+          await saveTimetableToFirestore(cachedToken, sectionToSave, timetable, state.chosenSubjects);
+          // No toast — silent background sync
 
         } else {
-          // Permission denied or token unavailable — inform but don't block
-          renderToast(
-            'Notifications blocked',
-            'Enable notifications in your browser settings to get class reminders.',
-            '⚠️',
-            6000
-          );
+          // ── First time setup — need to request permission ──
+          if (statusEl) {
+            const fcmEl = document.createElement('div');
+            fcmEl.className = 'caption-box mt-2';
+            fcmEl.style.cssText = 'font-size:0.7rem;background:var(--ink);color:var(--yellow)';
+            fcmEl.textContent = '🔔 Activating push notifications…';
+            statusEl.appendChild(fcmEl);
+          }
+
+          const token = await requestFCMToken();
+
+          if (token) {
+            initForegroundMessages(renderToast);
+            localStorage.setItem('fcm_token', token);
+
+            const sectionToSave = state.selectedSection || (sections.length > 0 ? sections[0] : 'unknown');
+            await saveTimetableToFirestore(token, sectionToSave, timetable, state.chosenSubjects);
+
+            renderToast(
+              'THWIP! Notifications Active! 🕷️',
+              `Push reminders armed! You'll get a notification 5 min before each class.`,
+              '🔔',
+              8000
+            );
+
+            if (statusEl) {
+              const doneEl = document.createElement('div');
+              doneEl.className = 'caption-box mt-1';
+              doneEl.style.cssText = 'font-size:0.7rem;background:#2E7D32;color:#fff';
+              doneEl.textContent = '✅ Push notifications active!';
+              statusEl.appendChild(doneEl);
+            }
+
+          } else {
+            // Only show this toast if it's genuinely a first-time block
+            renderToast(
+              'Notifications blocked',
+              'Enable notifications in browser settings to get class reminders.',
+              '⚠️',
+              6000
+            );
+          }
         }
 
       } catch (fcmErr) {
-        console.error('[THWIP] FCM/Firestore error:', fcmErr);
-        renderToast(
-          'Reminder sync failed',
-          `Could not activate push notifications: ${fcmErr.message}. Timetable is still saved locally.`,
-          '❌',
-          7000
-        );
+        console.warn('[THWIP] FCM/Firestore error (non-fatal):', fcmErr);
       }
     })(); // IIFE — fire-and-forget, does not block UI
   } catch (err) {
