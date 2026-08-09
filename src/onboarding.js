@@ -525,9 +525,9 @@ function renderStep(container, stepIndex) {
   renderSprite(spriteZone, step.sprite, { anim: step.anim, enter: true });
 
   // ── Voiceover + synced subtitle typewriter ──
-  // playStepVoiceover fires onReady(duration) once the audio actually starts.
-  // We use the duration to calculate a per-character delay so the text finishes
-  // typing at roughly the same time the voiceover ends.
+  // playStepVoiceover holds the onReady callback until audio actually starts.
+  // When audio starts, onReady(duration) fires and we begin typing at the synced speed.
+  // This ensures voice and text always start at the SAME moment.
   const bubbleTarget = container.querySelector('.bubble-text-target');
   if (bubbleTarget) {
     const ls = document.getElementById('loading-screen');
@@ -536,33 +536,31 @@ function renderStep(container, stepIndex) {
 
     const startVoiceoverAndTypewriter = () => {
       if (playedVoiceovers.has(stepIndex)) {
-        // Voiceover already played for this step — just run typewriter at default speed
+        // Already played — just run typewriter at default speed (no audio repeat)
         applyTypewriter(bubbleTarget, step.bubbleText);
         return;
       }
 
-      // onAudioActuallyPlayed fires if the audio was initially blocked but later
-      // plays on the user's first gesture (e.g. tapping the Next button on step 0)
-      const onAudioActuallyPlayed = () => {
-        playedVoiceovers.add(stepIndex);
-      };
+      // Show a blinking cursor in the bubble while waiting for audio to start.
+      // applyTypewriter will reinitialise this element when it fires.
+      bubbleTarget.innerHTML = '<span class="typewriter-text"></span><span class="typewriter-cursor"></span>';
+
+      const onAudioActuallyPlayed = () => { playedVoiceovers.add(stepIndex); };
 
       playStepVoiceover(stepIndex, (audioDuration) => {
         if (!bubbleTarget || !bubbleTarget.ownerDocument.contains(bubbleTarget)) return;
 
         if (audioDuration) {
-          // Audio started immediately — mark as played and sync typewriter to duration
+          // Audio playing — sync typewriter speed to audio duration
           playedVoiceovers.add(stepIndex);
           const speed = Math.max(8, Math.floor((audioDuration * 900) / step.bubbleText.length));
           applyTypewriter(bubbleTarget, step.bubbleText, speed);
         } else {
-          // Audio was blocked (no gesture yet) — typewriter runs at default speed;
-          // audio will silently play on first gesture via the pending retry in sound.js
+          // 12-second fallback fired (user never interacted) — show text at default speed
           applyTypewriter(bubbleTarget, step.bubbleText);
         }
       }, onAudioActuallyPlayed);
     };
-
 
     if (startDelay > 0) {
       setTimeout(startVoiceoverAndTypewriter, startDelay);
@@ -570,6 +568,7 @@ function renderStep(container, stepIndex) {
       startVoiceoverAndTypewriter();
     }
   }
+
 
 
   // ── Wire upload zone ──

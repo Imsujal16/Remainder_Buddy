@@ -1,13 +1,19 @@
 /**
  * Sound Manager for Spider-Sense (THWIP!)
- * Handles app-wide navigation sound effects and onboarding step voiceovers.
  *
- * playStepVoiceover(stepIndex, onReady):
- *   - Loads audio metadata, then fires onReady(durationSeconds) once playback starts.
- *   - If autoplay is blocked (no prior gesture), fires onReady(null) immediately so
- *     the typewriter subtitle can start at default speed, then silently replays the
- *     audio on the very first user gesture (first touch/click anywhere on the page).
- *   - Returns true if audio actually started, false if deferred.
+ * playStepVoiceover(stepIndex, onReady, onAudioActuallyPlayed):
+ *
+ *   • If audio starts immediately (gesture already happened):
+ *       onReady(durationSeconds) fires — caller syncs typewriter to audio length.
+ *
+ *   • If autoplay is BLOCKED (step 0 / no prior gesture):
+ *       onReady is NOT called yet.
+ *       A capture-phase listener waits for the very first user gesture.
+ *       When it fires: audio plays → onReady(duration) fires → typewriter starts.
+ *       This guarantees text and voice start at exactly the same moment.
+ *
+ *   • 12-second safety fallback: if user never interacts,
+ *       onReady(null) fires and typewriter runs at default speed.
  */
 
 const NAVIGATION_AUDIO_PATH = './sound assets/navigation.mp3';
@@ -24,8 +30,8 @@ const STEP_VOICEOVER_PATHS = [
 let navigationAudio = null;
 let voiceoverAudio = null;
 
-// Saved when autoplay is blocked so we can retry on first gesture
-let pendingVoiceover = null; // { path, onAudioActuallyPlayed }
+// Saved when autoplay is blocked so gesture retry can complete the play + callback
+let pendingVoiceover = null; // { path, onReady, onAudioActuallyPlayed, fallbackTimer }
 
 function initSoundManager() {
   if (!navigationAudio) {
@@ -37,11 +43,17 @@ function initSoundManager() {
     voiceoverAudio.volume = 0.9;
   }
 
-  // One-time gesture handler — unlocks audio AND plays any pending step 0 voiceover
+  /**
+   * Fires on the very first user gesture (tap / click / key).
+   * Uses capture phase so it runs BEFORE any button click handlers,
+   * ensuring audio.play() is called within the gesture context.
+   * All three event types are removed on the first call so it only fires once.
+   */
   const onFirstGesture = () => {
-    window.removeEventListener('click', onFirstGesture, true);
+    // Remove all gesture listeners immediately (manual once-only, handles simultaneous events)
+    window.removeEventListener('click',      onFirstGesture, true);
     window.removeEventListener('touchstart', onFirstGesture, true);
-    window.removeEventListener('pointerdown', onFirstGesture, true);
+    window.removeEventListener('pointerdown',onFirstGesture, true);
 
     // Unlock navigation audio silently
     if (navigationAudio) {
@@ -51,56 +63,63 @@ function initSoundManager() {
       }).catch(() => {});
     }
 
-    // If a voiceover was blocked, retry it now (within gesture context)
+    // Retry any pending blocked voiceover
     if (pendingVoiceover) {
-      const { path, onAudioActuallyPlayed } = pendingVoiceover;
+      const { path, onReady, onAudioActuallyPlayed, fallbackTimer } = pendingVoiceover;
       pendingVoiceover = null;
+      if (fallbackTimer) clearTimeout(fallbackTimer);
 
-      // Only replay if the audio element still has this file loaded (user may have
-      // already navigated away, in which case the src will have changed)
+      if (!voiceoverAudio) return;
+
+      // Only replay if the audio element still has this file loaded.
+      // If the user somehow navigated to step 1 before tapping, src will differ
+      // and we skip — the step 1 audio is already playing correctly.
       const filename = path.split('/').pop(); // e.g. "step1.wav"
-      if (voiceoverAudio && voiceoverAudio.src.includes(filename)) {
-        voiceoverAudio.currentTime = 0;
-        voiceoverAudio.play()
-          .then(() => {
-            if (onAudioActuallyPlayed) onAudioActuallyPlayed();
-          })
-          .catch(() => {});
-      }
+      if (!voiceoverAudio.src.includes(filename)) return;
+
+      voiceoverAudio.currentTime = 0;
+      voiceoverAudio.play()
+        .then(() => {
+          const dur = voiceoverAudio.duration;
+          if (onReady) onReady(isFinite(dur) && dur > 0 ? dur : null);
+          if (onAudioActuallyPlayed) onAudioActuallyPlayed();
+        })
+        .catch(() => {
+          // Still blocked (rare) — fire null so typewriter starts as fallback
+          if (onReady) onReady(null);
+        });
     }
   };
 
-  // Use capture=true so this fires even before button click handlers
-  window.addEventListener('click', onFirstGesture, { passive: true, capture: true, once: true });
-  window.addEventListener('touchstart', onFirstGesture, { passive: true, capture: true, once: true });
-  window.addEventListener('pointerdown', onFirstGesture, { passive: true, capture: true, once: true });
+  window.addEventListener('click',       onFirstGesture, { passive: true, capture: true });
+  window.addEventListener('touchstart',  onFirstGesture, { passive: true, capture: true });
+  window.addEventListener('pointerdown', onFirstGesture, { passive: true, capture: true });
 }
 
 initSoundManager();
 
 /**
- * Play voiceover dialogue for a specific onboarding step.
+ * Play voiceover for a specific onboarding step.
  *
- * @param {number}   stepIndex           - 0-based step index
- * @param {function} onReady             - called with audio duration (seconds) when
- *                                         playback starts, or null if deferred by autoplay
- * @param {function} onAudioActuallyPlayed - (optional) called later if deferred audio
- *                                           eventually plays on gesture retry
- * @returns {Promise<boolean>} resolves true if started immediately, false if deferred
+ * @param {number}        stepIndex            - 0-based step index
+ * @param {function|null} onReady              - called with audioDuration (s) or null
+ * @param {function|null} onAudioActuallyPlayed- called if audio was deferred and later played
  */
 export function playStepVoiceover(stepIndex, onReady, onAudioActuallyPlayed) {
-  const noAudio = () => { if (onReady) onReady(null); };
+  const fireNull = () => { if (onReady) onReady(null); };
 
-  if (stepIndex < 0 || stepIndex >= STEP_VOICEOVER_PATHS.length) { noAudio(); return; }
+  if (stepIndex < 0 || stepIndex >= STEP_VOICEOVER_PATHS.length) return fireNull();
   const path = STEP_VOICEOVER_PATHS[stepIndex];
-  if (!path) { noAudio(); return; }
+  if (!path) return fireNull();
 
   if (!voiceoverAudio) initSoundManager();
 
-  // Clear any stale pending voiceover from a previous step
-  pendingVoiceover = null;
+  // Cancel any pending retry from a previous step
+  if (pendingVoiceover) {
+    clearTimeout(pendingVoiceover.fallbackTimer);
+    pendingVoiceover = null;
+  }
 
-  // Clear old event handlers on the element
   voiceoverAudio.onloadedmetadata = null;
   voiceoverAudio.onerror = null;
   voiceoverAudio.pause();
@@ -109,28 +128,32 @@ export function playStepVoiceover(stepIndex, onReady, onAudioActuallyPlayed) {
 
   const attemptPlay = () => {
     const duration = voiceoverAudio.duration;
-    const promise = voiceoverAudio.play();
 
-    if (promise !== undefined) {
-      promise
-        .then(() => {
-          // Audio started — fire callback with real duration for synced typewriter
-          if (onReady) onReady(isFinite(duration) && duration > 0 ? duration : null);
-        })
-        .catch((err) => {
-          // Autoplay blocked — typewriter starts at default speed, audio retried on gesture
-          console.warn(`[THWIP Sound] Step ${stepIndex} voiceover blocked, will retry on first gesture:`, err.message);
-          pendingVoiceover = { path, onAudioActuallyPlayed };
-          noAudio(); // let typewriter start immediately at default speed
-        });
-    } else {
-      // Legacy browser (no promise)
-      if (onReady) onReady(isFinite(duration) && duration > 0 ? duration : null);
-    }
+    voiceoverAudio.play()
+      .then(() => {
+        // ✅ Audio started immediately — fire callback with real duration
+        if (onReady) onReady(isFinite(duration) && duration > 0 ? duration : null);
+      })
+      .catch((err) => {
+        // 🚫 Autoplay blocked (no prior gesture, e.g. step 0 on first load).
+        //    Do NOT call onReady yet — wait for the user's first gesture so that
+        //    audio and typewriter start at exactly the same moment.
+        console.warn(`[THWIP Sound] Step ${stepIndex} blocked — waiting for first gesture:`, err.message);
+
+        // 12-second safety fallback: if user never interacts, show text anyway
+        const fallbackTimer = setTimeout(() => {
+          if (pendingVoiceover && pendingVoiceover.path === path) {
+            pendingVoiceover = null;
+            if (onReady) onReady(null);
+          }
+        }, 12000);
+
+        pendingVoiceover = { path, onReady, onAudioActuallyPlayed, fallbackTimer };
+      });
   };
 
   if (voiceoverAudio.readyState >= 1) {
-    attemptPlay(); // metadata already cached
+    attemptPlay();
   } else {
     voiceoverAudio.onloadedmetadata = () => {
       voiceoverAudio.onloadedmetadata = null;
@@ -138,7 +161,7 @@ export function playStepVoiceover(stepIndex, onReady, onAudioActuallyPlayed) {
     };
     voiceoverAudio.onerror = () => {
       voiceoverAudio.onerror = null;
-      noAudio();
+      fireNull();
     };
     voiceoverAudio.load();
   }
@@ -148,19 +171,17 @@ export function playStepVoiceover(stepIndex, onReady, onAudioActuallyPlayed) {
  * Stop and reset any playing voiceover.
  */
 export function stopStepVoiceover() {
-  pendingVoiceover = null;
+  if (pendingVoiceover) {
+    clearTimeout(pendingVoiceover.fallbackTimer);
+    pendingVoiceover = null;
+  }
   if (voiceoverAudio) {
-    try {
-      voiceoverAudio.pause();
-      voiceoverAudio.currentTime = 0;
-    } catch (_) {}
+    try { voiceoverAudio.pause(); voiceoverAudio.currentTime = 0; } catch (_) {}
   }
 }
 
 /**
- * Play crisp navigation click/transition sound effect across the app.
- * Runs concurrently with any voiceover — navigation.mp3 is short enough that
- * both can play simultaneously without perceivable audio clash.
+ * Play the crisp navigation click / transition sound effect across the app.
  */
 export function playNavigationSound() {
   if (!navigationAudio) initSoundManager();
