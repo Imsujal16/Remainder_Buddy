@@ -318,19 +318,24 @@ function detectSubjectsForSection(timetable, section) {
     }
   }
 
-  // Append choice groups — but first merge overlapping ones.
-  // Example: "ADS/BDA/SAD" and "ADS/CE&DHA" both contain ADS, so they're the
-  // same elective pool and should show as ONE card, not two separate rows.
   const mergedGroups = mergeOverlappingChoiceGroups([...seenGroups.values()]);
+  
+  // Subjects that appear in any elective choice group should NOT be shown 
+  // as standalone toggles. The user picking them from the choice group will 
+  // automatically enable their standalone slots too.
+  const electiveSubjects = new Set();
   for (const group of mergedGroups) {
-    // Skip groups whose subjects are all already in regular subject list
-    // (this avoids double-listing when a slot is sometimes a choice, sometimes solo)
-    const hasNewSubject = group.choices.some(c => !seenSubjects.has(c));
-    if (hasNewSubject) result.push(group);
+    for (const c of group.choices) electiveSubjects.add(c);
+    result.push(group);
   }
 
+  // Filter out the standalone entries for any subject that is an elective option
+  const finalResult = result.filter(item => 
+    item.type === 'choice_group' || !electiveSubjects.has(item.subject)
+  );
+
   // Sort: regular core → regular OE/MDC → regular minors → choice groups
-  return result.sort((a, b) => {
+  return finalResult.sort((a, b) => {
     if (a.type === 'choice_group' && b.type !== 'choice_group') return  1;
     if (a.type !== 'choice_group' && b.type === 'choice_group') return -1;
     if (a.type === 'subject' && b.type === 'subject') {
