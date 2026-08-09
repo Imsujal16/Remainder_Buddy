@@ -38,7 +38,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const messaging = firebase.messaging();
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v38';
+const CACHE_NAME   = 'thwip-v39';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -53,6 +53,12 @@ const ASSETS_CACHE = [
   './src/firebase-config.js',
   './src/sound.js',
   './sound assets/navigation.mp3',
+  './sound assets/step1.wav',
+  './sound assets/step2.wav',
+  './sound assets/step3.wav',
+  './sound assets/step4.wav',
+  './sound assets/step5.wav',
+  './sound assets/step6.wav',
   './upside_down.svg',
   './upside_down.png',
   './swing 1.svg',

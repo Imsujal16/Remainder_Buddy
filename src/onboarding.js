@@ -14,7 +14,7 @@ import { renderSprite, transitionSprite } from './sprite.js';
 import { requestNotificationPermission, renderToast } from './notifications.js';
 import { parseXLSX, detectSubjectsForSection } from './xlsx-parser.js';
 import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages } from './firebase-config.js';
-import { playNavigationSound } from './sound.js';
+import { playNavigationSound, playStepVoiceover, stopStepVoiceover } from './sound.js';
 
 /* Tracks which section was picked during onboarding */
 let chosenSection = null;
@@ -522,6 +522,9 @@ function renderStep(container, stepIndex) {
   const spriteZone = container.querySelector('#sprite-zone');
   renderSprite(spriteZone, step.sprite, { anim: step.anim, enter: true });
 
+  // Play voiceover for this step (delayed slightly so it starts after step transition)
+  setTimeout(() => playStepVoiceover(stepIndex), 300);
+
   // Apply retro typewriter effect to speech bubble text
   const bubbleTarget = container.querySelector('.bubble-text-target');
   if (bubbleTarget) {
@@ -738,6 +741,7 @@ function transitionAndRender(container, stepIndex) {
 }
 
 function finishOnboarding() {
+  stopStepVoiceover(); // stop any playing voiceover before leaving onboarding
   localStorage.setItem('pwa_onboarded', 'true');
   localStorage.setItem('hasCompletedOnboarding', 'true');
   if (_chosenSubjects) localStorage.setItem('chosen_subjects', JSON.stringify(_chosenSubjects));
