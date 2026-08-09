@@ -540,17 +540,29 @@ function renderStep(container, stepIndex) {
         applyTypewriter(bubbleTarget, step.bubbleText);
         return;
       }
-      playedVoiceovers.add(stepIndex);
+
+      // onAudioActuallyPlayed fires if the audio was initially blocked but later
+      // plays on the user's first gesture (e.g. tapping the Next button on step 0)
+      const onAudioActuallyPlayed = () => {
+        playedVoiceovers.add(stepIndex);
+      };
+
       playStepVoiceover(stepIndex, (audioDuration) => {
         if (!bubbleTarget || !bubbleTarget.ownerDocument.contains(bubbleTarget)) return;
-        let speed = 18; // default ms per character
-        if (audioDuration && audioDuration > 0 && step.bubbleText.length > 0) {
-          // Use 90% of audio duration for typing so text finishes just before audio ends
-          speed = Math.max(8, Math.floor((audioDuration * 900) / step.bubbleText.length));
+
+        if (audioDuration) {
+          // Audio started immediately — mark as played and sync typewriter to duration
+          playedVoiceovers.add(stepIndex);
+          const speed = Math.max(8, Math.floor((audioDuration * 900) / step.bubbleText.length));
+          applyTypewriter(bubbleTarget, step.bubbleText, speed);
+        } else {
+          // Audio was blocked (no gesture yet) — typewriter runs at default speed;
+          // audio will silently play on first gesture via the pending retry in sound.js
+          applyTypewriter(bubbleTarget, step.bubbleText);
         }
-        applyTypewriter(bubbleTarget, step.bubbleText, speed);
-      });
+      }, onAudioActuallyPlayed);
     };
+
 
     if (startDelay > 0) {
       setTimeout(startVoiceoverAndTypewriter, startDelay);
