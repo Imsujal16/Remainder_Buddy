@@ -968,6 +968,11 @@ h3, .h3 {
 
 .animate-panel { animation: panel-pop 0.35s cubic-bezier(0.175,0.885,0.32,1.275) both; }
 
+@keyframes pulse {
+  0%, 100% { transform: scale(1);    opacity: 0.7; }
+  50%       { transform: scale(1.25); opacity: 1;   }
+}
+
 /* Stagger children */
 .stagger > * { animation: panel-pop 0.35s cubic-bezier(0.175,0.885,0.32,1.275) both; }
 .stagger > *:nth-child(1) { animation-delay: 0.05s; }

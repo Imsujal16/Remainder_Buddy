@@ -541,9 +541,14 @@ function renderStep(container, stepIndex) {
         return;
       }
 
-      // Show a blinking cursor in the bubble while waiting for audio to start.
-      // applyTypewriter will reinitialise this element when it fires.
-      bubbleTarget.innerHTML = '<span class="typewriter-text"></span><span class="typewriter-cursor"></span>';
+      // Show a tap-to-begin hint while waiting for the user's first gesture.
+      // applyTypewriter() will replace this when onReady fires.
+      bubbleTarget.innerHTML = `
+        <span style="display:flex;align-items:center;gap:8px;opacity:0.7;font-style:italic;font-size:0.95em;">
+          <span style="font-size:1.3em;animation:pulse 1.2s ease-in-out infinite;">🎙️</span>
+          <span>Tap anywhere to begin…</span>
+        </span>`;
+
 
       const onAudioActuallyPlayed = () => { playedVoiceovers.add(stepIndex); };
 
