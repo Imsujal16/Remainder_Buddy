@@ -195,7 +195,7 @@ function parseSectionSheet(rows, sectionName) {
 function extractSubjectFromSegment(seg) {
   let s = seg.trim();
   s = s.replace(/\s*\([^)]*\)/g, '');                          // strip (NB309), (BKT-2)
-  s = s.replace(/\s+LAB\b.*/i, '');                            // strip "LAB" and everything after
+  s = s.replace(/\s+(?:LAB|WORKSHOP|TUTORIAL|TUT)\b.*/i, ''); // strip "LAB/WORKSHOP" and everything after
   s = s.replace(/\s+(?:NB|GA|SKL|LT|GAL|SJ)\s*\d{2,4}[A-Z]?.*/i, ''); // strip room codes
   s = s.replace(/\s+CSE\s*[IVXivx]+/g, '');                   // strip "CSE V", "CSE VI"
   s = s.replace(/\s*\+[A-Z]+[IVXivx]*/g, '');                 // strip "+CSEVI", "+CSEII"

@@ -52,12 +52,12 @@ async function runTest() {
       token: token,
       notification: {
         title: 'THWIP! Test Notification 🕷️',
-        body: 'Spider-Sense test alert! Push notifications are working perfectly! 🕸️',
+        body: 'hey everything fine',
       },
       webpush: {
         notification: {
           title: 'THWIP! Test Notification 🕷️',
-          body: 'Spider-Sense test alert! Push notifications are working perfectly! 🕸️',
+          body: 'hey everything fine',
           icon: 'https://remainder-buddy.vercel.app/crouch.png',
           badge: 'https://remainder-buddy.vercel.app/crouch.png',
           vibrate: [300, 100, 300],
