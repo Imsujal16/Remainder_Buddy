@@ -39,6 +39,7 @@ function initAudioElements() {
   if (!navigationAudio) {
     navigationAudio = new Audio(NAVIGATION_AUDIO_PATH);
     navigationAudio.volume = 0.6;
+    navigationAudio.preload = 'auto';
   }
   if (!voiceoverAudio) {
     voiceoverAudio = new Audio();
@@ -69,7 +70,7 @@ function registerGestureRetry() {
     window.removeEventListener('pointerdown', gestureRetryHandler, true);
     gestureRetryHandler = null;
 
-    // Unlock navigation audio silently
+    // Unlock navigation audio silently by playing the base element once
     if (navigationAudio) {
       navigationAudio.play().then(() => {
         navigationAudio.pause();
@@ -207,17 +208,9 @@ export function stopStepVoiceover() {
 export function playNavigationSound() {
   initAudioElements();
   try {
-    navigationAudio.currentTime = 0;
-    const promise = navigationAudio.play();
-    if (promise !== undefined) {
-      promise.catch(() => {
-        try {
-          const clone = navigationAudio.cloneNode();
-          clone.volume = 0.6;
-          clone.play().catch(() => {});
-        } catch (_) {}
-      });
-    }
+    const clone = navigationAudio.cloneNode();
+    clone.volume = 0.6;
+    clone.play().catch(() => {});
   } catch (err) {
     console.warn('[THWIP Sound] Could not play navigation audio:', err);
   }
