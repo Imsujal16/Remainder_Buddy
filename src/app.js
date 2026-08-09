@@ -18,6 +18,7 @@ import { initOnboarding } from './onboarding.js';
 import { initDashboard }   from './dashboard.js';
 import { initToasts, renderToast } from './notifications.js';
 import { KNOWN_SECTIONS } from './xlsx-parser.js';
+import { saveTimetableToFirestore } from './firebase-config.js';
 
 const appRoot = document.getElementById('app-root');
 
@@ -38,6 +39,20 @@ async function boot() {
       // ✅ Happy path: user has data → go directly to dashboard
       initDashboard(appRoot, savedState);
       registerSW();
+
+      // ✨ Silently re-sync to Firestore in the background.
+      // This migrates existing users to the new sections-based architecture
+      // automatically on their next app load — no user action required.
+      const cachedToken = localStorage.getItem('fcm_token');
+      if (cachedToken && savedState.selectedSection) {
+        saveTimetableToFirestore(
+          cachedToken,
+          savedState.selectedSection,
+          savedState.timetable,
+          savedState.chosenSubjects
+        ).catch(e => console.warn('[THWIP] Background Firestore re-sync failed:', e));
+      }
+
       return;
     }
     // Data flag was set but JSON is corrupt/missing — fall through to re-upload

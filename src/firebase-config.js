@@ -1,25 +1,21 @@
 /**
  * firebase-config.js — Spider-Sense
  *
- * Initializes Firebase App, Firestore, and Firebase Cloud Messaging (FCM).
- * Uses the Firebase v9 Modular SDK loaded from the Google CDN.
+ * ── ARCHITECTURE: Section-based Firestore ─────────────────────────────────────
  *
- * ┌─────────────────────────────────────────────────────────────┐
- * │  HOW TO SET UP:                                             │
- * │                                                             │
- * │  1. Go to https://console.firebase.google.com              │
- * │  2. Create a project (or open existing)                     │
- * │  3. Add a Web App, copy the firebaseConfig object below     │
- * │  4. Project Settings → Cloud Messaging → Web Push certs    │
- * │     → Generate key pair → copy the VAPID key below         │
- * │  5. Enable Firestore: Build → Firestore Database           │
- * │  6. Enable Cloud Messaging: Build → Cloud Messaging        │
- * └─────────────────────────────────────────────────────────────┘
+ *  OLD (per-user, doesn't scale):
+ *    schedules/{fcm_token}  →  { token, timetable, chosenSubjects }
+ *    2000 users = 2000 docs read every cron tick = 1.32M reads/day  ❌
+ *
+ *  NEW (per-section, O(sections) not O(users)):
+ *    sections/{sectionId}   →  { section, timetable, tokens: { [token]: { chosenSubjects } } }
+ *    20 sections = 20 docs read every cron tick = 13,200 reads/day  ✅
+ *
+ *  Stays on Firestore free Spark plan (50K reads/day) even at 2K+ students.
+ * ──────────────────────────────────────────────────────────────────────────────
  */
 
-// ── STEP 1: Paste your Firebase config here ──────────────────────────────────
-// Replace ALL placeholder values with your actual project credentials.
-// You can find these in: Firebase Console → Project Settings → General → Your Apps
+// ── STEP 1: Paste your Firebase config here ───────────────────────────────────
 const FIREBASE_CONFIG = {
   apiKey:            "AIzaSyBuaVKFmO_XEZ12q8Ro2kdiQ7FkecQiYcA",
   authDomain:        "slinger-buddy.firebaseapp.com",
@@ -30,14 +26,11 @@ const FIREBASE_CONFIG = {
   measurementId:     "G-Y00BTC0SSS",
 };
 
-// ── STEP 2: Paste your VAPID public key here ─────────────────────────────────
-// Firebase Console → Project Settings → Cloud Messaging → Web Push certificates
-// Click "Generate key pair" → copy the Key Pair string
+// ── STEP 2: Paste your VAPID public key here ──────────────────────────────────
 const VAPID_KEY = 'BIhEfKennJV3s-s3_JeAoCO2MdDL_GczCQw7ckgSQyGKIG0pgNj98l5NeWkb-YQCiYZSkel_uB_-6E4Rj_e9GmI';
 
-// ── Firestore collection name ─────────────────────────────────────────────────
-// Each document = one device, keyed by FCM token
-const COLLECTION = 'schedules';
+// ── Firestore collection: one doc per SECTION, not per user ───────────────────
+const SECTIONS_COL = 'sections';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Firebase SDK (v10 Modular — loaded from Google CDN, no npm needed)
@@ -49,7 +42,7 @@ import { getFirestore, doc, setDoc, serverTimestamp }
 import { getMessaging, getToken, onMessage }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
 
-// ── Singleton init (guard against double-initialisation in hot-reload) ────────
+// ── Singleton init ────────────────────────────────────────────────────────────
 const _app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
 
 /** Firestore database instance */
@@ -59,36 +52,39 @@ export const db = getFirestore(_app);
 const _messaging = getMessaging(_app);
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Normalize a section name into a safe Firestore document ID.
+ * "24-CSE VI" → "24-CSE_VI"
+ */
+function normalizeSectionId(section) {
+  return section.trim().replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_-]/g, '');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Public API
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
  * Request notification permission and generate an FCM device token.
- *
- * Uses the already-registered sw.js as the Firebase Messaging Service Worker
- * (passed explicitly via serviceWorkerRegistration so Firebase does NOT look
- * for the default firebase-messaging-sw.js file).
- *
- * @returns {Promise<string|null>}  FCM token string, or null if denied/error
+ * @returns {Promise<string|null>}
  */
 export async function requestFCMToken() {
   try {
-    // 1. Ask permission (browser prompt)
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {
       console.warn('[THWIP] Notification permission denied.');
       return null;
     }
 
-    // 2. Get the already-registered Service Worker for this scope
-    //    Falls back to registering sw.js if somehow not yet registered.
     let swReg = await navigator.serviceWorker.getRegistration('./');
     if (!swReg) {
       swReg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
       await navigator.serviceWorker.ready;
     }
 
-    // 3. Generate FCM token using our custom SW registration
     const token = await getToken(_messaging, {
       vapidKey: VAPID_KEY,
       serviceWorkerRegistration: swReg,
@@ -103,28 +99,24 @@ export async function requestFCMToken() {
     return token;
 
   } catch (err) {
-    // Don't crash the app — FCM is progressive enhancement
     console.error('[THWIP] FCM token error:', err);
     return null;
   }
 }
 
 /**
- * Save the device token + full timetable to Firestore.
+ * Save this device's token + timetable into the shared section document.
  *
- * Firestore path: schedules/{deviceToken}
- * Document fields:
- *   token         — FCM device token (document ID, also stored as field)
- *   section       — e.g. '24-CSE III'
- *   timetable     — full Array of Reminder objects from xlsx-parser
- *   lastUpdated   — server timestamp (updated on every re-upload)
- *   createdAt     — server timestamp (only set on first write via merge)
+ * Firestore path: sections/{sectionId}
  *
- * @param {string}  token      FCM device token
- * @param {string}  section    Selected section name
- * @param {Array}   timetable  Parsed Reminder objects
- * @param {Array}   chosenSubjects  Array of chosen subject names
- * @returns {Promise<void>}
+ * setDoc with merge:true will:
+ *   - CREATE the section doc if it doesn't exist yet
+ *   - MERGE this token into the tokens map without touching other users' tokens
+ *
+ * @param {string}      token
+ * @param {string}      section
+ * @param {Array}       timetable
+ * @param {Array|null}  chosenSubjects
  */
 export async function saveTimetableToFirestore(token, section, timetable, chosenSubjects = null) {
   if (!token || !section || !timetable?.length) {
@@ -133,28 +125,33 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
   }
 
   try {
-    const docRef = doc(db, COLLECTION, token);
-    await setDoc(docRef, {
-      token,
-      section,
-      timetable,           // Full array — Firestore 1MB doc limit is plenty for one semester
-      chosenSubjects,      // Null = all subjects; array = filtered list
-      lastUpdated: serverTimestamp(),
-    }, { merge: true });   // merge:true preserves createdAt on subsequent uploads
+    const sectionId = normalizeSectionId(section);
+    const docRef    = doc(db, SECTIONS_COL, sectionId);
 
-    console.log(`[THWIP] Firestore: saved ${timetable.length} events for ${section}`);
+    // setDoc with merge:true creates the doc if missing, or merges if it exists.
+    // The tokens map is merged at the top level — other users' tokens are untouched.
+    await setDoc(docRef, {
+      section,
+      timetable,
+      updatedAt: serverTimestamp(),
+      tokens: {
+        [token]: {
+          chosenSubjects: chosenSubjects || [],
+          registeredAt:   serverTimestamp(),
+        },
+      },
+    }, { merge: true });
+
+    console.log(`[THWIP] Firestore: saved section "${section}" with token …${token.slice(-8)}`);
   } catch (err) {
     console.error('[THWIP] Firestore write error:', err);
-    throw err; // Re-throw so the caller can show a toast
+    throw err;
   }
 }
 
 /**
  * Register a foreground message handler (app is open + visible).
- * FCM foreground messages are NOT shown automatically — we render them
- * as comic-style toasts via the existing renderToast system instead.
- *
- * @param {Function} toastFn   renderToast(title, body, icon, duration)
+ * @param {Function} toastFn
  */
 export function initForegroundMessages(toastFn) {
   onMessage(_messaging, (payload) => {
