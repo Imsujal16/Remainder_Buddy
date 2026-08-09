@@ -520,6 +520,15 @@ function renderStep(container, stepIndex) {
     </div>
   `;
 
+  playOnboardingSound();
+
+  // Ensure any tap anywhere on onboarding screen starts sound if autoplay was blocked
+  const onboardingEl = container.querySelector('#onboarding-screen');
+  if (onboardingEl) {
+    onboardingEl.addEventListener('click', () => playOnboardingSound(), { passive: true });
+    onboardingEl.addEventListener('touchstart', () => playOnboardingSound(), { passive: true });
+  }
+
   // Render sprite
   const spriteZone = container.querySelector('#sprite-zone');
   renderSprite(spriteZone, step.sprite, { anim: step.anim, enter: true });

@@ -3,12 +3,12 @@
  * Handles onboarding audio playback and app-wide navigation sound effects.
  */
 
-const ONBOARDING_AUDIO_PATH = './sound assets/onboarding screen.mp3';
-const NAVIGATION_AUDIO_PATH = './sound assets/navigation.mp3';
+const ONBOARDING_AUDIO_PATH = encodeURI('./sound assets/onboarding screen.mp3');
+const NAVIGATION_AUDIO_PATH = encodeURI('./sound assets/navigation.mp3');
 
 let onboardingAudio = null;
 let navigationAudio = null;
-let isUnlocked = false;
+let isOnboardingActive = false;
 
 /**
  * Initialize audio elements and setup browser autoplay unlock handler
@@ -25,25 +25,26 @@ function initSoundManager() {
     navigationAudio.volume = 0.6;
   }
 
-  // Unlock browser audio context on first user interaction
+  // Unlock browser audio context and start onboarding sound if pending
   const unlockAudio = () => {
-    if (isUnlocked) return;
-    isUnlocked = true;
+    if (navigationAudio) {
+      navigationAudio.play().then(() => {
+        navigationAudio.pause();
+        navigationAudio.currentTime = 0;
+      }).catch(() => {});
+    }
 
-    // Silent play/pause attempt to unlock audio context in browsers
-    navigationAudio.play().then(() => {
-      navigationAudio.pause();
-      navigationAudio.currentTime = 0;
-    }).catch(() => {});
-
-    window.removeEventListener('click', unlockAudio);
-    window.removeEventListener('touchstart', unlockAudio);
-    window.removeEventListener('keydown', unlockAudio);
+    if (isOnboardingActive && onboardingAudio && onboardingAudio.paused) {
+      onboardingAudio.play().catch((err) => {
+        console.warn('[THWIP Sound] Onboarding retry on gesture failed:', err);
+      });
+    }
   };
 
-  window.addEventListener('click', unlockAudio, { passive: true, once: true });
-  window.addEventListener('touchstart', unlockAudio, { passive: true, once: true });
-  window.addEventListener('keydown', unlockAudio, { passive: true, once: true });
+  window.addEventListener('click', unlockAudio, { passive: true });
+  window.addEventListener('touchstart', unlockAudio, { passive: true });
+  window.addEventListener('keydown', unlockAudio, { passive: true });
+  window.addEventListener('pointerdown', unlockAudio, { passive: true });
 }
 
 // Auto init on import
@@ -54,13 +55,16 @@ initSoundManager();
  */
 export function playOnboardingSound() {
   if (!onboardingAudio) initSoundManager();
+  isOnboardingActive = true;
+
   try {
-    onboardingAudio.currentTime = 0;
-    const promise = onboardingAudio.play();
-    if (promise !== undefined) {
-      promise.catch((err) => {
-        console.warn('[THWIP Sound] Onboarding audio play deferred until user interaction:', err);
-      });
+    if (onboardingAudio.paused) {
+      const promise = onboardingAudio.play();
+      if (promise !== undefined) {
+        promise.catch((err) => {
+          console.warn('[THWIP Sound] Onboarding audio play deferred until user gesture:', err.message);
+        });
+      }
     }
   } catch (err) {
     console.warn('[THWIP Sound] Could not play onboarding audio:', err);
@@ -71,6 +75,7 @@ export function playOnboardingSound() {
  * Stop onboarding sound when leaving onboarding screen
  */
 export function stopOnboardingSound() {
+  isOnboardingActive = false;
   if (onboardingAudio) {
     try {
       onboardingAudio.pause();
@@ -84,6 +89,12 @@ export function stopOnboardingSound() {
  */
 export function playNavigationSound() {
   if (!navigationAudio) initSoundManager();
+
+  // If onboarding is active but background audio is paused (e.g. autoplay deferred), trigger it now on user click
+  if (isOnboardingActive && onboardingAudio && onboardingAudio.paused) {
+    onboardingAudio.play().catch(() => {});
+  }
+
   try {
     // Reset position so fast consecutive taps re-trigger immediately
     navigationAudio.currentTime = 0;
