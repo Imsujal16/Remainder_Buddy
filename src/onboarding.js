@@ -420,11 +420,13 @@ function renderSubjectPickerPanel() {
 let currentStep = 0;
 let onComplete = null;
 let _container = null;
+let playedVoiceovers = new Set(); // tracks which step voiceovers have already played
 
 export function initOnboarding(container, completeCb) {
   onComplete = completeCb;
   _container = container;
   currentStep = 0;
+  playedVoiceovers = new Set(); // reset so fresh run replays all voiceovers
   chosenSection = localStorage.getItem('selected_section') || null;
 
   // Restore already-parsed timetable if available (e.g. user refreshed mid-onboarding)
@@ -522,24 +524,41 @@ function renderStep(container, stepIndex) {
   const spriteZone = container.querySelector('#sprite-zone');
   renderSprite(spriteZone, step.sprite, { anim: step.anim, enter: true });
 
-  // Play voiceover for this step
-  playStepVoiceover(stepIndex);
-
-  // Apply retro typewriter effect to speech bubble text
+  // ── Voiceover + synced subtitle typewriter ──
+  // playStepVoiceover fires onReady(duration) once the audio actually starts.
+  // We use the duration to calculate a per-character delay so the text finishes
+  // typing at roughly the same time the voiceover ends.
   const bubbleTarget = container.querySelector('.bubble-text-target');
   if (bubbleTarget) {
     const ls = document.getElementById('loading-screen');
-    if (ls && document.body.contains(ls) && !ls.classList.contains('fade-out')) {
-      // Delay typewriter start until loading screen fades away (~1000ms)
-      setTimeout(() => {
-        if (bubbleTarget.ownerDocument.contains(bubbleTarget)) {
-          applyTypewriter(bubbleTarget, step.bubbleText);
+    const isLoadingVisible = ls && document.body.contains(ls) && !ls.classList.contains('fade-out');
+    const startDelay = isLoadingVisible ? 1000 : 0;
+
+    const startVoiceoverAndTypewriter = () => {
+      if (playedVoiceovers.has(stepIndex)) {
+        // Voiceover already played for this step — just run typewriter at default speed
+        applyTypewriter(bubbleTarget, step.bubbleText);
+        return;
+      }
+      playedVoiceovers.add(stepIndex);
+      playStepVoiceover(stepIndex, (audioDuration) => {
+        if (!bubbleTarget || !bubbleTarget.ownerDocument.contains(bubbleTarget)) return;
+        let speed = 18; // default ms per character
+        if (audioDuration && audioDuration > 0 && step.bubbleText.length > 0) {
+          // Use 90% of audio duration for typing so text finishes just before audio ends
+          speed = Math.max(8, Math.floor((audioDuration * 900) / step.bubbleText.length));
         }
-      }, 1000);
+        applyTypewriter(bubbleTarget, step.bubbleText, speed);
+      });
+    };
+
+    if (startDelay > 0) {
+      setTimeout(startVoiceoverAndTypewriter, startDelay);
     } else {
-      applyTypewriter(bubbleTarget, step.bubbleText);
+      startVoiceoverAndTypewriter();
     }
   }
+
 
   // ── Wire upload zone ──
   if (step.isClassStep) {

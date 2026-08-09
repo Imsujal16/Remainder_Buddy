@@ -1,6 +1,11 @@
 /**
  * Sound Manager for Spider-Sense (THWIP!)
  * Handles app-wide navigation sound effects and onboarding step voiceovers.
+ *
+ * playStepVoiceover(stepIndex, onReady) fires onReady(durationSeconds) once audio
+ * starts playing so callers can sync subtitle typewriter speed to the audio length.
+ * onReady(null) is called when autoplay is blocked, letting subtitles fall back to
+ * their default speed.
  */
 
 const NAVIGATION_AUDIO_PATH = './sound assets/navigation.mp3';
@@ -17,12 +22,7 @@ const STEP_VOICEOVER_PATHS = [
 let navigationAudio = null;
 let voiceoverAudio = null;
 let currentVoiceoverStep = null;
-let pendingVoiceoverStep = null;
-let isUnlocked = false;
 
-/**
- * Initialize audio elements and setup browser autoplay unlock handler
- */
 function initSoundManager() {
   if (!navigationAudio) {
     navigationAudio = new Audio(NAVIGATION_AUDIO_PATH);
@@ -33,77 +33,76 @@ function initSoundManager() {
     voiceoverAudio = new Audio();
     voiceoverAudio.volume = 0.9;
   }
-
-  // Unlock browser audio context on user interaction and play any pending voiceover
-  const unlockAudio = () => {
-    isUnlocked = true;
-
-    // Silent test to unlock navigation audio
-    if (navigationAudio && navigationAudio.paused) {
-      navigationAudio.play().then(() => {
-        navigationAudio.pause();
-        navigationAudio.currentTime = 0;
-      }).catch(() => {});
-    }
-
-    // Play pending or current step voiceover if paused
-    if (pendingVoiceoverStep !== null) {
-      const stepToPlay = pendingVoiceoverStep;
-      pendingVoiceoverStep = null;
-      playStepVoiceover(stepToPlay);
-    } else if (currentVoiceoverStep !== null && voiceoverAudio && voiceoverAudio.paused) {
-      voiceoverAudio.play().catch(() => {});
-    }
-  };
-
-  window.addEventListener('click', unlockAudio, { passive: true });
-  window.addEventListener('touchstart', unlockAudio, { passive: true });
-  window.addEventListener('keydown', unlockAudio, { passive: true });
-  window.addEventListener('pointerdown', unlockAudio, { passive: true });
 }
 
-// Auto init on import
 initSoundManager();
 
 /**
- * Play voiceover dialogue for a specific onboarding step (0 to 5)
- * @param {number} stepIndex
+ * Play voiceover dialogue for a specific onboarding step.
+ * Calls onReady(durationSeconds) once audio starts, or onReady(null) if blocked.
+ *
+ * @param {number} stepIndex - 0-based step index
+ * @param {function|null} onReady - called with audio duration (seconds) or null
  */
-export function playStepVoiceover(stepIndex) {
-  if (stepIndex < 0 || stepIndex >= STEP_VOICEOVER_PATHS.length) return;
+export function playStepVoiceover(stepIndex, onReady) {
+  const noAudio = () => { if (onReady) onReady(null); };
+
+  if (stepIndex < 0 || stepIndex >= STEP_VOICEOVER_PATHS.length) return noAudio();
   const path = STEP_VOICEOVER_PATHS[stepIndex];
-  if (!path) return;
+  if (!path) return noAudio();
 
   if (!voiceoverAudio) initSoundManager();
 
   currentVoiceoverStep = stepIndex;
-  pendingVoiceoverStep = null;
 
-  try {
-    voiceoverAudio.pause();
-    voiceoverAudio.src = path;
-    voiceoverAudio.currentTime = 0;
+  // Clear old handlers
+  voiceoverAudio.onloadedmetadata = null;
+  voiceoverAudio.onerror = null;
+  voiceoverAudio.pause();
+  voiceoverAudio.src = path;
+  voiceoverAudio.currentTime = 0;
 
+  const attemptPlay = () => {
+    const duration = voiceoverAudio.duration;
     const promise = voiceoverAudio.play();
     if (promise !== undefined) {
-      promise.catch((err) => {
-        console.warn(`[THWIP Sound] Step ${stepIndex} voiceover deferred until user interaction:`, err.message);
-        // Save pending step so the first tap/click starts it immediately
-        pendingVoiceoverStep = stepIndex;
-      });
+      promise
+        .then(() => {
+          if (onReady) onReady(isFinite(duration) && duration > 0 ? duration : null);
+        })
+        .catch((err) => {
+          // Autoplay blocked — subtitles fall back to default speed.
+          // Audio will play once the user taps any button (next gesture unlocks it).
+          console.warn(`[THWIP Sound] Step ${stepIndex} voiceover deferred:`, err.message);
+          noAudio();
+        });
+    } else {
+      // Older browser: promise-less play
+      if (onReady) onReady(isFinite(duration) && duration > 0 ? duration : null);
     }
-  } catch (err) {
-    console.warn(`[THWIP Sound] Could not play step ${stepIndex} voiceover:`, err);
-    pendingVoiceoverStep = stepIndex;
+  };
+
+  if (voiceoverAudio.readyState >= 1) {
+    // Metadata already cached from a previous load
+    attemptPlay();
+  } else {
+    voiceoverAudio.onloadedmetadata = () => {
+      voiceoverAudio.onloadedmetadata = null;
+      attemptPlay();
+    };
+    voiceoverAudio.onerror = () => {
+      voiceoverAudio.onerror = null;
+      noAudio();
+    };
+    voiceoverAudio.load();
   }
 }
 
 /**
- * Stop and reset any playing voiceover dialogue
+ * Stop and reset any playing voiceover.
  */
 export function stopStepVoiceover() {
   currentVoiceoverStep = null;
-  pendingVoiceoverStep = null;
   if (voiceoverAudio) {
     try {
       voiceoverAudio.pause();
@@ -113,24 +112,17 @@ export function stopStepVoiceover() {
 }
 
 /**
- * Play crisp navigation click/transition sound effect across the app
+ * Play crisp navigation click/transition sound effect across the app.
+ * Does NOT interrupt the voiceover — navigation.mp3 is short enough (~0.4 s)
+ * that both can run simultaneously without perceivable overlap.
  */
 export function playNavigationSound() {
   if (!navigationAudio) initSoundManager();
-
-  // If there's a pending voiceover that was deferred by autoplay, try starting it on this click
-  if (pendingVoiceoverStep !== null) {
-    const stepToPlay = pendingVoiceoverStep;
-    pendingVoiceoverStep = null;
-    playStepVoiceover(stepToPlay);
-  }
-
   try {
     navigationAudio.currentTime = 0;
     const promise = navigationAudio.play();
     if (promise !== undefined) {
       promise.catch(() => {
-        // Fallback: Clone audio node if primary element is busy
         try {
           const clone = navigationAudio.cloneNode();
           clone.volume = 0.6;
