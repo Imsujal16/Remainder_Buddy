@@ -522,8 +522,8 @@ function renderStep(container, stepIndex) {
   const spriteZone = container.querySelector('#sprite-zone');
   renderSprite(spriteZone, step.sprite, { anim: step.anim, enter: true });
 
-  // Play voiceover for this step (delayed slightly so it starts after step transition)
-  setTimeout(() => playStepVoiceover(stepIndex), 300);
+  // Play voiceover for this step
+  playStepVoiceover(stepIndex);
 
   // Apply retro typewriter effect to speech bubble text
   const bubbleTarget = container.querySelector('.bubble-text-target');
