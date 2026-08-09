@@ -37,7 +37,7 @@ const SECTIONS_COL = 'sections';
 // ─────────────────────────────────────────────────────────────────────────────
 import { initializeApp, getApps }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, doc, setDoc, serverTimestamp }
+import { getFirestore, doc, setDoc, updateDoc, serverTimestamp }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getMessaging, getToken, onMessage }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
@@ -127,22 +127,35 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
   try {
     const sectionId = normalizeSectionId(section);
     const docRef    = doc(db, SECTIONS_COL, sectionId);
+    const tokenData = {
+      chosenSubjects: chosenSubjects || [],
+      registeredAt:   serverTimestamp(),
+    };
 
-    // setDoc with merge:true creates the doc if missing, or merges if it exists.
-    // The tokens map is merged at the top level — other users' tokens are untouched.
-    await setDoc(docRef, {
-      section,
-      timetable,
-      updatedAt: serverTimestamp(),
-      tokens: {
-        [token]: {
-          chosenSubjects: chosenSubjects || [],
-          registeredAt:   serverTimestamp(),
-        },
-      },
-    }, { merge: true });
+    // updateDoc with dot-notation ONLY updates this one token key,
+    // leaving all other tokens in the map untouched.
+    // Falls back to setDoc if the section doc doesn't exist yet.
+    try {
+      await updateDoc(docRef, {
+        section,
+        timetable,
+        updatedAt:           serverTimestamp(),
+        [`tokens.${token}`]: tokenData,
+      });
+    } catch (updateErr) {
+      if (updateErr.code === 'not-found') {
+        await setDoc(docRef, {
+          section,
+          timetable,
+          updatedAt: serverTimestamp(),
+          tokens: { [token]: tokenData },
+        });
+      } else {
+        throw updateErr;
+      }
+    }
 
-    console.log(`[THWIP] Firestore: saved section "${section}" with token …${token.slice(-8)}`);
+    console.log(`[THWIP] Firestore: saved section "${section}" for key …${token.slice(-8)}`);
   } catch (err) {
     console.error('[THWIP] Firestore write error:', err);
     throw err;

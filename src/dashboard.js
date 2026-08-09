@@ -649,16 +649,19 @@ function wireUploadEvents() {
           localStorage.setItem('selected_section', chosenSec);
           state.activeTab = 'today';
 
-          // Re-save to Firestore with the NOW-CORRECT section + chosenSubjects.
-          // processFile() saved with chosenSubjects=null and possibly the wrong section,
-          // so we must update it here once the user has confirmed their actual choices.
-          const cachedToken = localStorage.getItem('fcm_token');
-          if (cachedToken && state.timetable.length) {
-            try {
-              await saveTimetableToFirestore(cachedToken, chosenSec, state.timetable, chosenSubjs);
-            } catch (e) {
-              console.warn('[THWIP] Firestore re-save after section/subject confirm failed:', e);
-            }
+          // Save to Firestore — works even on iPhone without FCM token.
+          // Use FCM token if available, otherwise fall back to a persistent device ID.
+          const saveKey = localStorage.getItem('fcm_token')
+            || localStorage.getItem('device_id')
+            || (() => {
+              const id = 'dev_' + Math.random().toString(36).slice(2) + Date.now();
+              localStorage.setItem('device_id', id);
+              return id;
+            })();
+
+          if (state.timetable.length) {
+            saveTimetableToFirestore(saveKey, chosenSec, state.timetable, chosenSubjs)
+              .catch(e => console.warn('[THWIP] Firestore save failed:', e));
           }
 
           const todayR = filterSubjects(getTodayReminders(state.timetable, state.selectedSection));
