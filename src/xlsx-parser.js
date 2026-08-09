@@ -198,7 +198,7 @@ function extractSubjectFromSegment(seg) {
   s = s.replace(/\s+(?:LAB|WORKSHOP|TUTORIAL|TUT)\b.*/i, ''); // strip "LAB/WORKSHOP" and everything after
   s = s.replace(/\s+(?:NB|GA|SKL|LT|GAL|SJ)\s*\d{2,4}[A-Z]?.*/i, ''); // strip room codes
   s = s.replace(/\s+CSE\s*[IVXivx]+/g, '');                   // strip "CSE V", "CSE VI"
-  s = s.replace(/\s*\+[A-Z]+[IVXivx]*/g, '');                 // strip "+CSEVI", "+CSEII"
+  s = s.replace(/\s*\+\s*[A-Z0-9&]+/gi, '');                  // strip "+CSEVI", "+ ECOM", "+ME"
   s = s.replace(/\s+[A-Z]{2,4}[IVXivx]+[A-Z]*/g, '');         // strip CSEI, CSEII etc.
   s = s.replace(/\s+\d{2,3}[A-Z]?\s*$/, '');                  // strip trailing bare room numbers
   return s.trim();

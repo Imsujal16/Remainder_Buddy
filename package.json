@@ -21,6 +21,7 @@
   "homepage": "https://github.com/Imsujal16/Remainder_Buddy#readme",
   "dependencies": {
     "firebase-admin": "^14.2.0",
-    "node-cron": "^4.6.0"
+    "node-cron": "^4.6.0",
+    "xlsx": "^0.18.5"
   }
 }
