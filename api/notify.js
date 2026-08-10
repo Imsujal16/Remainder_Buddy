@@ -175,26 +175,47 @@ module.exports = async (req, res) => {
 
     const firstClass = getFirstClassToday(timetable, day);
 
+    // Deduplicate timetable entries (multiple uploads can create duplicates)
+    const seen = new Set();
+    const dedupedTimetable = timetable.filter(r => {
+      const key = `${r.day}-${r.hour}-${r.minute}-${r.subject}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
     for (const [token, tokenData] of Object.entries(tokens)) {
       if (!token) continue;
       const chosenSubjects = tokenData?.chosenSubjects || [];
 
-      for (const reminder of timetable) {
+      // Collect ALL reminders for this time slot that pass the filter
+      const matchingReminders = [];
+      for (const reminder of dedupedTimetable) {
         if (reminder.day !== day) continue;
-        if (!passesFilter(reminder, chosenSubjects)) continue;
 
         const { notifHour, notifMinute } = getNotifTime(reminder.hour, reminder.minute);
         if (notifHour !== h || notifMinute !== m) continue;
 
-        const subject     = resolveSubject(reminder, chosenSubjects);
-        const isFirst     = firstClass && firstClass.hour === reminder.hour && firstClass.minute === reminder.minute;
-        const message     = isFirst
-          ? buildFirstClassMessage(token, { ...reminder, subject })
-          : buildMessage(token, { ...reminder, subject });
-
-        sendJobs.push({ token, message, sectionRef: sectionDoc.ref, isFirst, subject, reminder });
-        break; // one notification per token per time slot
+        if (passesFilter(reminder, chosenSubjects)) {
+          matchingReminders.push(reminder);
+        }
       }
+
+      if (matchingReminders.length === 0) continue;
+
+      // Prioritize: pick the reminder whose subject is explicitly in chosenSubjects.
+      // If none match exactly (e.g. chosenSubjects is empty = all allowed), take first.
+      const reminder = matchingReminders.find(r =>
+        chosenSubjects.length === 0 || chosenSubjects.includes(resolveSubject(r, chosenSubjects))
+      ) || matchingReminders[0];
+
+      const subject = resolveSubject(reminder, chosenSubjects);
+      const isFirst = firstClass && firstClass.hour === reminder.hour && firstClass.minute === reminder.minute;
+      const message = isFirst
+        ? buildFirstClassMessage(token, { ...reminder, subject })
+        : buildMessage(token, { ...reminder, subject });
+
+      sendJobs.push({ token, message, sectionRef: sectionDoc.ref, isFirst, subject, reminder });
     }
   }
 
