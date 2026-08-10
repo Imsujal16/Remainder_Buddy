@@ -69,9 +69,10 @@ function getNowIST() {
   // hour12:false can emit "24" at midnight on some runtimes — clamp to 0.
   const h   = parseInt(get('hour'), 10) % 24;
   const m   = parseInt(get('minute'), 10);
-  // Map abbreviated weekday to getDay()-compatible number (0=Sun … 6=Sat)
+  // Some V8/Node builds emit "Sun." (with trailing period) — strip it to be safe.
   const WEEKDAY_MAP = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-  const day = WEEKDAY_MAP[get('weekday')] ?? -1;
+  const weekday = get('weekday').replace(/\./g, '').trim();
+  const day = WEEKDAY_MAP[weekday] ?? -1;
   const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} IST`;
   return { h, m, day, timeStr };
 }
@@ -91,7 +92,8 @@ function getFirstClassToday(timetable, dayOfWeek) {
 
 function passesFilter(reminder, chosenSubjects) {
   if (!Array.isArray(chosenSubjects) || !chosenSubjects.length) return true;
-  if (Array.isArray(reminder.choices) && reminder.choices.length > 1) {
+  // Use >= 1 (not > 1) so single-option elective groups aren't silently dropped.
+  if (Array.isArray(reminder.choices) && reminder.choices.length >= 1) {
     return reminder.choices.some(c => chosenSubjects.includes(c));
   }
   return chosenSubjects.includes(reminder.subject);

@@ -525,7 +525,8 @@ function formatReminderTime(r) {
   const actualH = m < 0 ? h - 1 : h;
   const actualM = m < 0 ? 60 + m : m;
   const ampm = actualH >= 12 ? 'PM' : 'AM';
-  const displayH = actualH > 12 ? actualH - 12 : actualH || 12;
+  // Use >= 12 for the conversion so 12:xx PM shows as 12:xx PM, not 0:xx PM
+  const displayH = actualH >= 12 ? (actualH === 12 ? 12 : actualH - 12) : (actualH || 12);
   return `${displayH}:${String(actualM).padStart(2, '0')} ${ampm}`;
 }
 
@@ -594,7 +595,6 @@ function wireEvents() {
       const token = localStorage.getItem('fcm_token');
       if (token && state.selectedSection) {
         try {
-          const { saveTimetableToFirestore } = await import('./firebase-config.js');
           await saveTimetableToFirestore(token, state.selectedSection, state.timetable, state.chosenSubjects);
           console.log('[THWIP] Section change synced to Firestore');
         } catch (e) {

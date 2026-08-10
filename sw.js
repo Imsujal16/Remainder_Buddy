@@ -38,7 +38,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const messaging = firebase.messaging();
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v58';
+const CACHE_NAME   = 'thwip-v59';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -231,7 +231,17 @@ function readThwipMeta() {
 function writeThwipMeta(data) {
   return new Promise((resolve) => {
     const req = indexedDB.open('thwip', 1);
-    req.onerror   = () => resolve();
+    req.onerror = () => resolve();
+    // IMPORTANT: onupgradeneeded must be wired here too.
+    // If the SW runs writeThwipMeta before the main page has opened the DB
+    // (e.g. fresh install where SW activates before first page load),
+    // the DB is created without the meta store and the write silently fails.
+    req.onupgradeneeded = (e) => {
+      const idb = e.target.result;
+      if (!idb.objectStoreNames.contains('meta')) {
+        idb.createObjectStore('meta', { keyPath: 'key' });
+      }
+    };
     req.onsuccess = (e) => {
       const idb = e.target.result;
       const tx  = idb.transaction('meta', 'readwrite');

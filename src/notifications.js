@@ -63,11 +63,21 @@ async function requestNotificationPermission() {
   return result;
 }
 
-function showNativeNotification(title, body, icon = './crouch.png') {
-  if (Notification.permission === 'granted') {
-    const n = new Notification(title, { body, icon, badge: './crouch.png', tag: title });
-    n.onclick = () => { window.focus(); n.close(); };
+async function showNativeNotification(title, body, icon = './crouch.png') {
+  if (Notification.permission !== 'granted') return;
+  // Chrome 86+ blocks new Notification() when a Service Worker is active.
+  // Use registration.showNotification() instead when available.
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration('./');
+      if (reg) {
+        reg.showNotification(title, { body, icon, badge: './crouch.png', tag: title });
+        return;
+      }
+    } catch (_) { /* fall through to legacy path */ }
   }
+  const n = new Notification(title, { body, icon, badge: './crouch.png', tag: title });
+  n.onclick = () => { window.focus(); n.close(); };
 }
 
 /* ── Scheduler ──────────────────────────────────────────── */
@@ -79,7 +89,11 @@ function showNativeNotification(title, body, icon = './crouch.png') {
 function scheduleReminder(reminder) {
   const now = new Date();
   const target = new Date();
-  target.setHours(reminder.hour, reminder.minute - REMINDER_OFFSET_MINUTES, 0, 0);
+  // Manually compute reminder time to avoid setHours() with negative minutes,
+  // which is undefined behaviour in older Safari (e.g. minute=0 → -5).
+  let rH = reminder.hour, rM = reminder.minute - REMINDER_OFFSET_MINUTES;
+  if (rM < 0) { rM += 60; rH -= 1; }
+  target.setHours(rH, rM, 0, 0);
 
   const msUntil = target - now;
   if (msUntil < -60000) return; // already past + 1min grace
