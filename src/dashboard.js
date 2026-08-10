@@ -152,16 +152,23 @@ function resolveSubject(r) {
  * so users don't see the entire raw string (with other electives) if they've made a choice.
  */
 function resolveDisplayText(r) {
+  // For elective slots, find the segment matching the student's chosen subject
   if (r.choices && r.choices.length > 1 && state.chosenSubjects && state.chosenSubjects.length > 0 && r.rawCell) {
     const picked = r.choices.find(c => state.chosenSubjects.includes(c));
     if (picked) {
       const segments = r.rawCell.split('/').map(s => s.trim()).filter(Boolean);
-      // Find the segment containing the picked subject name
       const match = segments.find(seg => seg.toUpperCase().includes(picked.toUpperCase()));
-      if (match) return match;
+      if (match) {
+        // Try to show "Subject • Room: X" from the matched segment
+        const room = r.room || '';
+        return room ? `${picked} · Room: ${room}` : match;
+      }
     }
   }
-  return r.rawCell || r.subject;
+  // Default: show "Subject · Room: X" cleanly instead of raw cell text
+  const subject = resolveSubject(r);
+  const room    = r.room || '';
+  return room ? `${subject} · Room: ${room}` : subject;
 }
 
 /* ── Section Selector ── */
