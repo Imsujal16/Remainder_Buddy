@@ -110,10 +110,13 @@ function render() {
   updateClock();
   clockInterval = setInterval(updateClock, 30000);
 
-  // Render mascot sprite from all available project sprites
+  // Render mascot sprite — use compact upright sprites for the small clock panel
+  // to prevent wide action PNGs from overflowing the 80×90px container.
   const mascotZone = dashContainer.querySelector('#mascot-zone');
   if (mascotZone) {
-    renderSprite(mascotZone, ALL_SPRITES, { anim: nextUp ? 'animate-swing' : 'animate-float' });
+    const COMPACT_SPRITES = ['crouch', 'upside_down', 'sp_thinking'];
+    const compactSprite = COMPACT_SPRITES[Math.floor(Math.random() * COMPACT_SPRITES.length)];
+    renderSprite(mascotZone, compactSprite, { anim: nextUp ? 'animate-bounce' : 'animate-float' });
   }
 }
 
