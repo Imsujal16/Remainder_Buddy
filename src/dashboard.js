@@ -923,41 +923,31 @@ async function processFile(file) {
       }
     }
 
-    // ── FCM: Persist timetable to Firestore (silent re-save on re-upload) ──
-    // If a token is already cached (user already set up notifications), just
-    // silently re-save the new timetable — no permission prompt, no toast spam.
-    // Only request a new token if this is a fresh device with no existing token.
+    // ── FCM: Always get a fresh/validated token from Firebase SDK ──
+    // Firebase's getToken() returns the existing valid token silently, or
+    // generates a fresh one if the old token expired — no manual caching needed.
+    // We do NOT blindly trust localStorage because tokens can expire at any time.
     (async () => {
       try {
-        const cachedToken = localStorage.getItem('fcm_token');
+        const sectionToSave = state.selectedSection || (sections.length > 0 ? sections[0] : 'unknown');
+        const cachedToken   = localStorage.getItem('fcm_token');
 
-        if (cachedToken) {
-          // ── Already have a token — silently re-save to Firestore ──
-          // Section will be updated once user picks it in the dropdown (Confirm Subjects).
-          // We save with the current selectedSection as a placeholder.
-          const sectionToSave = state.selectedSection || (sections.length > 0 ? sections[0] : 'unknown');
-          await saveTimetableToFirestore(cachedToken, sectionToSave, timetable, state.chosenSubjects);
-          // No toast — silent background sync
+        // Always ask Firebase for the current valid token
+        const freshToken = await requestFCMToken();
 
-        } else {
-          // ── First time setup — need to request permission ──
-          if (statusEl) {
-            const fcmEl = document.createElement('div');
-            fcmEl.className = 'caption-box mt-2';
-            fcmEl.style.cssText = 'font-size:0.7rem;background:var(--ink);color:var(--yellow)';
-            fcmEl.textContent = '🔔 Activating push notifications…';
-            statusEl.appendChild(fcmEl);
+        if (freshToken) {
+          initForegroundMessages(renderToast);
+
+          // If the token changed (expired + rotated), update localStorage
+          if (freshToken !== cachedToken) {
+            localStorage.setItem('fcm_token', freshToken);
+            console.log('[THWIP] FCM token refreshed.');
           }
 
-          const token = await requestFCMToken();
+          await saveTimetableToFirestore(freshToken, sectionToSave, timetable, state.chosenSubjects);
 
-          if (token) {
-            initForegroundMessages(renderToast);
-            localStorage.setItem('fcm_token', token);
-
-            const sectionToSave = state.selectedSection || (sections.length > 0 ? sections[0] : 'unknown');
-            await saveTimetableToFirestore(token, sectionToSave, timetable, state.chosenSubjects);
-
+          // Only show the "active" toast on first-time setup (no prior token)
+          if (!cachedToken) {
             renderToast(
               'THWIP! Notifications Active! 🕷️',
               `Push reminders armed! You'll get a notification 5 min before each class.`,
@@ -972,9 +962,11 @@ async function processFile(file) {
               doneEl.textContent = '✅ Push notifications active!';
               statusEl.appendChild(doneEl);
             }
+          }
 
-          } else {
-            // Only show this toast if it's genuinely a first-time block
+        } else {
+          // Only show this if it's genuinely a first-time block
+          if (!cachedToken) {
             renderToast(
               'Notifications blocked',
               'Enable notifications in browser settings to get class reminders.',
