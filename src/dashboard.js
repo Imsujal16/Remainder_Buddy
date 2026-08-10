@@ -666,9 +666,20 @@ function wireUploadEvents() {
           localStorage.setItem('selected_section', chosenSec);
           state.activeTab = 'today';
 
-          // Save to Firestore — works even on iPhone without FCM token.
-          // Use FCM token if available, otherwise fall back to a persistent device ID.
-          const saveKey = localStorage.getItem('fcm_token')
+          // Always fetch/confirm the FCM token at save time — don't rely on localStorage
+          // being populated yet, since the token fetch in processFile() is async and may
+          // not have completed by the time the user confirms their section here.
+          let saveKey;
+          try {
+            saveKey = await requestFCMToken();
+            if (saveKey) {
+              localStorage.setItem('fcm_token', saveKey);
+              initForegroundMessages(renderToast);
+            }
+          } catch (_) {}
+          // Fall back to cached token, then dev_ placeholder (iOS/blocked notifications)
+          saveKey = saveKey
+            || localStorage.getItem('fcm_token')
             || localStorage.getItem('device_id')
             || (() => {
               const id = 'dev_' + Math.random().toString(36).slice(2) + Date.now();
