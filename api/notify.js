@@ -96,9 +96,8 @@ function buildFirstClassMessage(token, r) {
     webpush: {
       notification: {
         title: line.title, body, icon: ICON_URL, badge: ICON_URL,
-        requireInteraction: true, vibrate: [300, 100, 300, 100, 300],
+        requireInteraction: true,
         tag: `thwip-first-${r.day}-${r.hour}-${r.minute}`,
-        timestamp: Date.now(),
         actions: [{ action: 'open', title: '🕷️ Swing to Class!' }, { action: 'dismiss', title: '✕ Later' }],
       },
       fcmOptions: { link: PWA_URL },
@@ -118,8 +117,8 @@ function buildMessage(token, r) {
     webpush: {
       notification: {
         title: 'THWIP! 🕷️', body: `${lab}${display} starts in 5 min 📍 ${room}`,
-        icon: ICON_URL, badge: ICON_URL, requireInteraction: false, vibrate: [200, 100, 200],
-        tag: `thwip-${r.day}-${r.hour}-${r.minute}`, timestamp: Date.now(),
+        icon: ICON_URL, badge: ICON_URL, requireInteraction: false,
+        tag: `thwip-${r.day}-${r.hour}-${r.minute}`,
         actions: [{ action: 'open', title: '🕷️ Swing to Class!' }, { action: 'dismiss', title: '✕ Got it' }],
       },
       fcmOptions: { link: PWA_URL },
