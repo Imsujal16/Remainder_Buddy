@@ -38,7 +38,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const messaging = firebase.messaging();
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v56';
+const CACHE_NAME   = 'thwip-v57';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -158,29 +158,20 @@ messaging.onBackgroundMessage((payload) => {
   return showThwipNotification(title, body, url);
 });
 
-// Safety-net fallback: raw push event fires on iOS when the Firebase SDK
-// handler doesn't intercept correctly. We guard against double-showing with
-// a 'handled' flag by checking if a notification was already posted.
 self.addEventListener('push', (event) => {
-  // Firebase SDK sets a custom header; if it's already handled, skip.
+  // Fallback for iOS where Firebase SDK may not intercept the push event.
+  // Always show — tag:'thwip-reminder' replaces previous notification so
+  // there's no stacking. On Android, onBackgroundMessage fires first and
+  // this replace-call is a no-op visually (same tag, same content).
   if (!event.data) return;
   try {
     const payload = event.data.json();
-    // If Firebase compat SDK already handled this, payload will have been
-    // consumed. We check for the 'notification' or 'data' keys.
     const n     = payload.notification || {};
     const d     = payload.data         || {};
     const title = n.title || d.title || 'THWIP! 🕷️';
     const body  = n.body  || d.body  || 'Class starting soon!';
     const url   = d.url || PWA_ORIGIN;
-    // Only fire if Firebase handler hasn't already shown a notification
-    event.waitUntil(
-      self.registration.getNotifications({ tag: 'thwip-reminder' }).then(existing => {
-        if (existing.length === 0) {
-          return showThwipNotification(title, body, url);
-        }
-      })
-    );
+    event.waitUntil(showThwipNotification(title, body, url));
   } catch (e) {
     console.warn('[SW] Raw push parse error:', e);
   }
