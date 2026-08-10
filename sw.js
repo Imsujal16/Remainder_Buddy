@@ -261,7 +261,7 @@ self.addEventListener('pushsubscriptionchange', (event) => {
 
       // Ask Firebase SDK for the new token tied to the new subscription
       const newToken = await firebase.messaging().getToken({
-        vapidKey: 'BKiLMoMRfb-5G36S3dF1b0eqtVuE1-D12UcVCgqKbZV-tpv2cjgkn_Q62GK2gtyGjT7yDEW8klgqMaLFm8XS3X0',
+        vapidKey: 'BIhEfKennJV3s-s3_JeAoCO2MdDL_GczCQw7ckgSQyGKIG0pgNj98l5NeWkb-YQCiYZSkel_uB_-6E4Rj_e9GmI',
         serviceWorkerRegistration: self.registration,
       });
 
