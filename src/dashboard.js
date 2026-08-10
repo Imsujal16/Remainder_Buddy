@@ -315,7 +315,9 @@ const WEEKEND_MESSAGES = [
           ${dayName.toUpperCase()} · ${today.getDate()} ${MONTH_NAMES[today.getMonth()]} ${today.getFullYear()}
         </div>
       </div>
-      <div id="mascot-zone" class="sprite-wrap" style="height:90px;width:80px"></div>
+      <div style="width:80px;height:90px;overflow:hidden;clip-path:inset(0);flex-shrink:0">
+        <div id="mascot-zone" class="sprite-wrap" style="height:90px;width:80px;overflow:hidden"></div>
+      </div>
     </div>
 
     <!-- Next Up hero panel -->

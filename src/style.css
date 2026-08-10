@@ -896,10 +896,10 @@ h3, .h3 {
 }
 @keyframes pendulum-swing {
   0% {
-    transform: rotate(-14deg) translateZ(0);
+    transform: rotate(-8deg) translateZ(0);
   }
   100% {
-    transform: rotate(14deg) translateZ(0);
+    transform: rotate(8deg) translateZ(0);
   }
 }
 @keyframes pendulum-swing-slow {
