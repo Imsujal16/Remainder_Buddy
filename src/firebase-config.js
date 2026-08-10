@@ -132,15 +132,21 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
       registeredAt:   serverTimestamp(),
     };
 
+    // Attempt to update an existing section doc.
+    // IMPORTANT: We intentionally do NOT include the `timetable` field here.
+    // The timetable is shared across all students in a section — letting every
+    // individual upload overwrite it causes race conditions and data corruption
+    // (e.g. a student uploading an old XLSX wipes everyone's reminders).
+    // The timetable is written ONLY via the setDoc path below (first registration).
     try {
       await updateDoc(docRef, {
         section,
-        timetable,
         updatedAt:           serverTimestamp(),
         [`tokens.${token}`]: tokenData,
       });
     } catch (updateErr) {
       if (updateErr.code === 'not-found') {
+        // First student to register for this section — create the doc with the timetable.
         await setDoc(docRef, {
           section,
           timetable,

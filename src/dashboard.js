@@ -941,43 +941,27 @@ async function processFile(file) {
     }
 
     // ── FCM: Always get a fresh/validated token from Firebase SDK ──
+    // We only cache the token here. The actual Firestore save (with correct
+    // section + chosenSubjects) happens after the user confirms in the modal.
     (async () => {
       try {
-        const sectionToSave = state.selectedSection || (sections.length > 0 ? sections[0] : 'unknown');
-        const cachedToken   = localStorage.getItem('fcm_token');
-
-        let freshToken = await requestFCMToken();
-        
-        // Fallback to cached token if fresh fetch fails (e.g. Safari gesture issues)
-        if (!freshToken && cachedToken) {
-          console.warn('[THWIP] Failed to get fresh token, falling back to cached token for upload sync');
-          freshToken = cachedToken;
-        }
+        const cachedToken = localStorage.getItem('fcm_token');
+        const freshToken  = await requestFCMToken();
 
         if (freshToken) {
           initForegroundMessages(renderToast);
           if (freshToken !== cachedToken) {
             localStorage.setItem('fcm_token', freshToken);
+            console.log('[THWIP] FCM token cached for later Firestore save.');
           }
-          await saveTimetableToFirestore(freshToken, sectionToSave, timetable, state.chosenSubjects);
-
           if (!cachedToken) {
-            renderToast('THWIP! Notifications Active! 🕷️', 'Push reminders armed!', '🔔', 8000);
-            if (statusEl) {
-              const doneEl = document.createElement('div');
-              doneEl.className = 'caption-box mt-1';
-              doneEl.style.cssText = 'font-size:0.7rem;background:#2E7D32;color:#fff';
-              doneEl.textContent = '✅ Push notifications active!';
-              statusEl.appendChild(doneEl);
-            }
+            renderToast('THWIP! Notifications ready 🕷️', 'Pick your section to arm push reminders!', '🔔', 6000);
           }
-        } else {
-          if (!cachedToken) {
-            renderToast('Notifications blocked', 'Enable notifications in browser settings to get class reminders.', '⚠️', 6000);
-          }
+        } else if (!cachedToken) {
+          renderToast('Notifications blocked', 'Enable notifications in browser settings to get class reminders.', '⚠️', 6000);
         }
       } catch (fcmErr) {
-        console.warn('[THWIP] FCM/Firestore error:', fcmErr);
+        console.warn('[THWIP] FCM token error during file upload:', fcmErr);
       }
     })();
   } catch (err) {

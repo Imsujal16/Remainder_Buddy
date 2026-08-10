@@ -47,13 +47,33 @@ const FIRST_CLASS_LINES = [
   { title: 'THWIP THWIP! 🕸️',        body: (s,r) => `First class: ${s} · 📍 ${r} in 5 min. Your city needs you in the lecture hall!` },
 ];
 
+/**
+ * Returns the true IST wall-clock integers by reading formatToParts() directly.
+ * DO NOT construct a new Date() from a locale string — JS parses it as local
+ * time (UTC on Vercel), giving a result that is 5h30m off from IST.
+ */
 function getNowIST() {
-  const s = new Date().toLocaleString('en-CA', {
-    timeZone: 'Asia/Kolkata', hour12: false,
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
-  });
-  return new Date(s.replace(',', ''));
+  const now   = new Date();
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Kolkata',
+    hour12:   false,
+    year:     'numeric',
+    month:    '2-digit',
+    day:      '2-digit',
+    hour:     '2-digit',
+    minute:   '2-digit',
+    weekday:  'short',
+  }).formatToParts(now);
+
+  const get = (type) => parts.find(p => p.type === type)?.value ?? '0';
+  // hour12:false can emit "24" at midnight on some runtimes — clamp to 0.
+  const h   = parseInt(get('hour'), 10) % 24;
+  const m   = parseInt(get('minute'), 10);
+  // Map abbreviated weekday to getDay()-compatible number (0=Sun … 6=Sat)
+  const WEEKDAY_MAP = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const day = WEEKDAY_MAP[get('weekday')] ?? -1;
+  const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} IST`;
+  return { h, m, day, timeStr };
 }
 
 function getNotifTime(classHour, classMinute) {
@@ -143,11 +163,7 @@ module.exports = async (req, res) => {
     if (provided !== cronSecret) return res.status(401).json({ error: 'Unauthorized' });
   }
 
-  const now         = getNowIST();
-  const h           = now.getHours();
-  const m           = now.getMinutes();
-  const day         = now.getDay();
-  const timeStr     = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} IST`;
+  const { h, m, day, timeStr } = getNowIST();
 
   if (day === 0 || day === 6) return res.json({ ok: true, skipped: true, reason: 'Weekend', time: timeStr });
   if (h < CLASS_HOUR_START || h >= CLASS_HOUR_END) return res.json({ ok: true, skipped: true, reason: 'Outside class hours', time: timeStr });
