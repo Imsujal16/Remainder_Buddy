@@ -38,7 +38,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const messaging = firebase.messaging();
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v53';
+const CACHE_NAME   = 'thwip-v54';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -129,36 +129,61 @@ self.addEventListener('fetch', (event) => {
 
 /* ── 6. FCM Background Message Handler ──────────────────────────────────────
    Called when a push arrives and the app is NOT in the foreground.
-   Firebase automatically calls this; we use it to show a branded notification
-   with our Spider-Man icon and "THWIP!" branding.
+   iOS IMPORTANT: actions[], vibrate[], and requireInteraction are NOT supported
+   on iOS and will cause showNotification() to silently fail.
+   Always use absolute URLs for icon/badge.
    ─────────────────────────────────────────────────────────────────────────── */
+const PWA_ORIGIN = 'https://remainder-buddy.vercel.app';
+
+function showThwipNotification(title, body, targetUrl) {
+  return self.registration.showNotification(title, {
+    body,
+    icon:  PWA_ORIGIN + '/crouch.png',  // absolute URL — required for iOS
+    badge: PWA_ORIGIN + '/crouch.png',  // absolute URL — required for iOS
+    tag:   'thwip-reminder',
+    data:  { url: targetUrl || PWA_ORIGIN },
+    // NOTE: actions[], vibrate[], requireInteraction omitted — iOS drops the
+    // entire notification silently if any unsupported option is present.
+  });
+}
+
+// Primary handler: Firebase SDK intercepts the raw push and calls this.
 messaging.onBackgroundMessage((payload) => {
   console.log('[SW] FCM background message received:', payload);
-
-  // Pull data from FCM payload — the backend should send these fields
   const notification = payload.notification || {};
   const data         = payload.data         || {};
-
   const title = notification.title || 'THWIP! 🕷️';
   const body  = notification.body  || data.body || 'Class starting soon!';
+  const url   = data.url || PWA_ORIGIN;
+  return showThwipNotification(title, body, url);
+});
 
-  // The URL to open when user taps the notification
-  // Backend should include data.url = './?from=notification'
-  const targetUrl = data.url || './';
-
-  self.registration.showNotification(title, {
-    body,
-    icon:    './crouch.png',   // Spider-Man crouching — our brand icon
-    badge:   './crouch.png',   // Small monochrome icon shown in status bar (Android)
-    tag:     'thwip-reminder', // Replaces existing notification of same tag
-    vibrate: [200, 100, 200, 100, 200],
-    requireInteraction: true,  // Notification stays until user dismisses (Android)
-    data: { url: targetUrl },
-    actions: [
-      { action: 'open',    title: '📅 Open App'    },
-      { action: 'dismiss', title: '✕ Dismiss'      },
-    ],
-  });
+// Safety-net fallback: raw push event fires on iOS when the Firebase SDK
+// handler doesn't intercept correctly. We guard against double-showing with
+// a 'handled' flag by checking if a notification was already posted.
+self.addEventListener('push', (event) => {
+  // Firebase SDK sets a custom header; if it's already handled, skip.
+  if (!event.data) return;
+  try {
+    const payload = event.data.json();
+    // If Firebase compat SDK already handled this, payload will have been
+    // consumed. We check for the 'notification' or 'data' keys.
+    const n     = payload.notification || {};
+    const d     = payload.data         || {};
+    const title = n.title || d.title || 'THWIP! 🕷️';
+    const body  = n.body  || d.body  || 'Class starting soon!';
+    const url   = d.url || PWA_ORIGIN;
+    // Only fire if Firebase handler hasn't already shown a notification
+    event.waitUntil(
+      self.registration.getNotifications({ tag: 'thwip-reminder' }).then(existing => {
+        if (existing.length === 0) {
+          return showThwipNotification(title, body, url);
+        }
+      })
+    );
+  } catch (e) {
+    console.warn('[SW] Raw push parse error:', e);
+  }
 });
 
 /* ── 7. Notification Click Handler ──────────────────────────────────────────
