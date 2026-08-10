@@ -231,8 +231,7 @@ module.exports = async (req, res) => {
         console.error(`[THWIP] ❌ ${token.slice(0,12)}… :`, err.code);
         if (
           err.code === 'messaging/registration-token-not-registered' ||
-          err.code === 'messaging/invalid-registration-token' ||
-          err.code === 'messaging/invalid-argument'
+          err.code === 'messaging/invalid-registration-token'
         ) {
           staleTokens.push({ sectionRef, token });
         }
