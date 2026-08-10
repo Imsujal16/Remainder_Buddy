@@ -33,8 +33,8 @@ function initAdmin() {
 }
 
 const NOTIFY_BEFORE_MINUTES = 5;
-const CLASS_HOUR_START      = 7;
-const CLASS_HOUR_END        = 18;
+const CLASS_HOUR_START      = 6;
+const CLASS_HOUR_END        = 22;
 const SECTIONS_COL          = 'sections';
 const PWA_URL               = 'https://remainder-buddy.vercel.app';
 const ICON_URL              = `${PWA_URL}/crouch.png`;
