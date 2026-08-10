@@ -746,22 +746,37 @@ function renderStep(container, stepIndex) {
             renderToast('Uh oh!', 'Notifications blocked — enable in browser settings. Proceeding anyway.', '⚠️', 5000);
           }
 
-          // ✨ THE CRITICAL STEP: Get FCM token + save timetable to Firestore
-          // Without this, the server-side cron never knows about this user and
-          // push notifications NEVER fire — even if browser permission is granted.
-          if (result === 'granted' && _parsedTimetable.length && chosenSection) {
+          // ✨ THE CRITICAL STEP: Save timetable to Firestore so the cron knows
+          // about this user. This MUST run regardless of notification permission,
+          // and MUST run even on Safari where requestFCMToken() returns null.
+          if (_parsedTimetable.length && chosenSection) {
             try {
-              nextBtn.textContent = 'ARMING PUSH...';
-              const fcmToken = await requestFCMToken();
+              nextBtn.textContent = 'SAVING...';
+              let fcmToken = null;
+              try { fcmToken = await requestFCMToken(); } catch (_) {}
+
               if (fcmToken) {
                 localStorage.setItem('fcm_token', fcmToken);
-                await saveTimetableToFirestore(fcmToken, chosenSection, _parsedTimetable, _chosenSubjects);
                 initForegroundMessages(renderToast);
-                renderToast('🔔 ALL SYSTEMS GO!', 'Push reminders armed! You\'ll get a ping 5 min before every class.', '✅', 5000);
+              }
+
+              // Fall back to dev_ if FCM unavailable (Safari, blocked, etc.)
+              const saveKey = fcmToken
+                || localStorage.getItem('fcm_token')
+                || localStorage.getItem('device_id')
+                || (() => {
+                  const id = 'dev_' + Math.random().toString(36).slice(2) + Date.now();
+                  localStorage.setItem('device_id', id);
+                  return id;
+                })();
+
+              await saveTimetableToFirestore(saveKey, chosenSection, _parsedTimetable, _chosenSubjects);
+
+              if (fcmToken && result === 'granted') {
+                renderToast('🔔 ALL SYSTEMS GO!', "Push reminders armed! You'll get a ping 5 min before every class.", '✅', 5000);
               }
             } catch (fcmErr) {
-              console.warn('[THWIP] FCM setup during onboarding failed:', fcmErr);
-              // Non-fatal — user can still see dashboard; Upload tab can re-arm later
+              console.warn('[THWIP] Firestore save during onboarding failed:', fcmErr);
             }
           }
 
