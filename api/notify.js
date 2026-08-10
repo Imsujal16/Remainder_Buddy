@@ -207,7 +207,15 @@ module.exports = async (req, res) => {
         if (reminder.day !== day) continue;
 
         const { notifHour, notifMinute } = getNotifTime(reminder.hour, reminder.minute);
-        if (notifHour !== h || notifMinute !== m) continue;
+        // Match this minute OR the previous minute.
+        // Vercel cold-starts (200-800ms) can push the read into the next minute after rollover,
+        // causing us to miss the reminder entirely. The 2-min window is safe because the FCM
+        // message `tag` is unique per class slot, so the notification deduplicates on device.
+        const prevM = m === 0 ? 59 : m - 1;
+        const prevH = m === 0 ? (h === 0 ? 23 : h - 1) : h;
+        const matchesNow  = notifHour === h    && notifMinute === m;
+        const matchesPrev = notifHour === prevH && notifMinute === prevM;
+        if (!matchesNow && !matchesPrev) continue;
 
         if (passesFilter(reminder, chosenSubjects)) {
           matchingReminders.push(reminder);
