@@ -38,7 +38,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const messaging = firebase.messaging();
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v55';
+const CACHE_NAME   = 'thwip-v56';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -218,9 +218,73 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
+/* ── 8. Auto Token Refresh — THE GLOBAL FIX ────────────────────────────────
+   Fires automatically when iOS or Chrome rotates the push subscription.
+   Swaps old expired token → new token in Firestore with zero user action.
+   ─────────────────────────────────────────────────────────────────────────── */
 
+function readThwipMeta() {
+  return new Promise((resolve) => {
+    const req = indexedDB.open('thwip', 1);
+    req.onerror   = () => resolve(null);
+    req.onsuccess = (e) => {
+      const idb = e.target.result;
+      if (!idb.objectStoreNames.contains('meta')) { idb.close(); return resolve(null); }
+      const get = idb.transaction('meta', 'readonly').objectStore('meta').get('fcm_meta');
+      get.onsuccess = () => { idb.close(); resolve(get.result || null); };
+      get.onerror   = () => { idb.close(); resolve(null); };
+    };
+  });
+}
 
+function writeThwipMeta(data) {
+  return new Promise((resolve) => {
+    const req = indexedDB.open('thwip', 1);
+    req.onerror   = () => resolve();
+    req.onsuccess = (e) => {
+      const idb = e.target.result;
+      const tx  = idb.transaction('meta', 'readwrite');
+      tx.objectStore('meta').put(data);
+      tx.oncomplete = () => { idb.close(); resolve(); };
+      tx.onerror    = () => { idb.close(); resolve(); };
+    };
+  });
+}
 
+self.addEventListener('pushsubscriptionchange', (event) => {
+  console.log('[SW] pushsubscriptionchange — auto-refreshing FCM token');
+
+  const refresh = async () => {
+    try {
+      const meta     = await readThwipMeta();
+      const oldToken = meta?.token || null;
+
+      // Ask Firebase SDK for the new token tied to the new subscription
+      const newToken = await firebase.messaging().getToken({
+        vapidKey: 'BKiLMoMRfb-5G36S3dF1b0eqtVuE1-D12UcVCgqKbZV-tpv2cjgkn_Q62GK2gtyGjT7yDEW8klgqMaLFm8XS3X0',
+        serviceWorkerRegistration: self.registration,
+      });
+
+      if (!newToken || newToken === oldToken) return;
+
+      // Swap in Firestore via API — no Firebase Admin needed client-side
+      await fetch(PWA_ORIGIN + '/api/refresh-token', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ oldToken, newToken, section: meta?.section }),
+      });
+
+      // Update local IndexedDB record
+      if (meta) await writeThwipMeta({ ...meta, token: newToken });
+
+      console.log('[SW] ✅ Token auto-refreshed:', newToken.slice(0, 16) + '…');
+    } catch (err) {
+      console.error('[SW] Token refresh failed:', err);
+    }
+  };
+
+  event.waitUntil(refresh());
+});
 
 
 

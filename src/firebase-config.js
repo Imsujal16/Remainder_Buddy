@@ -132,9 +132,6 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
       registeredAt:   serverTimestamp(),
     };
 
-    // updateDoc with dot-notation ONLY updates this one token key,
-    // leaving all other tokens in the map untouched.
-    // Falls back to setDoc if the section doc doesn't exist yet.
     try {
       await updateDoc(docRef, {
         section,
@@ -155,11 +152,39 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
       }
     }
 
+    // ── Persist to IndexedDB so the Service Worker can auto-refresh the token
+    // when iOS/Chrome rotates the push subscription (pushsubscriptionchange event).
+    // The SW has no access to localStorage, but can read IndexedDB.
+    try {
+      const idb = await openThwipDB();
+      const tx  = idb.transaction('meta', 'readwrite');
+      tx.objectStore('meta').put({ key: 'fcm_meta', token, section: sectionId, chosenSubjects: chosenSubjects || [] });
+      await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = rej; });
+      idb.close();
+    } catch (idbErr) {
+      console.warn('[THWIP] IndexedDB write failed (non-fatal):', idbErr);
+    }
+
     console.log(`[THWIP] Firestore: saved section "${section}" for key …${token.slice(-8)}`);
   } catch (err) {
     console.error('[THWIP] Firestore write error:', err);
     throw err;
   }
+}
+
+/** Open (or create) the THWIP IndexedDB for SW-accessible meta storage. */
+function openThwipDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('thwip', 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('meta')) {
+        db.createObjectStore('meta', { keyPath: 'key' });
+      }
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror   = (e) => reject(e.target.error);
+  });
 }
 
 /**
