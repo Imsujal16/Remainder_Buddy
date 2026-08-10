@@ -582,13 +582,25 @@ function wireEvents() {
   // Section selector (header)
   const sectionSelect = dashContainer.querySelector('#section-select');
   if (sectionSelect) {
-    sectionSelect.addEventListener('change', () => {
+    sectionSelect.addEventListener('change', async () => {
       playNavigationSound();
       state.selectedSection = sectionSelect.value;
       localStorage.setItem('selected_section', state.selectedSection);
       const todayR = getTodayReminders(state.timetable, state.selectedSection);
       scheduleAll(todayR);
       render();
+
+      // Sync choice to Firestore so cron knows the correct section
+      const token = localStorage.getItem('fcm_token');
+      if (token && state.selectedSection) {
+        try {
+          const { saveTimetableToFirestore } = await import('./firebase-config.js');
+          await saveTimetableToFirestore(token, state.selectedSection, state.timetable, state.chosenSubjects);
+          console.log('[THWIP] Section change synced to Firestore');
+        } catch (e) {
+          console.warn('Failed to sync section to Firestore:', e);
+        }
+      }
     });
   }
 
@@ -929,37 +941,28 @@ async function processFile(file) {
     }
 
     // ── FCM: Always get a fresh/validated token from Firebase SDK ──
-    // Firebase's getToken() returns the existing valid token silently, or
-    // generates a fresh one if the old token expired — no manual caching needed.
-    // We do NOT blindly trust localStorage because tokens can expire at any time.
     (async () => {
       try {
         const sectionToSave = state.selectedSection || (sections.length > 0 ? sections[0] : 'unknown');
         const cachedToken   = localStorage.getItem('fcm_token');
 
-        // Always ask Firebase for the current valid token
-        const freshToken = await requestFCMToken();
+        let freshToken = await requestFCMToken();
+        
+        // Fallback to cached token if fresh fetch fails (e.g. Safari gesture issues)
+        if (!freshToken && cachedToken) {
+          console.warn('[THWIP] Failed to get fresh token, falling back to cached token for upload sync');
+          freshToken = cachedToken;
+        }
 
         if (freshToken) {
           initForegroundMessages(renderToast);
-
-          // If the token changed (expired + rotated), update localStorage
           if (freshToken !== cachedToken) {
             localStorage.setItem('fcm_token', freshToken);
-            console.log('[THWIP] FCM token refreshed.');
           }
-
           await saveTimetableToFirestore(freshToken, sectionToSave, timetable, state.chosenSubjects);
 
-          // Only show the "active" toast on first-time setup (no prior token)
           if (!cachedToken) {
-            renderToast(
-              'THWIP! Notifications Active! 🕷️',
-              `Push reminders armed! You'll get a notification 5 min before each class.`,
-              '🔔',
-              8000
-            );
-
+            renderToast('THWIP! Notifications Active! 🕷️', 'Push reminders armed!', '🔔', 8000);
             if (statusEl) {
               const doneEl = document.createElement('div');
               doneEl.className = 'caption-box mt-1';
@@ -968,23 +971,15 @@ async function processFile(file) {
               statusEl.appendChild(doneEl);
             }
           }
-
         } else {
-          // Only show this if it's genuinely a first-time block
           if (!cachedToken) {
-            renderToast(
-              'Notifications blocked',
-              'Enable notifications in browser settings to get class reminders.',
-              '⚠️',
-              6000
-            );
+            renderToast('Notifications blocked', 'Enable notifications in browser settings to get class reminders.', '⚠️', 6000);
           }
         }
-
       } catch (fcmErr) {
-        console.warn('[THWIP] FCM/Firestore error (non-fatal):', fcmErr);
+        console.warn('[THWIP] FCM/Firestore error:', fcmErr);
       }
-    })(); // IIFE — fire-and-forget, does not block UI
+    })();
   } catch (err) {
     if (statusEl) {
       statusEl.innerHTML = `
