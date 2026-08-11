@@ -37,7 +37,7 @@ const SECTIONS_COL = 'sections';
 // ─────────────────────────────────────────────────────────────────────────────
 import { initializeApp, getApps }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, doc, setDoc, updateDoc, serverTimestamp }
+import { getFirestore, doc, setDoc, updateDoc, getDocs, collection, serverTimestamp, deleteField }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getMessaging, getToken, onMessage }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
@@ -131,6 +131,24 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
       chosenSubjects: chosenSubjects || [],
       registeredAt:   serverTimestamp(),
     };
+
+    // ── Remove this token from any OTHER section it may exist in ──────────────
+    // This happens when a user re-uploads and picks a different section.
+    // Without this, the same token lives in 2 sections and the cron sends
+    // duplicate notifications for the same class.
+    try {
+      // Max ~20 sections — fetching all is cheap, Firestore can't query by map key.
+      const allSections = await getDocs(collection(db, SECTIONS_COL));
+      for (const secDoc of allSections.docs) {
+        if (secDoc.id === sectionId) continue; // skip the target section
+        if (secDoc.data()?.tokens?.[token]) {
+          await updateDoc(secDoc.ref, { [`tokens.${token}`]: deleteField() });
+          console.log(`[THWIP] Removed stale token from old section: ${secDoc.id}`);
+        }
+      }
+    } catch (cleanErr) {
+      console.warn('[THWIP] Cross-section token cleanup failed (non-fatal):', cleanErr);
+    }
 
     // Attempt to update an existing section doc.
     // IMPORTANT: We intentionally do NOT include the `timetable` field here.
