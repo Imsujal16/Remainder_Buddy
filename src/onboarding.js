@@ -13,7 +13,7 @@
 import { renderSprite, transitionSprite } from './sprite.js';
 import { requestNotificationPermission, renderToast } from './notifications.js';
 import { parseXLSX, detectSubjectsForSection } from './xlsx-parser.js';
-import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages } from './firebase-config.js';
+import { requestFCMToken, requestFCMTokenFresh, saveTimetableToFirestore, initForegroundMessages } from './firebase-config.js';
 import { playNavigationSound, playStepVoiceover, stopStepVoiceover } from './sound.js';
 
 /* Tracks which section was picked during onboarding */
@@ -753,7 +753,7 @@ function renderStep(container, stepIndex) {
             try {
               nextBtn.textContent = 'SAVING...';
               let fcmToken = null;
-              try { fcmToken = await requestFCMToken(); } catch (_) {}
+              try { fcmToken = await requestFCMTokenFresh(); } catch (_) {}
 
               if (fcmToken) {
                 localStorage.setItem('fcm_token', fcmToken);

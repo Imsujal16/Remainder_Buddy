@@ -39,7 +39,7 @@ import { initializeApp, getApps }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, doc, setDoc, updateDoc, getDocs, collection, serverTimestamp, deleteField }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { getMessaging, getToken, onMessage }
+import { getMessaging, getToken, deleteToken, onMessage }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
 
 // ── Singleton init ────────────────────────────────────────────────────────────
@@ -100,6 +100,63 @@ export async function requestFCMToken() {
 
   } catch (err) {
     console.error('[THWIP] FCM token error:', err);
+    return null;
+  }
+}
+
+/**
+ * Like requestFCMToken() but forces a brand-new APNs/web-push subscription.
+ *
+ * ONLY call this from the onboarding "Allow Notifications" step.
+ * Never call from dashboard or any flow that runs silently in the background,
+ * because deleteToken() immediately invalidates the old token in Firestore
+ * BEFORE a new one has been saved.
+ *
+ * Why this is needed on iOS:
+ *   The FCM SDK caches the push token internally. On iOS, Safari silently
+ *   rotates or expires the underlying APNs web-push subscription without
+ *   telling the SDK, so getToken() keeps returning the same stale token.
+ *   Firebase accepts it (says SUCCESS) but Apple's APNs drops it silently.
+ *   deleteToken() clears the SDK cache and forces a fresh APNs handshake.
+ */
+export async function requestFCMTokenFresh() {
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      console.warn('[THWIP] Notification permission denied.');
+      return null;
+    }
+
+    let swReg = await navigator.serviceWorker.getRegistration('./');
+    if (!swReg) {
+      swReg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+      await navigator.serviceWorker.ready;
+    }
+
+    // Force-delete the cached token so a brand-new APNs subscription is created.
+    try {
+      await deleteToken(_messaging);
+      console.log('[THWIP] Old FCM token deleted — requesting fresh token…');
+    } catch (delErr) {
+      // Throws if no previous token exists — that's fine.
+      console.log('[THWIP] deleteToken (non-fatal):', delErr?.message);
+    }
+
+    const token = await getToken(_messaging, {
+      vapidKey: VAPID_KEY,
+      serviceWorkerRegistration: swReg,
+    });
+
+    if (!token) {
+      console.warn('[THWIP] FCM fresh token generation returned empty.');
+      return null;
+    }
+
+    console.log('[THWIP] FCM fresh token acquired:', token.slice(0, 20) + '…');
+    return token;
+
+  } catch (err) {
+    console.error('[THWIP] FCM fresh token error:', err);
     return null;
   }
 }
