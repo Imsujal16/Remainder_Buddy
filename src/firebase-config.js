@@ -134,6 +134,10 @@ export async function requestFCMTokenFresh() {
     }
 
     // Force-delete the cached token so a brand-new APNs subscription is created.
+    const existingToken = localStorage.getItem('fcm_token');
+    if (existingToken) {
+      localStorage.setItem('fcm_token_prev', existingToken);
+    }
     try {
       await deleteToken(_messaging);
       console.log('[THWIP] Old FCM token deleted — requesting fresh token…');
@@ -152,6 +156,7 @@ export async function requestFCMTokenFresh() {
       return null;
     }
 
+    localStorage.setItem('fcm_token', token);
     console.log('[THWIP] FCM fresh token acquired:', token.slice(0, 20) + '…');
     return token;
 
@@ -192,21 +197,29 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
     };
 
     // ── Remove this token from any OTHER section it may exist in ──────────────
-    // This happens when a user re-uploads and picks a different section.
-    // Without this, the same token lives in 2 sections and the cron sends
-    // duplicate notifications for the same class.
+    // Also remove any PREVIOUS token this device had to avoid duplicates.
+    const prevToken = localStorage.getItem('fcm_token_prev');
     try {
-      // Max ~20 sections — fetching all is cheap, Firestore can't query by map key.
       const allSections = await getDocs(collection(db, SECTIONS_COL));
       for (const secDoc of allSections.docs) {
-        if (secDoc.id === sectionId) continue; // skip the target section
-        if (secDoc.data()?.tokens?.[token]) {
-          await updateDoc(secDoc.ref, { [`tokens.${token}`]: deleteField() });
-          console.log(`[THWIP] Removed stale token from old section: ${secDoc.id}`);
+        const secData = secDoc.data();
+        const updates = {};
+        if (secDoc.id !== sectionId && secData?.tokens?.[token]) {
+          updates[`tokens.${token}`] = deleteField();
+        }
+        if (prevToken && prevToken !== token && secData?.tokens?.[prevToken]) {
+          updates[`tokens.${prevToken}`] = deleteField();
+        }
+        if (Object.keys(updates).length > 0) {
+          await updateDoc(secDoc.ref, updates);
+          console.log(`[THWIP] Cleaned stale token(s) from section: ${secDoc.id}`);
         }
       }
+      if (prevToken) {
+        localStorage.removeItem('fcm_token_prev');
+      }
     } catch (cleanErr) {
-      console.warn('[THWIP] Cross-section token cleanup failed (non-fatal):', cleanErr);
+      console.warn('[THWIP] Stale token cleanup failed (non-fatal):', cleanErr);
     }
 
     // ── Filter timetable to ONLY this section's entries ──────────────────────
