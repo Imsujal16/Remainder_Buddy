@@ -688,7 +688,7 @@ function wireUploadEvents() {
             })();
 
           if (state.timetable.length) {
-            saveTimetableToFirestore(saveKey, chosenSec, state.timetable, chosenSubjs)
+            saveTimetableToFirestore(saveKey, chosenSec, state.timetable, chosenSubjs, localStorage.getItem('user_name'))
               .catch(e => console.warn('[THWIP] Firestore save failed:', e));
           }
 

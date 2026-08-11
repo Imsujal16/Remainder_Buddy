@@ -27,12 +27,13 @@ async function runTest() {
     const tokenKeys = Object.keys(docTokens);
     console.log(`- Section "${doc.id}":`, tokenKeys.length, 'token(s)');
     
-    for (const t of tokenKeys) {
+    for (const [t, tData] of Object.entries(docTokens)) {
       if (t.startsWith('dev_') || !t) {
         // Queue dummy/invalid dev_ tokens for deletion
         staleTokens.push({ docRef: doc.ref, token: t, reason: 'Dummy dev_ token' });
       } else {
-        tokens.push({ token: t, source: `sections/${doc.id}`, docRef: doc.ref });
+        const userName = tData?.name || 'Hero (Anonymous)';
+        tokens.push({ token: t, source: `sections/${doc.id}`, docRef: doc.ref, name: userName });
       }
     }
   }
@@ -45,7 +46,7 @@ async function runTest() {
       if (doc.id.startsWith('dev_')) {
         await doc.ref.delete();
       } else {
-        tokens.push({ token: doc.id, source: 'schedules', docRef: doc.ref });
+        tokens.push({ token: doc.id, source: 'schedules', docRef: doc.ref, name: 'Legacy Student' });
       }
     }
   }
@@ -55,8 +56,8 @@ async function runTest() {
   } else {
     console.log(`\n🚀 Sending test notification to ${tokens.length} valid FCM token(s)...`);
 
-    for (const { token, source, docRef } of tokens) {
-      console.log(`Sending to token (${source}): ${token.slice(0, 20)}...`);
+    for (const { token, source, docRef, name } of tokens) {
+      console.log(`Sending to "${name}" (${source}) […${token.slice(-8)}]:`);
       const message = {
         token: token,
         notification: {

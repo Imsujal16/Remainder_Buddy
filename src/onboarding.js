@@ -16,6 +16,8 @@ import { parseXLSX, detectSubjectsForSection } from './xlsx-parser.js';
 import { requestFCMToken, requestFCMTokenFresh, saveTimetableToFirestore, initForegroundMessages } from './firebase-config.js';
 import { playNavigationSound, playStepVoiceover, stopStepVoiceover } from './sound.js';
 
+/* Tracks user name / alias */
+let _userName        = localStorage.getItem('user_name') || '';
 /* Tracks which section was picked during onboarding */
 let chosenSection = null;
 /* Timetable + sections parsed during onboarding */
@@ -219,6 +221,32 @@ function renderTimetableUploadPanel() {
   const hasFile = _parsedSections.length > 0;
 
   return `
+    <!-- Name Input -->
+    <div style="margin-top:8px;">
+      <label class="font-bangers" style="font-size:0.85rem;letter-spacing:0.06em;display:block;margin-bottom:4px;color:var(--ink);">
+        YOUR NAME / HERO ALIAS:
+      </label>
+      <input
+        type="text"
+        id="ob-name-input"
+        placeholder="Enter your name (e.g. Sujal)"
+        value="${_userName}"
+        style="
+          width: 100%;
+          padding: 8px 12px;
+          border: 3px solid var(--ink);
+          border-radius: 6px;
+          background: var(--white);
+          font-family: 'Comic Neue', cursive, sans-serif;
+          font-weight: 700;
+          font-size: 0.9rem;
+          box-shadow: 3px 3px 0 var(--ink);
+          box-sizing: border-box;
+          outline: none;
+        "
+      >
+    </div>
+
     <!-- File drop zone -->
     <div id="ob-upload-zone" style="
       border: 3px dashed var(--ink);
@@ -621,6 +649,15 @@ function renderStep(container, stepIndex) {
       });
     }
 
+    // Name input listener
+    const nameInput = container.querySelector('#ob-name-input');
+    if (nameInput) {
+      nameInput.addEventListener('input', (e) => {
+        _userName = e.target.value;
+        localStorage.setItem('user_name', _userName);
+      });
+    }
+
     // Section picker clicks
     container.querySelectorAll('.class-pick-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -770,7 +807,7 @@ function renderStep(container, stepIndex) {
                   return id;
                 })();
 
-              await saveTimetableToFirestore(saveKey, chosenSection, _parsedTimetable, _chosenSubjects);
+              await saveTimetableToFirestore(saveKey, chosenSection, _parsedTimetable, _chosenSubjects, _userName);
 
               if (fcmToken && result === 'granted') {
                 renderToast('🔔 ALL SYSTEMS GO!', "Push reminders armed! You'll get a ping 5 min before every class.", '✅', 5000);

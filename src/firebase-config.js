@@ -175,7 +175,7 @@ export async function requestFCMTokenFresh() {
  * @param {Array}       timetable
  * @param {Array|null}  chosenSubjects
  */
-export async function saveTimetableToFirestore(token, section, timetable, chosenSubjects = null) {
+export async function saveTimetableToFirestore(token, section, timetable, chosenSubjects = null, userName = null) {
   if (!token || !section || !timetable?.length) {
     console.warn('[THWIP] saveTimetableToFirestore: missing params, skipping.');
     return;
@@ -184,7 +184,9 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
   try {
     const sectionId = normalizeSectionId(section);
     const docRef    = doc(db, SECTIONS_COL, sectionId);
+    const resolvedName = (userName && userName.trim()) || localStorage.getItem('user_name') || 'Anonymous Hero';
     const tokenData = {
+      name:           resolvedName,
       chosenSubjects: chosenSubjects || [],
       registeredAt:   serverTimestamp(),
     };
