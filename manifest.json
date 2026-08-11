@@ -9,13 +9,13 @@
   "background_color": "#FFF8F0",
   "icons": [
     {
-      "src": "./app-icon.jpg",
+      "src": "./app-icon.jpg?v=2",
       "sizes": "192x192",
       "type": "image/jpeg",
       "purpose": "any maskable"
     },
     {
-      "src": "./app-icon.jpg",
+      "src": "./app-icon.jpg?v=2",
       "sizes": "512x512",
       "type": "image/jpeg",
       "purpose": "any maskable"
