@@ -209,17 +209,34 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
       console.warn('[THWIP] Cross-section token cleanup failed (non-fatal):', cleanErr);
     }
 
+    // ── Filter timetable to ONLY this section's entries ──────────────────────
+    // The parsed XLSX contains ALL sections' rows. We must strip out other
+    // sections' data before saving, otherwise the cron fires notifications
+    // for classes that belong to other sections (e.g. 24-CSE_II classes
+    // appearing in 24-CSE_VI's Firestore doc).
+    const sectionTimetable = timetable.filter(r => {
+      if (!r.section) return true; // entry has no section tag → keep (legacy)
+      return normalizeSectionId(r.section) === sectionId;
+    });
+
+    // Deduplicate by day+hour+minute+subject to keep the doc clean
+    const seen = new Set();
+    const cleanTimetable = sectionTimetable.filter(r => {
+      const key = `${r.day}-${r.hour}-${r.minute}-${r.subject}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
     // Attempt to update an existing section doc.
-    // IMPORTANT: We intentionally do NOT include the `timetable` field here.
-    // The timetable is shared across all students in a section — letting every
-    // individual upload overwrite it causes race conditions and data corruption
-    // (e.g. a student uploading an old XLSX wipes everyone's reminders).
-    // The timetable is written ONLY via the setDoc path below (first registration).
+    // ALWAYS write the timetable field to clear any previously saved
+    // cross-section contamination from older uploads.
     const isRealToken = token && !token.startsWith('dev_');
 
     try {
       const updatePayload = {
         section,
+        timetable: cleanTimetable,
         updatedAt: serverTimestamp(),
       };
       if (isRealToken) {
@@ -228,10 +245,10 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
       await updateDoc(docRef, updatePayload);
     } catch (updateErr) {
       if (updateErr.code === 'not-found') {
-        // First student to register for this section — create the doc with the timetable.
+        // First student to register for this section — create the doc.
         await setDoc(docRef, {
           section,
-          timetable,
+          timetable: cleanTimetable,
           updatedAt: serverTimestamp(),
           tokens: isRealToken ? { [token]: tokenData } : {},
         });
