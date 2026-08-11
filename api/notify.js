@@ -114,7 +114,6 @@ function buildFirstClassMessage(token, r) {
   const body = `${lab}${line.body(r.subject, room)}`;
   return {
     token,
-    notification: { title: line.title, body: `${lab}${r.subject} · Room ${room}` },
     webpush: {
       notification: {
         title: line.title, body, icon: ICON_URL, badge: ICON_URL,
@@ -122,7 +121,6 @@ function buildFirstClassMessage(token, r) {
       },
       fcmOptions: { link: PWA_URL },
     },
-    apns: { payload: { aps: { alert: { title: line.title, body }, sound: 'default', badge: 1 } }, fcmOptions: { link: PWA_URL } },
     data: { subject: String(r.subject || ''), room: String(r.room || ''), rawCell: String(r.rawCell || ''), timeLabel: String(r.timeLabel || ''), url: PWA_URL, type: 'first_class_reminder' },
   };
 }
@@ -133,7 +131,6 @@ function buildMessage(token, r) {
   const lab     = r.isLab  ? '🧪 LAB · ' : '';
   return {
     token,
-    notification: { title: 'THWIP! 🕷️', body: `${lab}${display} · Room ${room} in 5 min` },
     webpush: {
       notification: {
         title: 'THWIP! 🕷️', body: `${lab}${display} starts in 5 min 📍 ${room}`,
@@ -142,7 +139,6 @@ function buildMessage(token, r) {
       },
       fcmOptions: { link: PWA_URL },
     },
-    apns: { payload: { aps: { alert: { title: 'THWIP! 🕷️', body: `${lab}${display} · 📍 ${room} in 5 min` }, sound: 'default', badge: 1 } }, fcmOptions: { link: PWA_URL } },
     data: { subject: String(r.subject || ''), room: String(r.room || ''), rawCell: String(r.rawCell || ''), timeLabel: String(r.timeLabel || ''), url: PWA_URL, type: 'class_reminder' },
   };
 }
