@@ -18,7 +18,7 @@
  */
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v66';
+const CACHE_NAME   = 'thwip-v67';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -122,7 +122,7 @@ function showThwipNotification(title, body, targetUrl) {
   return self.registration.showNotification(title, {
     body,
     icon:  PWA_ORIGIN + '/app-icon.jpg',  // absolute URL — required for iOS
-    badge: PWA_ORIGIN + '/app-icon.jpg',  // absolute URL — required for iOS
+    badge: PWA_ORIGIN + '/crouch.png',  // must be transparent PNG for Android/iOS badge
     tag:   'thwip-reminder',
     data:  { url: targetUrl || PWA_ORIGIN },
     // NOTE: actions[], vibrate[], requireInteraction omitted — iOS drops the

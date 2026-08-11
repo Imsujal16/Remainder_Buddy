@@ -68,7 +68,7 @@ async function runTest() {
             title: 'THWIP! Test Notification 🕷️',
             body: 'hey everything fine',
             icon: 'https://remainder-buddy.vercel.app/app-icon.jpg',
-            badge: 'https://remainder-buddy.vercel.app/app-icon.jpg',
+            badge: 'https://remainder-buddy.vercel.app/crouch.png',
             tag: 'thwip-test',
           },
           fcmOptions: {
