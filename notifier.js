@@ -59,7 +59,7 @@ cron.schedule('* * * * *', async () => {
                         notification: {
                             title: "THWIP! 🕷️",
                             body: `${reminder.subject || reminder.rawCell} · Room ${reminder.room || 'TBD'}`,
-                            icon: "/crouch.png",
+                            icon: "/app-icon.jpg",
                             requireInteraction: true,
                             actions: [
                                 { action: "open", title: "Open App" },

@@ -63,7 +63,7 @@ async function requestNotificationPermission() {
   return result;
 }
 
-async function showNativeNotification(title, body, icon = './crouch.png') {
+async function showNativeNotification(title, body, icon = './app-icon.jpg') {
   if (Notification.permission !== 'granted') return;
   // Chrome 86+ blocks new Notification() when a Service Worker is active.
   // Use registration.showNotification() instead when available.
@@ -71,12 +71,12 @@ async function showNativeNotification(title, body, icon = './crouch.png') {
     try {
       const reg = await navigator.serviceWorker.getRegistration('./');
       if (reg) {
-        reg.showNotification(title, { body, icon, badge: './crouch.png', tag: title });
+        reg.showNotification(title, { body, icon, badge: './app-icon.jpg', tag: title });
         return;
       }
     } catch (_) { /* fall through to legacy path */ }
   }
-  const n = new Notification(title, { body, icon, badge: './crouch.png', tag: title });
+  const n = new Notification(title, { body, icon, badge: './app-icon.jpg', tag: title });
   n.onclick = () => { window.focus(); n.close(); };
 }
 

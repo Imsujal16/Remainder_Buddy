@@ -18,7 +18,7 @@
  */
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v64';
+const CACHE_NAME   = 'thwip-v65';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -47,6 +47,9 @@ const ASSETS_CACHE = [
   './swing2.png',
   './crouch.svg',
   './crouch.png',
+  './index.js',
+  './app-icon.jpg',
+  './sp_swing_classic.png',
   'https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,400;0,700;1,400&display=swap',
   'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js',
 ];
@@ -118,8 +121,8 @@ const PWA_ORIGIN = 'https://remainder-buddy.vercel.app';
 function showThwipNotification(title, body, targetUrl) {
   return self.registration.showNotification(title, {
     body,
-    icon:  PWA_ORIGIN + '/crouch.png',  // absolute URL — required for iOS
-    badge: PWA_ORIGIN + '/crouch.png',  // absolute URL — required for iOS
+    icon:  PWA_ORIGIN + '/app-icon.jpg',  // absolute URL — required for iOS
+    badge: PWA_ORIGIN + '/app-icon.jpg',  // absolute URL — required for iOS
     tag:   'thwip-reminder',
     data:  { url: targetUrl || PWA_ORIGIN },
     // NOTE: actions[], vibrate[], requireInteraction omitted — iOS drops the

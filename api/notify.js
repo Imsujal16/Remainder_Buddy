@@ -37,7 +37,7 @@ const CLASS_HOUR_START      = 6;
 const CLASS_HOUR_END        = 22;
 const SECTIONS_COL          = 'sections';
 const PWA_URL               = 'https://remainder-buddy.vercel.app';
-const ICON_URL              = `${PWA_URL}/crouch.png`;
+const ICON_URL              = `${PWA_URL}/app-icon.jpg`;
 
 const FIRST_CLASS_LINES = [
   { title: 'RISE & THWIP! 🕷️',      body: (s,r) => `First mission of the day — ${s} 📍 ${r} in 5 min. Spider-senses: ACTIVATED!` },
