@@ -47,6 +47,21 @@ export function initDashboard(container, appState) {
   window.addEventListener('reminder-fired', (e) => {
     updateNextUp();
   });
+
+  // Listen for token refresh requests from the service worker (pushsubscriptionchange)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', async (event) => {
+      if (event.data?.type === 'REFRESH_FCM_TOKEN') {
+        console.log('[THWIP] SW requested FCM token refresh.');
+        try {
+          const newToken = await requestFCMToken();
+          console.log('[THWIP] Token refreshed via SW message:', newToken?.slice(0, 16) + '…');
+        } catch (err) {
+          console.warn('[THWIP] Token refresh from SW message failed:', err);
+        }
+      }
+    });
+  }
 }
 
 export function updateDashboardState(newState) {

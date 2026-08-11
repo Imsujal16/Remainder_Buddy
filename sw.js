@@ -17,28 +17,8 @@
  * └──────────────────────────────────────────────────────────────┘
  */
 
-/* ── 1. Load Firebase Compat SDK via importScripts ── */
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
-
-/* ── 2. Firebase config — MUST MATCH src/firebase-config.js ─────────────────
-        Replace ALL placeholder values with your actual credentials.          */
-const FIREBASE_CONFIG = {
-  apiKey:            "AIzaSyBuaVKFmO_XEZ12q8Ro2kdiQ7FkecQiYcA",
-  authDomain:        "slinger-buddy.firebaseapp.com",
-  projectId:         "slinger-buddy",
-  storageBucket:     "slinger-buddy.firebasestorage.app",
-  messagingSenderId: "219750102323",
-  appId:             "1:219750102323:web:7e6353ab48422521d7fa46",
-  measurementId:     "G-Y00BTC0SSS",
-};
-/* ─────────────────────────────────────────────────────────────────────────── */
-
-firebase.initializeApp(FIREBASE_CONFIG);
-const messaging = firebase.messaging();
-
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v63';
+const CACHE_NAME   = 'thwip-v64';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -246,42 +226,23 @@ function writeThwipMeta(data) {
 }
 
 self.addEventListener('pushsubscriptionchange', (event) => {
-  console.log('[SW] pushsubscriptionchange — auto-refreshing FCM token');
+  // The Firebase Messaging SDK has been removed from this SW to prevent
+  // duplicate notifications. Token refresh is handled by messaging open
+  // app tabs to call requestFCMToken() themselves.
+  console.log('[SW] pushsubscriptionchange — notifying open clients to refresh token');
 
   const refresh = async () => {
     try {
-      const meta     = await readThwipMeta();
-      const oldToken = meta?.token || null;
-
-      // Ask Firebase SDK for the new token tied to the new subscription
-      const newToken = await firebase.messaging().getToken({
-        vapidKey: 'BIhEfKennJV3s-s3_JeAoCO2MdDL_GczCQw7ckgSQyGKIG0pgNj98l5NeWkb-YQCiYZSkel_uB_-6E4Rj_e9GmI',
-        serviceWorkerRegistration: self.registration,
-      });
-
-      if (!newToken || newToken === oldToken) return;
-
-      // Swap in Firestore via API — no Firebase Admin needed client-side
-      await fetch(PWA_ORIGIN + '/api/refresh-token', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ oldToken, newToken, section: meta?.section }),
-      });
-
-      // Update local IndexedDB record
-      if (meta) await writeThwipMeta({ ...meta, token: newToken });
-
-      console.log('[SW] ✅ Token auto-refreshed:', newToken.slice(0, 16) + '…');
+      const openClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of openClients) {
+        client.postMessage({ type: 'REFRESH_FCM_TOKEN' });
+      }
+      // If no open clients, the user will re-register the next time they open the app.
+      console.log('[SW] Notified', openClients.length, 'client(s) to refresh FCM token.');
     } catch (err) {
-      console.error('[SW] Token refresh failed:', err);
+      console.error('[SW] pushsubscriptionchange error:', err);
     }
   };
 
   event.waitUntil(refresh());
 });
-
-
-
-
-
-
