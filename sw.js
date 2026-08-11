@@ -38,7 +38,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const messaging = firebase.messaging();
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v62';
+const CACHE_NAME   = 'thwip-v63';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -147,44 +147,27 @@ function showThwipNotification(title, body, targetUrl) {
   });
 }
 
-// Tracks messageIds already shown by onBackgroundMessage so the raw push
-// event handler below doesn't double-show on Chrome/Android.
-const _shownMessages = new Set();
-
-// Primary handler: Firebase SDK intercepts the raw push and calls this.
-messaging.onBackgroundMessage((payload) => {
-  console.log('[SW] FCM background message received:', payload);
-  const notification = payload.notification || {};
-  const data         = payload.data         || {};
-  const title = notification.title || data.title || 'THWIP! 🕷️';
-  const body  = notification.body  || data.body  || 'Class starting soon!';
-  const url   = data.url || PWA_ORIGIN;
-  // Mark this payload as handled so the push event below skips it
-  const msgId = data.subject + data.timeLabel + data.type;
-  if (msgId) _shownMessages.add(msgId);
-  return showThwipNotification(title, body, url);
-});
-
+// Single unified handler — works on iOS, Chrome, and Android.
+// onBackgroundMessage was removed because:
+//   1. iOS restarts the SW between onBackgroundMessage and push, making
+//      the _shownMessages dedup Set useless (it's empty on restart).
+//   2. The raw push event fires exactly once on ALL platforms.
 self.addEventListener('push', (event) => {
-  // Only used as a fallback on iOS where onBackgroundMessage may not fire.
   if (!event.data) return;
+  let title = 'THWIP! 🕷️';
+  let body  = 'Class starting soon!';
+  let url   = PWA_ORIGIN;
   try {
     const payload = event.data.json();
     const n = payload.notification || {};
     const d = payload.data         || {};
-    const title = n.title || d.title || 'THWIP! 🕷️';
-    const body  = n.body  || d.body  || 'Class starting soon!';
-    const url   = d.url || PWA_ORIGIN;
-    const msgId = d.subject + d.timeLabel + d.type;
-    // If onBackgroundMessage already showed this notification, skip.
-    if (msgId && _shownMessages.has(msgId)) {
-      _shownMessages.delete(msgId); // cleanup
-      return;
-    }
-    event.waitUntil(showThwipNotification(title, body, url));
+    title = n.title || d.title || title;
+    body  = n.body  || d.body  || body;
+    url   = d.url   || PWA_ORIGIN;
   } catch (e) {
-    console.warn('[SW] Raw push parse error:', e);
+    console.warn('[SW] Push parse error:', e);
   }
+  event.waitUntil(showThwipNotification(title, body, url));
 });
 
 /* ── 7. Notification Click Handler ──────────────────────────────────────────

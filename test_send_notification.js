@@ -60,21 +60,26 @@ async function runTest() {
       console.log(`Sending to "${name}" (${source}) […${token.slice(-8)}]:`);
       const message = {
         token: token,
-        notification: {
-          title: 'THWIP! Test Notification 🕷️',
-          body: 'hey everything fine',
-        },
+        // NO top-level notification field — that causes FCM to auto-display
+        // a notification BEFORE the service worker runs, resulting in duplicates.
+        // webpush.notification is the only display config needed.
         webpush: {
           notification: {
             title: 'THWIP! Test Notification 🕷️',
             body: 'hey everything fine',
             icon: 'https://remainder-buddy.vercel.app/crouch.png',
             badge: 'https://remainder-buddy.vercel.app/crouch.png',
-            tag: 'thwip-test-notification',
+            tag: 'thwip-test',
           },
           fcmOptions: {
             link: 'https://remainder-buddy.vercel.app',
           },
+        },
+        data: {
+          title: 'THWIP! Test Notification 🕷️',
+          body: 'hey everything fine',
+          url: 'https://remainder-buddy.vercel.app',
+          type: 'test',
         },
       };
 
