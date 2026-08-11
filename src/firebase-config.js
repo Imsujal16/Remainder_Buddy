@@ -213,12 +213,17 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
     // individual upload overwrite it causes race conditions and data corruption
     // (e.g. a student uploading an old XLSX wipes everyone's reminders).
     // The timetable is written ONLY via the setDoc path below (first registration).
+    const isRealToken = token && !token.startsWith('dev_');
+
     try {
-      await updateDoc(docRef, {
+      const updatePayload = {
         section,
-        updatedAt:           serverTimestamp(),
-        [`tokens.${token}`]: tokenData,
-      });
+        updatedAt: serverTimestamp(),
+      };
+      if (isRealToken) {
+        updatePayload[`tokens.${token}`] = tokenData;
+      }
+      await updateDoc(docRef, updatePayload);
     } catch (updateErr) {
       if (updateErr.code === 'not-found') {
         // First student to register for this section — create the doc with the timetable.
@@ -226,7 +231,7 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
           section,
           timetable,
           updatedAt: serverTimestamp(),
-          tokens: { [token]: tokenData },
+          tokens: isRealToken ? { [token]: tokenData } : {},
         });
       } else {
         throw updateErr;

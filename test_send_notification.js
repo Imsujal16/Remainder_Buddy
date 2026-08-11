@@ -1,5 +1,5 @@
 const { initializeApp, cert } = require('firebase-admin/app');
-const { getFirestore } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 
 const serviceAccount = require('./serviceAccountKey.json.json');
@@ -15,67 +15,96 @@ async function runTest() {
   console.log('🔍 Checking Firestore for registered tokens...');
 
   let tokens = [];
+  const staleTokens = [];
 
   // 1. Check sections collection
   const sectionsSnap = await db.collection('sections').get();
   console.log(`Found ${sectionsSnap.size} section document(s).`);
 
-  sectionsSnap.forEach(doc => {
+  for (const doc of sectionsSnap.docs) {
     const data = doc.data();
-    console.log(`- Section "${doc.id}":`, Object.keys(data.tokens || {}).length, 'token(s)');
-    if (data.tokens) {
-      for (const t of Object.keys(data.tokens)) {
-        tokens.push({ token: t, source: `sections/${doc.id}` });
+    const docTokens = data.tokens || {};
+    const tokenKeys = Object.keys(docTokens);
+    console.log(`- Section "${doc.id}":`, tokenKeys.length, 'token(s)');
+    
+    for (const t of tokenKeys) {
+      if (t.startsWith('dev_') || !t) {
+        // Queue dummy/invalid dev_ tokens for deletion
+        staleTokens.push({ docRef: doc.ref, token: t, reason: 'Dummy dev_ token' });
+      } else {
+        tokens.push({ token: t, source: `sections/${doc.id}`, docRef: doc.ref });
       }
     }
-  });
+  }
 
   // 2. Check schedules collection (legacy)
   const schedulesSnap = await db.collection('schedules').get();
   if (!schedulesSnap.empty) {
     console.log(`Found ${schedulesSnap.size} schedule document(s) in legacy collection.`);
-    schedulesSnap.forEach(doc => {
-      tokens.push({ token: doc.id, source: 'schedules' });
-    });
+    for (const doc of schedulesSnap.docs) {
+      if (doc.id.startsWith('dev_')) {
+        await doc.ref.delete();
+      } else {
+        tokens.push({ token: doc.id, source: 'schedules', docRef: doc.ref });
+      }
+    }
   }
 
   if (tokens.length === 0) {
-    console.log('⚠️ No tokens found in Firestore! Please open the app and confirm subjects or complete onboarding.');
-    return;
-  }
+    console.log('⚠️ No valid FCM tokens found in Firestore!');
+  } else {
+    console.log(`\n🚀 Sending test notification to ${tokens.length} valid FCM token(s)...`);
 
-  console.log(`\n🚀 Sending test notification to ${tokens.length} token(s)...`);
-
-  for (const { token, source } of tokens) {
-    console.log(`Sending to token (${source}): ${token.slice(0, 20)}...`);
-    const message = {
-      token: token,
-      notification: {
-        title: 'THWIP! Test Notification 🕷️',
-        body: 'hey everything fine',
-      },
-      webpush: {
+    for (const { token, source, docRef } of tokens) {
+      console.log(`Sending to token (${source}): ${token.slice(0, 20)}...`);
+      const message = {
+        token: token,
         notification: {
           title: 'THWIP! Test Notification 🕷️',
           body: 'hey everything fine',
-          icon: 'https://remainder-buddy.vercel.app/crouch.png',
-          badge: 'https://remainder-buddy.vercel.app/crouch.png',
-          vibrate: [300, 100, 300],
-          tag: 'thwip-test-notification',
-          timestamp: Date.now(),
         },
-        fcmOptions: {
-          link: 'https://remainder-buddy.vercel.app',
+        webpush: {
+          notification: {
+            title: 'THWIP! Test Notification 🕷️',
+            body: 'hey everything fine',
+            icon: 'https://remainder-buddy.vercel.app/crouch.png',
+            badge: 'https://remainder-buddy.vercel.app/crouch.png',
+            tag: 'thwip-test-notification',
+          },
+          fcmOptions: {
+            link: 'https://remainder-buddy.vercel.app',
+          },
         },
-      },
-    };
+      };
 
-    try {
-      const response = await messaging.send(message);
-      console.log(`✅ SUCCESS! Message ID: ${response}`);
-    } catch (err) {
-      console.error(`❌ FAILED for ${token.slice(0, 15)}:`, err.message);
+      try {
+        const response = await messaging.send(message);
+        console.log(`✅ SUCCESS! Message ID: ${response}`);
+      } catch (err) {
+        console.error(`❌ FAILED for ${token.slice(0, 15)}:`, err.message);
+        if (
+          err.code === 'messaging/registration-token-not-registered' ||
+          err.code === 'messaging/invalid-registration-token' ||
+          err.message.includes('not a valid FCM registration token') ||
+          err.message.includes('Device unregistered') ||
+          err.message.includes('NotRegistered')
+        ) {
+          staleTokens.push({ docRef, token, reason: err.message });
+        }
+      }
     }
+  }
+
+  // Purge all stale/unregistered/dev_ tokens from Firestore
+  if (staleTokens.length > 0) {
+    console.log(`\n🧹 Purging ${staleTokens.length} dead/dummy token(s) from Firestore...`);
+    const batch = db.batch();
+    for (const { docRef, token, reason } of staleTokens) {
+      console.log(`  - Deleting token …${token.slice(-10)} (${reason})`);
+      batch.update(docRef, { [`tokens.${token}`]: FieldValue.delete() });
+    }
+    await batch.commit();
+    console.log('✅ Firestore cleaned up successfully!');
   }
 }
 
