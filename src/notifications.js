@@ -103,7 +103,9 @@ function scheduleReminder(reminder) {
     const title = `⏰ ${reminder.subject} in 5 min!`;
     const body  = `${labTag} @ ${reminder.room} — ${reminder.timeLabel}`;
 
-    showNativeNotification(title, body);
+    // Only show the in-app toast here.
+    // The actual system push notification is handled server-side by the cron
+    // (api/notify.js) via FCM → Service Worker, so we don't double-fire here.
     renderToast(title, body, reminder.isLab ? '🧪' : '📖', 8000);
 
     // Dispatch custom event for dashboard to highlight

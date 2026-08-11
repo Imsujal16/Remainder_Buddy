@@ -207,22 +207,32 @@ module.exports = async (req, res) => {
 
       // Collect ALL reminders for this time slot that pass the filter
       const matchingReminders = [];
+
+      // First pass: match ONLY the exact current minute
       for (const reminder of dedupedTimetable) {
         if (reminder.day !== day) continue;
-
         const { notifHour, notifMinute } = getNotifTime(reminder.hour, reminder.minute);
-        // Match this minute OR the previous minute.
-        // Vercel cold-starts (200-800ms) can push the read into the next minute after rollover,
-        // causing us to miss the reminder entirely. The 2-min window is safe because the FCM
-        // message `tag` is unique per class slot, so the notification deduplicates on device.
-        const prevM = m === 0 ? 59 : m - 1;
-        const prevH = m === 0 ? (h === 0 ? 23 : h - 1) : h;
-        const matchesNow  = notifHour === h    && notifMinute === m;
-        const matchesPrev = notifHour === prevH && notifMinute === prevM;
-        if (!matchesNow && !matchesPrev) continue;
-
+        if (notifHour !== h || notifMinute !== m) continue;
         if (passesFilter(reminder, chosenSubjects)) {
           matchingReminders.push(reminder);
+        }
+      }
+
+      // Second pass (cold-start fallback): if NOTHING matched this exact minute,
+      // also check the previous minute. Vercel cold-starts (200-800ms) can push
+      // the execution into the next minute after rollover, causing missed reminders.
+      // The FCM message `tag` is unique per class slot so the device deduplicates
+      // if the same notification is sent twice in consecutive minutes.
+      if (matchingReminders.length === 0) {
+        const prevM = m === 0 ? 59 : m - 1;
+        const prevH = m === 0 ? (h === 0 ? 23 : h - 1) : h;
+        for (const reminder of dedupedTimetable) {
+          if (reminder.day !== day) continue;
+          const { notifHour, notifMinute } = getNotifTime(reminder.hour, reminder.minute);
+          if (notifHour !== prevH || notifMinute !== prevM) continue;
+          if (passesFilter(reminder, chosenSubjects)) {
+            matchingReminders.push(reminder);
+          }
         }
       }
 

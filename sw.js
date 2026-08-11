@@ -38,7 +38,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const messaging = firebase.messaging();
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v61';
+const CACHE_NAME   = 'thwip-v62';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -147,30 +147,40 @@ function showThwipNotification(title, body, targetUrl) {
   });
 }
 
+// Tracks messageIds already shown by onBackgroundMessage so the raw push
+// event handler below doesn't double-show on Chrome/Android.
+const _shownMessages = new Set();
+
 // Primary handler: Firebase SDK intercepts the raw push and calls this.
 messaging.onBackgroundMessage((payload) => {
   console.log('[SW] FCM background message received:', payload);
   const notification = payload.notification || {};
   const data         = payload.data         || {};
-  const title = notification.title || 'THWIP! 🕷️';
-  const body  = notification.body  || data.body || 'Class starting soon!';
+  const title = notification.title || data.title || 'THWIP! 🕷️';
+  const body  = notification.body  || data.body  || 'Class starting soon!';
   const url   = data.url || PWA_ORIGIN;
+  // Mark this payload as handled so the push event below skips it
+  const msgId = data.subject + data.timeLabel + data.type;
+  if (msgId) _shownMessages.add(msgId);
   return showThwipNotification(title, body, url);
 });
 
 self.addEventListener('push', (event) => {
-  // Fallback for iOS where Firebase SDK may not intercept the push event.
-  // Always show — tag:'thwip-reminder' replaces previous notification so
-  // there's no stacking. On Android, onBackgroundMessage fires first and
-  // this replace-call is a no-op visually (same tag, same content).
+  // Only used as a fallback on iOS where onBackgroundMessage may not fire.
   if (!event.data) return;
   try {
     const payload = event.data.json();
-    const n     = payload.notification || {};
-    const d     = payload.data         || {};
+    const n = payload.notification || {};
+    const d = payload.data         || {};
     const title = n.title || d.title || 'THWIP! 🕷️';
     const body  = n.body  || d.body  || 'Class starting soon!';
     const url   = d.url || PWA_ORIGIN;
+    const msgId = d.subject + d.timeLabel + d.type;
+    // If onBackgroundMessage already showed this notification, skip.
+    if (msgId && _shownMessages.has(msgId)) {
+      _shownMessages.delete(msgId); // cleanup
+      return;
+    }
     event.waitUntil(showThwipNotification(title, body, url));
   } catch (e) {
     console.warn('[SW] Raw push parse error:', e);
