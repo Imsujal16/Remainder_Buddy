@@ -510,6 +510,28 @@ function renderUploadTab() {
           📲 Get your timetable <strong>.xlsx</strong> file from your college WhatsApp group or Gmail, then drop it above!
         </div>
       </div>
+
+      <!-- Hero Hotline -->
+      <div class="panel panel-paper mt-3" style="padding:12px">
+        <div class="caption-box" style="font-size:0.65rem;margin-bottom:8px;background:var(--red);color:#fff">HERO HOTLINE 🕸️</div>
+        <div class="font-comic" style="font-size:0.8rem;line-height:1.5;margin-bottom:10px">
+          Got feedback, a missing section, or spotted a glitch in the Spider-Verse? Web-sling a message!
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <a href="https://wa.me/917985046769" target="_blank" rel="noopener noreferrer" class="btn-comic" style="font-size:0.75rem;padding:8px 4px;text-align:center;text-decoration:none;background:#25D366;color:#fff">
+            💬 Web-Line (WA)
+          </a>
+          <a href="https://www.linkedin.com/in/sujal-jaiswal-857414339/" target="_blank" rel="noopener noreferrer" class="btn-comic blue" style="font-size:0.75rem;padding:8px 4px;text-align:center;text-decoration:none">
+            💼 Developer HQ
+          </a>
+          <a href="https://www.instagram.com/im_sujal16/" target="_blank" rel="noopener noreferrer" class="btn-comic red" style="font-size:0.75rem;padding:8px 4px;text-align:center;text-decoration:none">
+            📸 Spider-Cam
+          </a>
+          <a href="mailto:jaiswalsujal51@gmail.com" class="btn-comic" style="font-size:0.75rem;padding:8px 4px;text-align:center;text-decoration:none;background:var(--yellow);color:var(--ink)">
+            ✉️ Spider-Mail
+          </a>
+        </div>
+      </div>
     </div>
   `;
 }
