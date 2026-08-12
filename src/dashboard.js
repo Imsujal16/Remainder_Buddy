@@ -125,14 +125,12 @@ function render() {
   updateClock();
   clockInterval = setInterval(updateClock, 30000);
 
-  // Render mascot sprite — use compact upright sprites for the small clock panel
-  // to prevent wide action PNGs from overflowing the 80×90px container.
-  const mascotZone = dashContainer.querySelector('#mascot-zone');
-  if (mascotZone) {
-    const COMPACT_SPRITES = ['crouch', 'upside_down', 'sp_thinking'];
-    const compactSprite = COMPACT_SPRITES[Math.floor(Math.random() * COMPACT_SPRITES.length)];
-    renderSprite(mascotZone, compactSprite, { anim: nextUp ? 'animate-bounce' : 'animate-float' });
-  }
+  // Render mascot sprite across all mascot zones using ALL available sprites
+  dashContainer.querySelectorAll('.mascot-zone').forEach(mascotZone => {
+    if (mascotZone.children.length === 0) {
+      renderSprite(mascotZone, ALL_SPRITES, { anim: nextUp ? 'animate-bounce' : 'animate-float' });
+    }
+  });
 }
 
 /* ── Subject filter (respects chosen_subjects + elective choice groups) ── */
@@ -239,7 +237,7 @@ function renderTodayTab(todayR, nextUp) {
         <div class="speech-bubble" style="margin:16px auto;max-width:260px">
           Select your section above, or load your timetable first!
         </div>
-        <div id="mascot-zone" class="sprite-wrap" style="height:220px"></div>
+        <div class="mascot-zone sprite-wrap" style="height:220px"></div>
       </div>
     `;
   }
@@ -319,7 +317,7 @@ const WEEKEND_MESSAGES = [
         <div class="speech-bubble top" style="margin:16px auto 10px;max-width:280px;font-size:0.92rem;line-height:1.4">
           <span class="font-comic">${msg.text}</span>
         </div>
-        <div id="mascot-zone" class="sprite-wrap" style="height:220px"></div>
+        <div class="mascot-zone sprite-wrap" style="height:220px"></div>
       </div>
     `;
   }
@@ -333,8 +331,8 @@ const WEEKEND_MESSAGES = [
           ${dayName.toUpperCase()} · ${today.getDate()} ${MONTH_NAMES[today.getMonth()]} ${today.getFullYear()}
         </div>
       </div>
-      <div style="width:80px;height:90px;overflow:hidden;clip-path:inset(0);flex-shrink:0">
-        <div id="mascot-zone" class="sprite-wrap" style="height:90px;width:80px;overflow:hidden"></div>
+      <div style="width:90px;height:95px;flex-shrink:0">
+        <div class="mascot-zone sprite-wrap" style="height:95px;width:90px"></div>
       </div>
     </div>
 
@@ -474,7 +472,7 @@ function renderUploadTab() {
 
         <!-- Mascot + speech bubble -->
         <div style="display:flex;align-items:flex-end;gap:12px;margin-bottom:16px;position:relative;z-index:5">
-          <div id="mascot-zone" class="sprite-wrap" style="height:120px;width:100px;flex-shrink:0"></div>
+          <div class="mascot-zone sprite-wrap" style="height:120px;width:100px;flex-shrink:0"></div>
           <div class="speech-bubble" style="font-size:0.82rem;margin-bottom:20px">
             Drop your <strong>timetable .xlsx</strong> and I'll web-sling your schedule into shape!
           </div>
@@ -588,10 +586,9 @@ function updateNextUp() {
     const tabContent = dashContainer.querySelector('#tab-content');
     if (tabContent) {
       tabContent.innerHTML = renderTodayTab(todayR, nextUp);
-      const mascotZone = tabContent.querySelector('#mascot-zone');
-      if (mascotZone) {
+      dashContainer.querySelectorAll('.mascot-zone').forEach(mascotZone => {
         renderSprite(mascotZone, ALL_SPRITES, { anim: nextUp ? 'animate-swing' : 'animate-float' });
-      }
+      });
       updateClock();
     }
   }
@@ -651,12 +648,13 @@ function wireEvents() {
   }
 
   // Mascot zone
-  const mascotZone = dashContainer.querySelector('#mascot-zone');
-  if (mascotZone && mascotZone.children.length === 0) {
-    const todayR = getTodayReminders(state.timetable, state.selectedSection || '');
-    const nextUp = getNextReminder(todayR);
-    renderSprite(mascotZone, ALL_SPRITES, { anim: nextUp ? 'animate-swing' : 'animate-float' });
-  }
+  dashContainer.querySelectorAll('.mascot-zone').forEach(mascotZone => {
+    if (mascotZone.children.length === 0) {
+      const todayR = getTodayReminders(state.timetable, state.selectedSection || '');
+      const nextUp = getNextReminder(todayR);
+      renderSprite(mascotZone, ALL_SPRITES, { anim: nextUp ? 'animate-swing' : 'animate-float' });
+    }
+  });
 
   // Upload zone
   wireUploadEvents();
