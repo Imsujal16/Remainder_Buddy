@@ -224,12 +224,12 @@ function renderTimetableUploadPanel() {
     <!-- Name Input -->
     <div style="margin-top:8px;">
       <label class="font-bangers" style="font-size:0.85rem;letter-spacing:0.06em;display:block;margin-bottom:4px;color:var(--ink);">
-        YOUR NAME / HERO ALIAS:
+        YOUR NAME / HERO ALIAS <span style="color:var(--red)">*</span>:
       </label>
       <input
         type="text"
         id="ob-name-input"
-        placeholder="Enter your name (e.g. Sujal)"
+        placeholder="Enter your name (e.g. Sujal) - REQUIRED"
         value="${_userName}"
         style="
           width: 100%;
@@ -655,6 +655,9 @@ function renderStep(container, stepIndex) {
       nameInput.addEventListener('input', (e) => {
         _userName = e.target.value;
         localStorage.setItem('user_name', _userName);
+        if (_userName.trim()) {
+          nameInput.style.borderColor = 'var(--ink)';
+        }
       });
     }
 
@@ -763,10 +766,21 @@ function renderStep(container, stepIndex) {
     nextBtn.addEventListener('click', async () => {
       playNavigationSound();
 
-      // Guard: class step must have a selection + file loaded
-      if (step.isClassStep && (!chosenSection || !_parsedSections.length)) {
-        renderToast('Upload first!', 'Drop your timetable file and pick your section 👆', '🕷️', 3000);
-        return;
+      // Guard: Name + class step must have a selection + file loaded
+      if (step.isClassStep) {
+        if (!_userName || !_userName.trim()) {
+          renderToast('Name required!', 'Please enter your name before proceeding 🦸‍♂️', '⚠️', 4000);
+          const nameInput = container.querySelector('#ob-name-input');
+          if (nameInput) {
+            nameInput.style.borderColor = 'var(--red)';
+            nameInput.focus();
+          }
+          return;
+        }
+        if (!chosenSection || !_parsedSections.length) {
+          renderToast('Upload first!', 'Drop your timetable file and pick your section 👆', '🕷️', 3000);
+          return;
+        }
       }
 
       // Notification step: request permission + arm FCM push to Firestore
