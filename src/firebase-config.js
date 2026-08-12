@@ -37,7 +37,7 @@ const SECTIONS_COL = 'sections';
 // ─────────────────────────────────────────────────────────────────────────────
 import { initializeApp, getApps }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, doc, setDoc, updateDoc, getDocs, collection, serverTimestamp, deleteField }
+import { getFirestore, doc, getDoc, setDoc, updateDoc, getDocs, collection, serverTimestamp, deleteField }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getMessaging, getToken, deleteToken, onMessage }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
@@ -185,11 +185,24 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
     console.warn('[THWIP] saveTimetableToFirestore: missing params, skipping.');
     return;
   }
-
   try {
     const sectionId = normalizeSectionId(section);
     const docRef    = doc(db, SECTIONS_COL, sectionId);
-    const resolvedName = (userName && userName.trim()) || localStorage.getItem('user_name') || 'Anonymous Hero';
+
+    // Resolve name: prefer explicit arg → localStorage → existing Firestore name → fallback
+    let localName = (userName && userName.trim()) || localStorage.getItem('user_name') || '';
+    if (!localName) {
+      // Read the existing name from Firestore for this token so we never overwrite
+      // a user-set name with 'Anonymous Hero' during a silent background re-sync.
+      try {
+        const existingDoc = await getDoc(docRef);
+        const existingName = existingDoc.exists() ? existingDoc.data()?.tokens?.[token]?.name : null;
+        localName = (existingName && existingName.trim()) ? existingName : 'Anonymous Hero';
+      } catch {
+        localName = 'Anonymous Hero';
+      }
+    }
+    const resolvedName = localName;
     const tokenData = {
       name:           resolvedName,
       chosenSubjects: chosenSubjects || [],

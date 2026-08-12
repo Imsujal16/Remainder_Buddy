@@ -49,7 +49,8 @@ async function boot() {
           cachedToken,
           savedState.selectedSection,
           savedState.timetable,
-          savedState.chosenSubjects
+          savedState.chosenSubjects,
+          localStorage.getItem('user_name')  // preserve stored name on re-sync
         ).catch(e => console.warn('[THWIP] Background Firestore re-sync failed:', e));
       }
 
