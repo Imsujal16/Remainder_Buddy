@@ -18,7 +18,7 @@
  */
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v67';
+const CACHE_NAME   = 'thwip-v68';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -65,7 +65,10 @@ self.addEventListener('install', (event) => {
       })
     )
   );
-  self.skipWaiting(); // Activate immediately without waiting for old clients
+  // ⚠️ Do NOT call self.skipWaiting() here!
+  // The new SW waits in the 'installed' state.
+  // app.js detects this and shows the comic update popup.
+  // The user clicks "🚀 UPDATE NOW" → the popup sends SKIP_WAITING → SW activates.
 });
 
 self.addEventListener('activate', (event) => {
@@ -78,6 +81,13 @@ self.addEventListener('activate', (event) => {
     )
   );
   self.clients.claim(); // Take control of all open tabs immediately
+});
+
+/* ── Handle SKIP_WAITING message from the update modal in app.js ── */
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 /* ── 5. Cache-first Fetch Strategy ── */

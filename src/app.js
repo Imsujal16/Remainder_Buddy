@@ -12,7 +12,15 @@
  *   1. hasCompletedOnboarding=true AND valid timetable data → Dashboard (skip everything)
  *   2. pwa_onboarded=false                                  → Full 5-step Onboarding
  *   3. pwa_onboarded=true  but no timetable data            → Dashboard (Upload tab)
+ *
+ * Update detection:
+ *   - APP_VERSION is stamped into localStorage on every load.
+ *   - When the SW finds a new version, a comic-themed update modal is shown.
+ *   - Hero name modal is shown if user has timetable data but no saved name.
  */
+
+/** ⬆️ Bump this string every time you deploy an update ⬆️ */
+const APP_VERSION = '2.2.0';
 
 import { initOnboarding } from './onboarding.js';
 import { initDashboard }   from './dashboard.js';
@@ -40,18 +48,38 @@ async function boot() {
       initDashboard(appRoot, savedState);
       registerSW();
 
-      // ✨ Silently re-sync to Firestore in the background.
-      // This migrates existing users to the new sections-based architecture
-      // automatically on their next app load — no user action required.
-      const cachedToken = localStorage.getItem('fcm_token');
-      if (cachedToken && savedState.selectedSection) {
-        saveTimetableToFirestore(
-          cachedToken,
-          savedState.selectedSection,
-          savedState.timetable,
-          savedState.chosenSubjects,
-          localStorage.getItem('user_name')  // preserve stored name on re-sync
-        ).catch(e => console.warn('[THWIP] Background Firestore re-sync failed:', e));
+      // ── Hero name check: if user has no saved name, show name modal ──
+      // This catches old-version users who never went through the name step.
+      const savedName = localStorage.getItem('user_name');
+      if (!savedName || !savedName.trim()) {
+        // Slight delay so dashboard fully paints first
+        setTimeout(() => {
+          showHeroNameModal((name) => {
+            // Sync the newly entered name to Firestore immediately
+            const cachedToken = localStorage.getItem('fcm_token');
+            if (cachedToken && savedState.selectedSection) {
+              saveTimetableToFirestore(
+                cachedToken,
+                savedState.selectedSection,
+                savedState.timetable,
+                savedState.chosenSubjects,
+                name
+              ).catch(e => console.warn('[THWIP] Name sync to Firestore failed:', e));
+            }
+          });
+        }, 1200);
+      } else {
+        // ✨ Silently re-sync to Firestore in the background.
+        const cachedToken = localStorage.getItem('fcm_token');
+        if (cachedToken && savedState.selectedSection) {
+          saveTimetableToFirestore(
+            cachedToken,
+            savedState.selectedSection,
+            savedState.timetable,
+            savedState.chosenSubjects,
+            savedName
+          ).catch(e => console.warn('[THWIP] Background Firestore re-sync failed:', e));
+        }
       }
 
       return;
@@ -105,15 +133,185 @@ async function boot() {
 }
 
 async function registerSW() {
-  if ('serviceWorker' in navigator) {
-    try {
-      const reg = await navigator.serviceWorker.register('./sw.js');
-      reg.update();
-      console.log('[THWIP] SW registered:', reg.scope);
-    } catch (e) {
-      console.warn('[THWIP] SW registration failed:', e);
-    }
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.register('./sw.js');
+    reg.update(); // eagerly check for new SW on every load
+    console.log('[THWIP] SW registered:', reg.scope);
+
+    // ── Update detection: fires when browser finds a new SW waiting ──
+    const listenForUpdate = (registration) => {
+      registration.addEventListener('updatefound', () => {
+        const newWorker = registration.installing;
+        if (!newWorker) return;
+        newWorker.addEventListener('statechange', () => {
+          // Only show popup when new SW is fully installed and ready to activate
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            showUpdateModal(registration);
+          }
+        });
+      });
+    };
+    listenForUpdate(reg);
+
+  } catch (e) {
+    console.warn('[THWIP] SW registration failed:', e);
   }
+}
+
+/* ── Comic Update Modal ── */
+function showUpdateModal(registration) {
+  // Don't double-show
+  if (document.getElementById('thwip-update-modal')) return;
+
+  const modal = document.createElement('div');
+  modal.id = 'thwip-update-modal';
+  modal.style.cssText = `
+    position:fixed;inset:0;z-index:99999;
+    background:rgba(0,0,0,0.65);
+    display:flex;align-items:center;justify-content:center;
+    padding:24px;
+    font-family:'Bangers',cursive;
+  `;
+  modal.innerHTML = `
+    <div style="
+      background:#fff;
+      border:4px solid #111;
+      border-radius:8px;
+      box-shadow:6px 6px 0 #111;
+      max-width:340px;
+      width:100%;
+      padding:28px 24px 20px;
+      text-align:center;
+      position:relative;
+    ">
+      <div style="font-size:3rem;margin-bottom:8px;">⚡</div>
+      <div style="font-size:1.8rem;letter-spacing:0.08em;color:#111;line-height:1.1;">SUIT UPGRADE<br>AVAILABLE!</div>
+      <div style="font-family:'Comic Neue',cursive;font-size:0.88rem;margin:14px 0 20px;color:#444;font-weight:700;line-height:1.5;">
+        A fresh version of Spider-Sense has just landed!<br>
+        Tap below to reload and get the latest features. Your timetable and settings are safe. 🕸️
+      </div>
+      <button id="thwip-update-btn" style="
+        width:100%;
+        padding:13px;
+        background:#E8392A;
+        color:#fff;
+        border:3px solid #111;
+        border-radius:6px;
+        font-family:'Bangers',cursive;
+        font-size:1.3rem;
+        letter-spacing:0.1em;
+        cursor:pointer;
+        box-shadow:4px 4px 0 #111;
+        transition:transform 0.1s,box-shadow 0.1s;
+      ">🚀 UPDATE NOW</button>
+      <div style="font-family:'Comic Neue',cursive;font-size:0.7rem;color:#999;margin-top:10px;">v${APP_VERSION} ready to activate</div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  modal.querySelector('#thwip-update-btn').addEventListener('click', () => {
+    // Tell the waiting SW to skip waiting and take control
+    if (registration.waiting) {
+      registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+    // Reload once the new SW takes control
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      window.location.reload();
+    });
+  });
+}
+
+/* ── Hero Name Modal (for existing users with no saved name) ── */
+export function showHeroNameModal(onSave) {
+  if (document.getElementById('thwip-name-modal')) return;
+
+  const modal = document.createElement('div');
+  modal.id = 'thwip-name-modal';
+  modal.style.cssText = `
+    position:fixed;inset:0;z-index:99998;
+    background:rgba(0,0,0,0.65);
+    display:flex;align-items:center;justify-content:center;
+    padding:24px;
+    font-family:'Bangers',cursive;
+  `;
+  modal.innerHTML = `
+    <div style="
+      background:#fff;
+      border:4px solid #111;
+      border-radius:8px;
+      box-shadow:6px 6px 0 #111;
+      max-width:340px;
+      width:100%;
+      padding:28px 24px 20px;
+      text-align:center;
+      position:relative;
+    ">
+      <div style="font-size:3rem;margin-bottom:8px;">🦸</div>
+      <div style="font-size:1.7rem;letter-spacing:0.08em;color:#111;line-height:1.1;">WHAT'S YOUR<br>HERO ALIAS?</div>
+      <div style="font-family:'Comic Neue',cursive;font-size:0.85rem;margin:12px 0 16px;color:#444;font-weight:700;line-height:1.5;">
+        Enter your name so we know who's getting the reminders! 🕷️
+      </div>
+      <input id="thwip-name-input"
+        type="text"
+        maxlength="40"
+        placeholder="e.g. Sujal"
+        style="
+          width:100%;
+          padding:10px 14px;
+          border:3px solid #111;
+          border-radius:6px;
+          font-family:'Comic Neue',cursive;
+          font-weight:700;
+          font-size:1rem;
+          box-shadow:3px 3px 0 #111;
+          box-sizing:border-box;
+          outline:none;
+          margin-bottom:14px;
+          text-align:center;
+        "
+      >
+      <div id="thwip-name-err" style="font-family:'Comic Neue',cursive;font-size:0.78rem;color:#E8392A;font-weight:700;min-height:18px;margin-bottom:8px;"></div>
+      <button id="thwip-name-btn" style="
+        width:100%;
+        padding:13px;
+        background:#1565C0;
+        color:#fff;
+        border:3px solid #111;
+        border-radius:6px;
+        font-family:'Bangers',cursive;
+        font-size:1.3rem;
+        letter-spacing:0.1em;
+        cursor:pointer;
+        box-shadow:4px 4px 0 #111;
+        transition:transform 0.1s,box-shadow 0.1s;
+      ">🕸️ LOCK IN ALIAS</button>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const input = modal.querySelector('#thwip-name-input');
+  const errEl = modal.querySelector('#thwip-name-err');
+  const btn   = modal.querySelector('#thwip-name-btn');
+
+  input.focus();
+
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') btn.click(); });
+
+  btn.addEventListener('click', () => {
+    const name = input.value.trim();
+    if (!name) {
+      errEl.textContent = '⚠️ Please enter your name to continue!';
+      input.style.borderColor = '#E8392A';
+      input.focus();
+      return;
+    }
+    localStorage.setItem('user_name', name);
+    modal.remove();
+    if (typeof onSave === 'function') onSave(name);
+  });
 }
 
 /* ── Restore persisted state from localStorage ── */
