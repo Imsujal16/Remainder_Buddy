@@ -49,8 +49,8 @@ const CACHE_KEY      = 'gclass_assignments_cache';
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Trigger Google OAuth popup with Classroom read scopes.
- * Stores access token in sessionStorage (valid ~58 min).
+ * Trigger Google OAuth popup with Classroom scopes.
+ * Stores access token in localStorage (persists across PWA sessions, expires in 58 min).
  */
 export async function connectClassroom() {
   const provider = new GoogleAuthProvider();
@@ -66,8 +66,8 @@ export async function connectClassroom() {
     const token      = credential?.accessToken;
     if (!token) throw new Error('No access token returned');
 
-    sessionStorage.setItem(TOKEN_KEY,  token);
-    sessionStorage.setItem(EXPIRY_KEY, String(Date.now() + 58 * 60 * 1000)); // 58 min
+    localStorage.setItem(TOKEN_KEY,  token);
+    localStorage.setItem(EXPIRY_KEY, String(Date.now() + 58 * 60 * 1000)); // 58 min
 
     return { success: true, token };
   } catch (err) {
@@ -82,8 +82,8 @@ export async function connectClassroom() {
 
 /** Returns the stored access token if still valid, otherwise null. */
 export function getClassroomToken() {
-  const token  = sessionStorage.getItem(TOKEN_KEY);
-  const expiry = parseInt(sessionStorage.getItem(EXPIRY_KEY) || '0', 10);
+  const token  = localStorage.getItem(TOKEN_KEY);
+  const expiry = parseInt(localStorage.getItem(EXPIRY_KEY) || '0', 10);
   if (!token || Date.now() > expiry) return null;
   return token;
 }
@@ -93,8 +93,8 @@ export function isClassroomConnected() {
 }
 
 export function disconnectClassroom() {
-  sessionStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(EXPIRY_KEY);
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(EXPIRY_KEY);
   localStorage.removeItem(CACHE_KEY);
 }
 
@@ -295,7 +295,20 @@ export async function turnInAssignment(uid, assignment) {
   const token = getClassroomToken();
   if (!token) return { success: false, error: 'CLASSROOM_NOT_CONNECTED' };
 
-  const { courseId, id: courseWorkId, submissionId } = assignment;
+  const { courseId, id: courseWorkId } = assignment;
+  let   { submissionId } = assignment;
+
+  // If submissionId missing from old cache, fetch it on-demand
+  if (!submissionId) {
+    try {
+      const data = await apiGet(
+        `/courses/${courseId}/courseWork/${courseWorkId}/studentSubmissions?userId=me&pageSize=1`,
+        token
+      );
+      submissionId = (data.studentSubmissions || [])[0]?.id || null;
+    } catch { /* ignore, will fail below */ }
+  }
+
   if (!submissionId) return { success: false, error: 'NO_SUBMISSION_ID' };
 
   try {
@@ -312,7 +325,7 @@ export async function turnInAssignment(uid, assignment) {
     );
 
     if (res.status === 401) {
-      sessionStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(TOKEN_KEY);
       return { success: false, error: 'CLASSROOM_TOKEN_EXPIRED' };
     }
     if (!res.ok) {

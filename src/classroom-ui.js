@@ -203,7 +203,7 @@ function renderAssignmentCard(a, isCompact = false) {
                   style="font-size:0.72rem;padding:5px 10px;background:var(--white);color:var(--ink);">
             ✅ MARK DONE
           </button>
-          ${a.submissionId ? `
+          ${a.courseId ? `
             <button class="btn-comic classroom-submit-btn" data-assignment-id="${a.id}"
                     style="font-size:0.72rem;padding:5px 10px;background:#22c55e;color:#fff;border-color:var(--ink);">
               📤 SUBMIT
