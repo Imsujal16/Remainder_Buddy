@@ -22,7 +22,8 @@ import { renderToast } from './notifications.js';
 // MOUNT
 // ─────────────────────────────────────────────────────────────────────────────
 
-let _assignments = [];
+let _assignments    = [];
+const _collapsedSteps = new Set(); // tracks which assignment IDs have steps collapsed
 
 export function mountClassroomFeed(container) {
   _assignments = [];
@@ -136,12 +137,13 @@ function _renderFeed(container, syncedAt) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function renderAssignmentCard(a, isCompact = false) {
-  const dueLabel  = formatDueLabel(a.dueDate);
-  const dueColor  = getDueColor(a.dueDate);
-  const diff      = getDueDiff(a.dueDate);
-  const isOverdue = diff !== null && diff < 0;
-  const hasSteps  = a.aiSteps && a.aiSteps.length > 0;
-  const isDone    = a.state !== 'TODO';
+  const dueLabel       = formatDueLabel(a.dueDate);
+  const dueColor       = getDueColor(a.dueDate);
+  const diff           = getDueDiff(a.dueDate);
+  const isOverdue      = diff !== null && diff < 0;
+  const hasSteps       = a.aiSteps && a.aiSteps.length > 0;
+  const isDone         = a.state !== 'TODO';
+  const isCollapsed    = _collapsedSteps.has(a.id);
   const completedSteps = hasSteps ? a.aiSteps.filter(s => s.done).length : 0;
 
   return `
@@ -149,7 +151,7 @@ function renderAssignmentCard(a, isCompact = false) {
          style="padding:14px;position:relative;overflow:hidden;${isDone ? 'opacity:0.72;' : ''}">
       <div style="position:absolute;inset:0;opacity:0.03;" class="action-lines"></div>
 
-      <!-- Top row: course + time -->
+      <!-- Top row: course + deadline -->
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;position:relative;z-index:1;">
         <span class="caption-box blue" style="font-size:0.55rem;letter-spacing:0.08em;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
           ${_escHtml(a.courseName)}
@@ -164,19 +166,23 @@ function renderAssignmentCard(a, isCompact = false) {
         ${_escHtml(a.title)}
       </div>
 
-      ${!isCompact && hasSteps ? `
-        <!-- AI Steps progress bar -->
+      ${!isCompact && hasSteps && !isCollapsed ? `
+        <!-- AI Steps: expanded view -->
         <div style="margin-bottom:10px;position:relative;z-index:1;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
             <span class="font-bangers" style="font-size:0.65rem;letter-spacing:0.06em;color:var(--ink-mid);">⚡ SPIDER-PLAN</span>
-            <span class="font-comic" style="font-size:0.62rem;font-weight:700;color:var(--ink-mid);">${completedSteps}/${a.aiSteps.length} done</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="font-comic" style="font-size:0.62rem;font-weight:700;color:var(--ink-mid);">${completedSteps}/${a.aiSteps.length} done</span>
+              <button class="classroom-steps-toggle" data-assignment-id="${a.id}"
+                      style="background:none;border:1.5px solid var(--ink-mid);border-radius:4px;padding:1px 7px;font-family:'Bangers',cursive;font-size:0.62rem;letter-spacing:0.06em;color:var(--ink-mid);cursor:pointer;line-height:1.6;">
+                ✕ CLOSE
+              </button>
+            </div>
           </div>
           <div style="height:5px;background:var(--paper-dark);border:1.5px solid var(--ink);border-radius:3px;overflow:hidden;">
             <div style="height:100%;width:${Math.round(completedSteps / a.aiSteps.length * 100)}%;background:var(--blue-mid);transition:width 0.3s;"></div>
           </div>
         </div>
-
-        <!-- AI Steps list -->
         <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:10px;position:relative;z-index:1;">
           ${a.aiSteps.map((step, idx) => `
             <label class="ai-step-row" data-assignment-id="${a.id}" data-step-idx="${idx}"
@@ -187,6 +193,14 @@ function renderAssignmentCard(a, isCompact = false) {
               </span>
             </label>
           `).join('')}
+        </div>
+      ` : !isCompact && hasSteps && isCollapsed ? `
+        <!-- AI Steps: collapsed pill -->
+        <div style="margin-bottom:10px;position:relative;z-index:1;">
+          <button class="classroom-steps-toggle" data-assignment-id="${a.id}"
+                  style="display:flex;align-items:center;gap:6px;background:none;border:1.5px solid var(--paper-dark);border-radius:5px;padding:5px 10px;font-family:'Bangers',cursive;font-size:0.7rem;letter-spacing:0.06em;color:var(--ink-mid);cursor:pointer;width:100%;">
+            ⚡ SPIDER-PLAN &nbsp;<span style="font-size:0.6rem;">▼ SHOW STEPS (${completedSteps}/${a.aiSteps.length} done)</span>
+          </button>
         </div>
       ` : ''}
 
@@ -225,6 +239,7 @@ function renderAssignmentCard(a, isCompact = false) {
     </div>
   `;
 }
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // STATIC SCREENS
@@ -368,7 +383,21 @@ function _wireFeedEvents(container) {
   });
 
   // Mark Done
+  // Toggle AI Steps collapse/expand
+  container.querySelectorAll('.classroom-steps-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.assignmentId;
+      if (_collapsedSteps.has(id)) {
+        _collapsedSteps.delete(id);
+      } else {
+        _collapsedSteps.add(id);
+      }
+      _renderFeed(container, null);
+    });
+  });
+
   container.querySelectorAll('.classroom-done-btn').forEach(btn => {
+
     btn.addEventListener('click', async () => {
       const id = btn.dataset.assignmentId;
       btn.disabled = true;
