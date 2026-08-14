@@ -18,7 +18,7 @@
  */
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v72';
+const CACHE_NAME   = 'thwip-v73';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -52,9 +52,12 @@ const ASSETS_CACHE = [
   './swing2.png',
   './crouch.svg',
   './crouch.png',
-  './index.js',
-  './app-icon.jpg',
+  './sp_action.png',
+  './sp_thinking.png',
+  './sp_crouch_web.png',
+  './sp_leap.png',
   './sp_swing_classic.png',
+  './app-icon.jpg',
   'https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,400;0,700;1,400&display=swap',
   'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js',
 ];
@@ -64,10 +67,13 @@ const ASSETS_CACHE = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      cache.addAll(ASSETS_CACHE).catch((err) => {
-        // Don't fail install if individual assets are missing (e.g. CDN offline)
-        console.warn('[SW] Partial cache failure during install:', err);
-      })
+      Promise.all(
+        ASSETS_CACHE.map((url) =>
+          cache.add(url).catch((err) => {
+            console.warn('[SW] Skipped optional asset during install:', url, err);
+          })
+        )
+      )
     )
   );
   // ⚠️ Do NOT call self.skipWaiting() here!
