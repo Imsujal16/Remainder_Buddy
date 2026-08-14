@@ -92,15 +92,15 @@ function render() {
     <div id="dashboard-screen" class="screen active halftone-bg" style="flex-direction:column;min-height:100vh;background:var(--paper);">
 
       <!-- ── TOP STRIP: Title ── -->
-      <div style="background:var(--red);border-bottom:var(--border-thick);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;">
-        <div>
-          <div class="font-bangers text-white" style="font-size:1.8rem;letter-spacing:0.06em;line-height:1">SPIDER-SENSE</div>
-          <div class="font-bangers text-yellow" style="font-size:0.75rem;letter-spacing:0.2em">TIMETABLE ALERTS</div>
+      <div style="background:var(--red);border-bottom:var(--border-thick);padding:max(10px, env(safe-area-inset-top, 10px)) 12px 10px 14px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;">
+        <div style="display:flex;flex-direction:column;justify-content:center;">
+          <div class="font-bangers text-white" style="font-size:1.75rem;letter-spacing:0.06em;line-height:1">SPIDER-SENSE</div>
+          <div class="font-bangers text-yellow" style="font-size:0.72rem;letter-spacing:0.2em">TIMETABLE ALERTS</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
-          <div id="header-clock" class="font-bangers text-white" style="font-size:1.3rem;letter-spacing:0.1em"></div>
-          <div id="notif-icon" title="Notifications" style="cursor:pointer;font-size:1.4rem">🔔</div>
-          <div id="settings-icon" title="Profile & Settings" style="cursor:pointer;font-size:1.4rem;background:rgba(255,255,255,0.15);border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;">⚙️</div>
+          <div id="header-clock" class="font-bangers text-white" style="font-size:1.25rem;letter-spacing:0.08em;margin-right:2px;"></div>
+          <div id="notif-icon" class="header-action-btn" title="Notifications" aria-label="Notifications">🔔</div>
+          <div id="settings-icon" class="header-action-btn" title="Settings & Profile" aria-label="Settings & Profile">⚙️</div>
         </div>
       </div>
 
@@ -209,11 +209,7 @@ function renderTabContent(tab, todayR, nextUp) {
   if (tab === 'today')     return renderTodayTab(todayR, nextUp);
   if (tab === 'week')      return renderWeekTab();
   if (tab === 'vault')     return renderVaultTab(state.selectedSection);
-  if (tab === 'upload')    return renderUploadTab();
-  if (tab === 'profile')   return `
-    <div id="auth-card-mount" style="display:flex;flex-direction:column;gap:10px;"></div>
-    ${renderHeroHotline()}
-  `;
+  if (tab === 'upload' || tab === 'profile') return renderSettingsTab();
   if (tab === 'community') return `<div id="community-mount" style="flex:1;display:flex;flex-direction:column;"></div>`;
   return '';
 }
@@ -486,26 +482,33 @@ function renderWeekTab() {
   `;
 }
 
-/* ── UPLOAD TAB ── */
-function renderUploadTab() {
+/* ── SETTINGS & TIMETABLE MANAGER TAB ── */
+function renderSettingsTab() {
   return `
     <div style="display:flex;flex-direction:column;gap:12px">
+      <!-- 1. Hero Profile & Sign-In Card -->
+      <div id="auth-card-mount" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+      <!-- 2. Timetable Manager & Upload Card -->
       <div class="panel panel-paper" style="padding:16px;position:relative;overflow:hidden">
         <div class="action-lines-dark action-lines" style="opacity:0.05;position:absolute;inset:0"></div>
+        <div class="caption-box" style="font-size:0.65rem;margin-bottom:12px;background:var(--blue);color:#fff">
+          TIMETABLE MANAGER 📂
+        </div>
 
         <!-- Mascot + speech bubble -->
         <div style="display:flex;align-items:flex-end;gap:12px;margin-bottom:16px;position:relative;z-index:5">
-          <div class="mascot-zone sprite-wrap" data-sprite="upside_down" data-anim="animate-float" style="height:120px;width:100px;flex-shrink:0"></div>
-          <div class="speech-bubble" style="font-size:0.82rem;margin-bottom:20px">
-            Drop your <strong>timetable .xlsx</strong> and I'll web-sling your schedule into shape!
+          <div class="mascot-zone sprite-wrap" data-sprite="upside_down" data-anim="animate-float" style="height:110px;width:95px;flex-shrink:0"></div>
+          <div class="speech-bubble" style="font-size:0.82rem;margin-bottom:14px">
+            Need to update or re-upload your schedule? Drop the <strong>timetable .xlsx</strong> below!
           </div>
         </div>
 
         <!-- Upload zone -->
         <div class="upload-zone" id="upload-zone">
           <input type="file" id="xlsx-file-input" accept=".xlsx,.xls" aria-label="Upload timetable XLSX file">
-          <div style="font-size:2.5rem;margin-bottom:8px">📂</div>
-          <div class="font-bangers" style="font-size:1.2rem;letter-spacing:0.05em">DROP .XLSX HERE</div>
+          <div style="font-size:2.3rem;margin-bottom:6px">📂</div>
+          <div class="font-bangers" style="font-size:1.15rem;letter-spacing:0.05em">DROP NEW .XLSX HERE</div>
           <div class="font-comic" style="font-size:0.78rem;color:var(--ink-mid);margin-top:4px">
             or tap to browse · Supports .xlsx / .xls
           </div>
@@ -524,7 +527,7 @@ function renderUploadTab() {
         </div>
       </div>
 
-      <!-- Quick tip -->
+      <!-- 3. Quick Tip -->
       <div class="panel panel-paper" style="padding:12px">
         <div class="caption-box" style="font-size:0.65rem;margin-bottom:8px">QUICK TIP</div>
         <div class="font-comic" style="font-size:0.8rem;line-height:1.5">
@@ -532,27 +535,8 @@ function renderUploadTab() {
         </div>
       </div>
 
-      <!-- Hero Hotline -->
-      <div class="panel panel-paper mt-3" style="padding:12px">
-        <div class="caption-box" style="font-size:0.65rem;margin-bottom:8px;background:var(--red);color:#fff">HERO HOTLINE 🕸️</div>
-        <div class="font-comic" style="font-size:0.8rem;line-height:1.5;margin-bottom:10px">
-          Got feedback, a missing section, or spotted a glitch in the Spider-Verse? Web-sling a message!
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <a href="https://wa.me/917985046769" target="_blank" rel="noopener noreferrer" class="btn-comic" style="font-size:0.75rem;padding:8px 4px;text-align:center;text-decoration:none;background:#25D366;color:#fff">
-            💬 Web-Line (WA)
-          </a>
-          <a href="https://www.linkedin.com/in/sujal-jaiswal-857414339/" target="_blank" rel="noopener noreferrer" class="btn-comic blue" style="font-size:0.75rem;padding:8px 4px;text-align:center;text-decoration:none">
-            💼 Developer HQ
-          </a>
-          <a href="https://www.instagram.com/im_sujal16/" target="_blank" rel="noopener noreferrer" class="btn-comic red" style="font-size:0.75rem;padding:8px 4px;text-align:center;text-decoration:none">
-            📸 Spider-Cam
-          </a>
-          <a href="mailto:jaiswalsujal51@gmail.com" class="btn-comic" style="font-size:0.75rem;padding:8px 4px;text-align:center;text-decoration:none;background:var(--yellow);color:var(--ink)">
-            ✉️ Spider-Mail
-          </a>
-        </div>
-      </div>
+      <!-- 4. Hero Hotline -->
+      ${renderHeroHotline()}
     </div>
   `;
 }
@@ -560,16 +544,16 @@ function renderUploadTab() {
 /* ── Nav ── */
 function renderNav() {
   const items = [
-    { id: 'today',     icon: '⚡', label: 'TODAY'  },
-    { id: 'week',      icon: '📅', label: 'WEEK'   },
-    { id: 'vault',     icon: '📚', label: 'VAULT'  },
-    { id: 'community', icon: '🕸️', label: 'WEB'    },
-    { id: 'upload',    icon: '📂', label: 'UPLOAD' },
+    { id: 'today',     icon: '⚡', label: 'TODAY'    },
+    { id: 'week',      icon: '📅', label: 'WEEK'     },
+    { id: 'vault',     icon: '📚', label: 'VAULT'    },
+    { id: 'community', icon: '🕸️', label: 'WEB'      },
+    { id: 'profile',   icon: '⚙️', label: 'SETTINGS' },
   ];
   return `
     <div class="comic-nav">
       ${items.map(i => `
-        <div class="comic-nav-item ${state.activeTab === i.id ? 'active' : ''}" data-nav="${i.id}">
+        <div class="comic-nav-item ${state.activeTab === i.id || (i.id === 'profile' && state.activeTab === 'upload') ? 'active' : ''}" data-nav="${i.id}">
           <span class="nav-icon">${i.icon}</span>
           <span class="nav-label">${i.label}</span>
         </div>
@@ -703,8 +687,8 @@ function wireEvents() {
     wireVaultEvents(dashContainer, state.selectedSection, rerenderVault);
   }
 
-  // Profile tab — mount the reactive auth card
-  if (state.activeTab === 'profile') {
+  // Profile / Settings tab — mount the reactive auth card
+  if (state.activeTab === 'profile' || state.activeTab === 'upload') {
     const mount = dashContainer.querySelector('#auth-card-mount');
     if (mount) {
       mountAuthCard(mount);

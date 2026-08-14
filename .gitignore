@@ -15,6 +15,7 @@ npm-debug.log*
 *.ps1
 *.log
 active_users*.js
+send_update_notification.js
 capture_screenshots.js
 generate_gif.py
 

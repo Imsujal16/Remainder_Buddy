@@ -20,7 +20,7 @@
  */
 
 /** ⬆️ Bump this string every time you deploy an update ⬆️ */
-const APP_VERSION = '3.1.1';
+const APP_VERSION = '3.2.0';
 
 import { initOnboarding } from './onboarding.js';
 import { initDashboard }   from './dashboard.js';
@@ -96,16 +96,16 @@ async function boot() {
         restored.selectedSection = selectedSection || restored.selectedSection;
         initDashboard(appRoot, restored);
       } else {
-        // Finished onboarding but no XLSX yet — show Upload tab
+        // Finished onboarding but no XLSX yet — show Settings tab
         initDashboard(appRoot, {
           timetable: [],
           sections:  KNOWN_SECTIONS.map(s => s.trim()),
           selectedSection: selectedSection || null,
-          activeTab: 'upload',
+          activeTab: 'profile',
         });
         renderToast(
           'One last thing! 📂',
-          'Upload your timetable .xlsx on the Upload tab to activate reminders.',
+          'Upload your timetable .xlsx in Settings to activate reminders.',
           '🕷️',
           7000
         );
@@ -119,11 +119,11 @@ async function boot() {
       timetable: [],
       sections:  KNOWN_SECTIONS.map(s => s.trim()),
       selectedSection: section || null,
-      activeTab: 'upload',
+      activeTab: 'profile',
     });
     renderToast(
       'Welcome back! 📂',
-      'Looks like your timetable needs reloading — drop the .xlsx on the Upload tab.',
+      'Looks like your timetable needs reloading — drop the .xlsx in Settings.',
       '🕷️',
       6000
     );

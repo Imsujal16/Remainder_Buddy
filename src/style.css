@@ -1147,10 +1147,42 @@ h3, .h3 {
   box-shadow: 2px 2px 0 var(--ink) !important;
 }
 
-/* Settings gear icon hover */
-#settings-icon:hover {
-  background: rgba(255,255,255,0.3) !important;
+/* Header Action Buttons (Notifications, Settings) */
+.header-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  border: 2px solid rgba(0, 0, 0, 0.35);
+  font-size: 1.25rem;
   cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+  transition: transform 0.1s ease, background 0.15s ease, box-shadow 0.1s ease;
+}
+
+.header-action-btn:hover {
+  background: rgba(255, 255, 255, 0.35);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.header-action-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
+  background: rgba(255, 255, 255, 0.45);
+}
+
+@media (max-width: 480px) {
+  #header-clock {
+    display: none !important;
+  }
 }
 
 /* Comment sheet scrollbar */
