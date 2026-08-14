@@ -217,12 +217,6 @@ function renderAssignmentCard(a, isCompact = false) {
                   style="font-size:0.72rem;padding:5px 10px;background:var(--white);color:var(--ink);">
             ✅ MARK DONE
           </button>
-          ${a.courseId ? `
-            <button class="btn-comic classroom-submit-btn" data-assignment-id="${a.id}"
-                    style="font-size:0.72rem;padding:5px 10px;background:#22c55e;color:#fff;border-color:var(--ink);">
-              📤 SUBMIT
-            </button>
-          ` : ''}
         ` : `
           <span class="caption-box" style="font-size:0.58rem;background:#22c55e;color:#fff;border-color:#22c55e;">COMPLETED ✓</span>
         `}
@@ -408,41 +402,6 @@ function _wireFeedEvents(container) {
     });
   });
 
-  // Submit on Google Classroom (Turn In)
-  container.querySelectorAll('.classroom-submit-btn').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const id = btn.dataset.assignmentId;
-      const a  = _assignments.find(x => x.id === id);
-      if (!a) return;
-
-      const confirmed = confirm(
-        `📤 Submit "${a.title}" on Google Classroom?\n\nThis will formally Turn In your submission. Make sure your work is ready!`
-      );
-      if (!confirmed) return;
-
-      btn.disabled    = true;
-      btn.textContent = '⏳ SUBMITTING…';
-
-      const result = await turnInAssignment(uid, a);
-
-      if (result.success) {
-        // Auto-mark DONE in local state
-        _assignments = _assignments.map(x => x.id === id ? { ...x, state: 'DONE' } : x);
-        renderToast('Submitted! 🎓', `"${a.title}" turned in on Google Classroom!`, '📤', 4000);
-        _renderFeed(container, null);
-      } else {
-        btn.disabled    = false;
-        btn.textContent = '📤 SUBMIT';
-        if (result.error === 'CLASSROOM_TOKEN_EXPIRED' || result.error === 'CLASSROOM_NOT_CONNECTED') {
-          renderToast('Session Expired', 'Reconnect Google Classroom and try again.', '🔄', 5000);
-        } else if (result.error === 'NO_SUBMISSION_ID') {
-          renderToast('Sync Required', 'Tap SYNC NOW first, then try submitting.', '🔄', 4000);
-        } else {
-          renderToast('Submit Failed ❌', result.error || 'Could not submit. Try again.', '❌', 4000);
-        }
-      }
-    });
-  });
 
   // Analyze with AI
   container.querySelectorAll('.classroom-ai-btn').forEach(btn => {
