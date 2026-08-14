@@ -177,6 +177,16 @@ export async function syncClassroom(uid) {
   const token = getClassroomToken();
   if (!token) throw new Error('CLASSROOM_NOT_CONNECTED');
 
+  // ── Read existing local state BEFORE syncing ──────────────────────────────
+  // This lets us preserve user's DONE marks and AI steps across re-syncs.
+  const existingCache = getCachedAssignments();
+  const existingById  = {};
+  if (existingCache?.assignments) {
+    for (const a of existingCache.assignments) {
+      existingById[a.id] = { state: a.state, aiSteps: a.aiSteps || [] };
+    }
+  }
+
   const courses     = await fetchActiveCourses(token);
   const assignments = [];
   const cutoff      = new Date(Date.now() - 3 * 86400000); // Skip >3 days past
@@ -188,22 +198,27 @@ export async function syncClassroom(uid) {
       if (dueDate && dueDate < cutoff) continue; // skip old overdue
 
       const subState = await fetchSubmissionState(course.id, cw.id, token);
-      const mappedState =
+      const googleState =
         subState === 'TURNED_IN' || subState === 'RETURNED' ? 'TURNED_IN' : 'TODO';
 
+      // Preserve local DONE state — don't reset what the user already marked done
+      const prev      = existingById[cw.id];
+      const finalState = prev?.state === 'DONE' ? 'DONE' : googleState;
+      const finalSteps = prev?.aiSteps?.length ? prev.aiSteps : [];
+
       assignments.push({
-        id:           cw.id,
-        courseId:     course.id,
-        courseName:   course.name,
-        title:        cw.title,
-        description:  cw.description || '',
-        dueDate:      dueDate ? dueDate.toISOString() : null,
-        link:         cw.alternateLink || '',
-        state:        mappedState,
-        aiSteps:      [],
+        id:            cw.id,
+        courseId:      course.id,
+        courseName:    course.name,
+        title:         cw.title,
+        description:   cw.description || '',
+        dueDate:       dueDate ? dueDate.toISOString() : null,
+        link:          cw.alternateLink || '',
+        state:         finalState,   // ← preserved: 'DONE' stays DONE after re-sync
+        aiSteps:       finalSteps,   // ← preserved: AI steps stay after re-sync
         aiGeneratedAt: null,
-        reminderSent: false,
-        syncedAt:     new Date().toISOString(),
+        reminderSent:  false,
+        syncedAt:      new Date().toISOString(),
       });
     }
   }
