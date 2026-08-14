@@ -164,8 +164,7 @@ function renderPostCard(post, currentUid) {
 
       <!-- Body -->
       ${post.body ? `
-        <div class="font-comic" style="font-size:0.8rem;font-weight:700;color:var(--ink-mid);line-height:1.5;margin-bottom:10px;position:relative;z-index:1;
-          display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">
+        <div class="font-comic" style="font-size:0.8rem;font-weight:700;color:var(--ink-mid);line-height:1.6;margin-bottom:10px;position:relative;z-index:1;white-space:pre-line;">
           ${escHtml(post.body)}
         </div>
       ` : ''}
