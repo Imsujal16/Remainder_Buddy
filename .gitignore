@@ -14,6 +14,7 @@ npm-debug.log*
 # Temp / scratch scripts & automation
 *.ps1
 *.log
+active_users*.js
 capture_screenshots.js
 generate_gif.py
 

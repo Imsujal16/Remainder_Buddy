@@ -9,6 +9,9 @@ import { getTodayReminders, getWeekReminders, detectSubjectsForSection } from '.
 import { scheduleAll, getNextReminder, isPast, renderToast } from './notifications.js';
 import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages } from './firebase-config.js';
 import { playNavigationSound } from './sound.js';
+import { renderVaultTab, wireVaultEvents, resetVaultState, inferBatchFromSection } from './vault.js';
+import { mountAuthCard } from './auth-ui.js';
+import { mountCommunityFeed } from './community-ui.js';
 
 const DAY_NAMES  = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAY_SHORT  = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -20,7 +23,7 @@ let state = {
   sections: [],
   selectedSection: null,
   chosenSubjects: null,   // null = show all; array of strings = show only those
-  activeTab: 'today',    // 'today' | 'week' | 'upload'
+  activeTab: 'today',    // 'today' | 'week' | 'upload' | 'vault' | 'profile' | 'community'
 };
 
 let clockInterval = null;
@@ -97,6 +100,7 @@ function render() {
         <div style="display:flex;gap:8px;align-items:center;">
           <div id="header-clock" class="font-bangers text-white" style="font-size:1.3rem;letter-spacing:0.1em"></div>
           <div id="notif-icon" title="Notifications" style="cursor:pointer;font-size:1.4rem">🔔</div>
+          <div id="settings-icon" title="Profile & Settings" style="cursor:pointer;font-size:1.4rem;background:rgba(255,255,255,0.15);border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;">⚙️</div>
         </div>
       </div>
 
@@ -125,10 +129,12 @@ function render() {
   updateClock();
   clockInterval = setInterval(updateClock, 30000);
 
-  // Render mascot sprite across all mascot zones using ALL available sprites
+  // Render mascot sprite across all mascot zones
   dashContainer.querySelectorAll('.mascot-zone').forEach(mascotZone => {
     if (mascotZone.children.length === 0) {
-      renderSprite(mascotZone, ALL_SPRITES, { anim: nextUp ? 'animate-bounce' : 'animate-float' });
+      const spriteToRender = mascotZone.dataset.sprite || ALL_SPRITES;
+      const animToUse      = mascotZone.dataset.anim   || 'animate-float';
+      renderSprite(mascotZone, spriteToRender, { anim: animToUse });
     }
   });
 }
@@ -193,36 +199,53 @@ function renderSectionSelector() {
   `;
 }
 
-/* ── Tabs ── */
+/* ── Tabs (top strip — hidden, nav bar is primary) ── */
 function renderTabs() {
-  const tabs = [
-    { id: 'today', icon: '📅', label: "TODAY'S MISSIONS" },
-    { id: 'week',  icon: '🗓️', label: 'FULL WEEK'        },
-    { id: 'upload',icon: '📂', label: 'LOAD TT'          },
-  ];
-  return `
-    <div style="display:flex;border-bottom:var(--border-thick);background:var(--paper);">
-      ${tabs.map(t => `
-        <button class="btn-tab font-bangers ${state.activeTab === t.id ? 'active' : ''}"
-                data-tab="${t.id}"
-                style="flex:1;padding:8px 4px;border:none;border-right:3px solid var(--ink);
-                       background:${state.activeTab === t.id ? 'var(--red)' : 'transparent'};
-                       color:${state.activeTab === t.id ? 'var(--white)' : 'var(--ink)'};
-                       font-size:0.7rem;letter-spacing:0.05em;cursor:pointer;
-                       font-family:Bangers,cursive;">
-          ${t.icon}<br>${t.label}
-        </button>
-      `).join('')}
-    </div>
-  `;
+  return '';
 }
 
 /* ── Tab Content ── */
 function renderTabContent(tab, todayR, nextUp) {
-  if (tab === 'today') return renderTodayTab(todayR, nextUp);
-  if (tab === 'week')  return renderWeekTab();
-  if (tab === 'upload') return renderUploadTab();
+  if (tab === 'today')     return renderTodayTab(todayR, nextUp);
+  if (tab === 'week')      return renderWeekTab();
+  if (tab === 'vault')     return renderVaultTab(state.selectedSection);
+  if (tab === 'upload')    return renderUploadTab();
+  if (tab === 'profile')   return `
+    <div id="auth-card-mount" style="display:flex;flex-direction:column;gap:10px;"></div>
+    ${renderHeroHotline()}
+  `;
+  if (tab === 'community') return `<div id="community-mount" style="flex:1;display:flex;flex-direction:column;"></div>`;
   return '';
+}
+
+/* ── Hero Hotline (social links) ── */
+function renderHeroHotline() {
+  return `
+    <div class="panel panel-paper" style="padding:14px;margin-top:2px;">
+      <div class="caption-box" style="font-size:0.65rem;margin-bottom:10px;background:var(--red);color:#fff;">HERO HOTLINE 🕸️</div>
+      <div class="font-comic" style="font-size:0.78rem;line-height:1.5;margin-bottom:12px;color:var(--ink-mid);font-weight:700;">
+        Got feedback, a missing section, or spotted a glitch in the Spider-Verse? Web-sling a message!
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <a href="https://wa.me/917985046769" target="_blank" rel="noopener noreferrer"
+           class="btn-comic" style="font-size:0.72rem;padding:9px 4px;text-align:center;text-decoration:none;background:#25D366;color:#fff;">
+          💬 Web-Line (WA)
+        </a>
+        <a href="https://www.linkedin.com/in/sujal-jaiswal-857414339/" target="_blank" rel="noopener noreferrer"
+           class="btn-comic blue" style="font-size:0.72rem;padding:9px 4px;text-align:center;text-decoration:none;">
+          💼 Developer HQ
+        </a>
+        <a href="https://www.instagram.com/im_sujal16/" target="_blank" rel="noopener noreferrer"
+           class="btn-comic red" style="font-size:0.72rem;padding:9px 4px;text-align:center;text-decoration:none;">
+          📸 Spider-Cam
+        </a>
+        <a href="mailto:jaiswalsujal51@gmail.com"
+           class="btn-comic" style="font-size:0.72rem;padding:9px 4px;text-align:center;text-decoration:none;background:var(--yellow);color:var(--ink);">
+          ✉️ Spider-Mail
+        </a>
+      </div>
+    </div>
+  `;
 }
 
 /* ── TODAY TAB ── */
@@ -472,7 +495,7 @@ function renderUploadTab() {
 
         <!-- Mascot + speech bubble -->
         <div style="display:flex;align-items:flex-end;gap:12px;margin-bottom:16px;position:relative;z-index:5">
-          <div class="mascot-zone sprite-wrap" style="height:120px;width:100px;flex-shrink:0"></div>
+          <div class="mascot-zone sprite-wrap" data-sprite="upside_down" data-anim="animate-float" style="height:120px;width:100px;flex-shrink:0"></div>
           <div class="speech-bubble" style="font-size:0.82rem;margin-bottom:20px">
             Drop your <strong>timetable .xlsx</strong> and I'll web-sling your schedule into shape!
           </div>
@@ -537,16 +560,18 @@ function renderUploadTab() {
 /* ── Nav ── */
 function renderNav() {
   const items = [
-    { id: 'today', icon: '📅', label: "TODAY" },
-    { id: 'week',  icon: '🗓️', label: 'WEEK'  },
-    { id: 'upload',icon: '📂', label: 'UPLOAD' },
+    { id: 'today',     icon: '⚡', label: 'TODAY'  },
+    { id: 'week',      icon: '📅', label: 'WEEK'   },
+    { id: 'vault',     icon: '📚', label: 'VAULT'  },
+    { id: 'community', icon: '🕸️', label: 'WEB'    },
+    { id: 'upload',    icon: '📂', label: 'UPLOAD' },
   ];
   return `
     <div class="comic-nav">
       ${items.map(i => `
         <div class="comic-nav-item ${state.activeTab === i.id ? 'active' : ''}" data-nav="${i.id}">
           <span class="nav-icon">${i.icon}</span>
-          <span>${i.label}</span>
+          <span class="nav-label">${i.label}</span>
         </div>
       `).join('')}
     </div>
@@ -600,6 +625,9 @@ function wireEvents() {
   dashContainer.querySelectorAll('.btn-tab').forEach(btn => {
     btn.addEventListener('click', () => {
       playNavigationSound();
+      if (state.activeTab === 'vault' && btn.dataset.tab !== 'vault') {
+        resetVaultState();
+      }
       state.activeTab = btn.dataset.tab;
       render();
     });
@@ -609,6 +637,10 @@ function wireEvents() {
   dashContainer.querySelectorAll('.comic-nav-item').forEach(item => {
     item.addEventListener('click', () => {
       playNavigationSound();
+      // Reset vault filter state when leaving the vault tab
+      if (state.activeTab === 'vault' && item.dataset.nav !== 'vault') {
+        resetVaultState();
+      }
       state.activeTab = item.dataset.nav;
       render();
     });
@@ -650,14 +682,52 @@ function wireEvents() {
   // Mascot zone
   dashContainer.querySelectorAll('.mascot-zone').forEach(mascotZone => {
     if (mascotZone.children.length === 0) {
-      const todayR = getTodayReminders(state.timetable, state.selectedSection || '');
-      const nextUp = getNextReminder(todayR);
-      renderSprite(mascotZone, ALL_SPRITES, { anim: nextUp ? 'animate-swing' : 'animate-float' });
+      const spriteToRender = mascotZone.dataset.sprite || ALL_SPRITES;
+      const animToUse      = mascotZone.dataset.anim   || 'animate-float';
+      renderSprite(mascotZone, spriteToRender, { anim: animToUse });
     }
   });
 
   // Upload zone
   wireUploadEvents();
+
+  // Vault tab events — re-render vault in-place on filter changes
+  if (state.activeTab === 'vault') {
+    function rerenderVault() {
+      const tabContent = dashContainer.querySelector('#tab-content');
+      if (tabContent) {
+        tabContent.innerHTML = renderVaultTab(state.selectedSection);
+        wireVaultEvents(dashContainer, state.selectedSection, rerenderVault);
+      }
+    }
+    wireVaultEvents(dashContainer, state.selectedSection, rerenderVault);
+  }
+
+  // Profile tab — mount the reactive auth card
+  if (state.activeTab === 'profile') {
+    const mount = dashContainer.querySelector('#auth-card-mount');
+    if (mount) {
+      mountAuthCard(mount);
+    }
+  }
+
+  // Community tab — mount the feed
+  if (state.activeTab === 'community') {
+    const mount = dashContainer.querySelector('#community-mount');
+    if (mount) {
+      mountCommunityFeed(mount);
+    }
+  }
+
+  // Settings icon — opens profile tab
+  const settingsIcon = dashContainer.querySelector('#settings-icon');
+  if (settingsIcon) {
+    settingsIcon.addEventListener('click', () => {
+      playNavigationSound();
+      state.activeTab = 'profile';
+      render();
+    });
+  }
 }
 
 function wireUploadEvents() {

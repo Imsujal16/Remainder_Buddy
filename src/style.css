@@ -510,8 +510,8 @@ body {
   z-index: 5;
 }
 .sprite-img.animate-float {
-  animation: breathing-idle 3.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  transform-origin: bottom center;
+  animation: breathing-idle 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  transform-origin: center center;
   will-change: transform;
 }
 .sprite-img.animate-swing {
@@ -611,34 +611,82 @@ h3, .h3 {
 }
 
 /* ============================================================
-   NAV BAR (Comic footer style)
+   NAV BAR (Comic Footer Style)
    ============================================================ */
 .comic-nav {
   display: flex;
-  border-top: var(--border-thick);
   background: var(--paper);
+  border-top: var(--border-thick);
   position: sticky;
   bottom: 0;
   z-index: 100;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  gap: 5px;
+  box-shadow: 0 -4px 12px rgba(0,0,0,0.08);
 }
+
 .comic-nav-item {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 8px 4px;
+  padding: 7px 2px 5px;
   cursor: pointer;
-  border-right: 3px solid var(--ink);
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
   font-family: 'Bangers', cursive;
-  font-size: 0.7rem;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   gap: 2px;
-  transition: background 0.15s;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
+              background 0.15s ease,
+              color 0.15s ease,
+              box-shadow 0.15s ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
 }
-.comic-nav-item:last-child { border-right: none; }
-.comic-nav-item.active { background: var(--red); color: var(--white); }
-.comic-nav-item .nav-icon { font-size: 1.4rem; }
+
+.comic-nav-item .nav-icon {
+  font-size: 1.3rem;
+  line-height: 1;
+  display: inline-block;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.comic-nav-item .nav-label {
+  font-size: 0.62rem;
+  line-height: 1;
+  letter-spacing: 0.05em;
+}
+
+.comic-nav-item:not(.active):hover {
+  background: var(--paper-dark);
+  transform: translateY(-1px);
+}
+
+.comic-nav-item:not(.active):active {
+  transform: translateY(1px);
+}
+
+.comic-nav-item.active {
+  background: var(--red) !important;
+  color: #ffffff !important;
+  border: 2px solid var(--ink) !important;
+  box-shadow: 3px 3px 0 var(--ink) !important;
+  transform: translateY(-3px) !important;
+}
+
+.comic-nav-item.active .nav-icon {
+  transform: scale(1.18);
+}
+
+.comic-nav-item.active .nav-label {
+  color: #ffffff !important;
+  text-shadow: 1px 1px 0 var(--ink);
+}
 
 /* ============================================================
    FORM / UPLOAD
@@ -999,3 +1047,117 @@ h3, .h3 {
 @media (min-width: 600px) {
   .comic-page { border-left: 8px solid var(--ink); border-right: 8px solid var(--ink); }
 }
+
+/* ============================================================
+   SPIDER-VAULT (Phase 1)
+   ============================================================ */
+
+/* Resource card entrance animation */
+.vault-card {
+  animation: vault-slide-in 0.22s ease both;
+}
+@keyframes vault-slide-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+
+/* Stagger cards */
+.vault-card:nth-child(1)  { animation-delay: 0.03s; }
+.vault-card:nth-child(2)  { animation-delay: 0.07s; }
+.vault-card:nth-child(3)  { animation-delay: 0.11s; }
+.vault-card:nth-child(4)  { animation-delay: 0.15s; }
+.vault-card:nth-child(5)  { animation-delay: 0.19s; }
+.vault-card:nth-child(6)  { animation-delay: 0.23s; }
+
+/* Open button hover */
+.vault-open-btn:hover {
+  transform: translate(-2px, -2px) !important;
+  box-shadow: 5px 5px 0 var(--red) !important;
+}
+.vault-open-btn:active {
+  transform: translate(1px, 1px) !important;
+  box-shadow: 1px 1px 0 var(--red) !important;
+}
+
+/* Batch / category button hover */
+.vault-batch-btn:hover,
+.vault-cat-btn:hover,
+.vault-subj-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* Hide scrollbar on filter rows but keep scrollable */
+#vault-root div[style*="overflow-x:auto"] {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+#vault-root div[style*="overflow-x:auto"]::-webkit-scrollbar {
+  display: none;
+}
+
+/* ============================================================
+   COMMUNITY FEED (Phase 3)
+   ============================================================ */
+
+/* Hide horizontal scrollbar on tag filter bar */
+#community-wrap div[style*="overflow-x:auto"] {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+#community-wrap div[style*="overflow-x:auto"]::-webkit-scrollbar {
+  display: none;
+}
+
+/* Post card hover lift */
+.comm-post-card {
+  transition: transform 0.12s, box-shadow 0.12s;
+  box-shadow: var(--shadow-sm);
+}
+.comm-post-card:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+/* Upvote / comment button hover */
+.comm-upvote-btn:hover,
+.comm-comment-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink) !important;
+}
+.comm-upvote-btn:active,
+.comm-comment-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink) !important;
+}
+
+/* Tag filter button hover */
+.comm-tag-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink) !important;
+}
+
+/* Compose button hover */
+#comm-compose-btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--ink) !important;
+}
+#comm-compose-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 var(--ink) !important;
+}
+
+/* Settings gear icon hover */
+#settings-icon:hover {
+  background: rgba(255,255,255,0.3) !important;
+  cursor: pointer;
+}
+
+/* Comment sheet scrollbar */
+#comment-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-mid) transparent;
+}
+#comment-list::-webkit-scrollbar { width: 4px; }
+#comment-list::-webkit-scrollbar-thumb { background: var(--ink-mid); border-radius: 2px; }
+

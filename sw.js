@@ -18,7 +18,7 @@
  */
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v68';
+const CACHE_NAME   = 'thwip-v72';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -31,7 +31,12 @@ const ASSETS_CACHE = [
   './src/notifications.js',
   './src/xlsx-parser.js',
   './src/firebase-config.js',
+  './src/auth.js',
+  './src/auth-ui.js',
+  './src/community.js',
+  './src/community-ui.js',
   './src/sound.js',
+  './src/vault.js',
   './sound assets/navigation.mp3',
   './sound assets/step1.wav',
   './sound assets/step2.wav',
