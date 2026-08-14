@@ -421,12 +421,22 @@ async function _doSync(container) {
     renderToast('Synced! 🎓', `${synced.length} assignment(s) loaded.`, '✅', 3000);
     _renderFeed(container, Date.now());
   } catch (e) {
+    console.error('[CLASSROOM-UI] Sync error:', e.message);
+
     if (e.message === 'CLASSROOM_NOT_CONNECTED' || e.message === 'CLASSROOM_TOKEN_EXPIRED') {
       container.innerHTML = renderDisconnectedState();
       _wireConnectBtn(container);
-      renderToast('Reconnect Needed', 'Your Classroom session expired. Please reconnect.', '🔄', 5000);
+      renderToast('Reconnect Needed', 'Session expired. Please reconnect.', '🔄', 5000);
+    } else if (e.message === 'CLASSROOM_API_DISABLED') {
+      renderToast(
+        'API Not Enabled ⚙️',
+        'Enable "Google Classroom API" in Google Cloud Console for project slinger-buddy.',
+        '❌', 8000
+      );
+      const btn = container.querySelector('#classroom-sync-btn');
+      if (btn) { btn.disabled = false; btn.textContent = '🔄 SYNC NOW'; }
     } else {
-      renderToast('Sync Failed', 'Could not reach Google Classroom. Try again.', '❌', 4000);
+      renderToast('Sync Failed ❌', 'Could not reach Google Classroom. Try again.', '❌', 4000);
       const btn = container.querySelector('#classroom-sync-btn');
       if (btn) { btn.disabled = false; btn.textContent = '🔄 SYNC NOW'; }
     }

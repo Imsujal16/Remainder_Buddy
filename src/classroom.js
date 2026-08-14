@@ -106,11 +106,23 @@ async function apiGet(path, token) {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (res.status === 401) {
-    // Token expired mid-session
     sessionStorage.removeItem(TOKEN_KEY);
     throw new Error('CLASSROOM_TOKEN_EXPIRED');
   }
-  if (!res.ok) throw new Error(`Classroom API ${res.status}: ${path}`);
+  if (res.status === 403) {
+    let body = {};
+    try { body = await res.json(); } catch { /* ignore */ }
+    const msg = body?.error?.message || 'Classroom API access denied';
+    console.error('[CLASSROOM] 403 Forbidden:', msg);
+    if (msg.includes('disabled') || msg.includes('not been used')) {
+      throw new Error('CLASSROOM_API_DISABLED');
+    }
+    throw new Error(`CLASSROOM_403: ${msg}`);
+  }
+  if (!res.ok) {
+    console.error('[CLASSROOM] API error:', res.status, path);
+    throw new Error(`Classroom API ${res.status}: ${path}`);
+  }
   return res.json();
 }
 
