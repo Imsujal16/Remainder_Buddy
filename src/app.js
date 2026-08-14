@@ -20,7 +20,7 @@
  */
 
 /** ⬆️ Bump this string every time you deploy an update ⬆️ */
-const APP_VERSION = '3.2.1';
+const APP_VERSION = '3.2.2';
 
 import { initOnboarding } from './onboarding.js';
 import { initDashboard }   from './dashboard.js';

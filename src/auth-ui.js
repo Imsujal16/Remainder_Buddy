@@ -41,8 +41,8 @@ function renderSignedOutCard() {
     <div class="panel panel-paper" style="padding:22px 18px 20px;text-align:center;position:relative;overflow:hidden;">
       <div style="position:absolute;inset:0;opacity:0.04;" class="action-lines-dark action-lines"></div>
 
-      <!-- Breathing Spider Mascot -->
-      <div class="auth-mascot-zone sprite-wrap" style="height:120px;width:105px;margin:0 auto 4px;position:relative;z-index:2;display:flex;align-items:center;justify-content:center;"></div>
+      <!-- Pulsing/Flickering Spider Icon -->
+      <div style="font-size:3.6rem;margin-bottom:8px;animation:pulse 1.4s ease-in-out infinite;display:inline-block;position:relative;z-index:2;">🕷️</div>
 
       <div class="font-bangers" style="font-size:1.55rem;letter-spacing:0.06em;color:var(--ink);line-height:1.1;position:relative;z-index:2;">
         JOIN THE WEB!
@@ -165,12 +165,6 @@ function renderSignedInCard(user, profile) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function wireAuthCard(container, user, profile) {
-  // Render breathing upside-down Spider mascot in signed-out card
-  const mascotZone = container.querySelector('.auth-mascot-zone');
-  if (mascotZone && mascotZone.children.length === 0) {
-    renderSprite(mascotZone, 'upside_down', { anim: 'animate-float' });
-  }
-
   // Sign-in button
   const signinBtn = container.querySelector('#auth-signin-btn');
   if (signinBtn) {
