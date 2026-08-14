@@ -57,6 +57,7 @@ export async function connectClassroom() {
   provider.addScope('https://www.googleapis.com/auth/classroom.courses.readonly');
   provider.addScope('https://www.googleapis.com/auth/classroom.coursework.me.readonly');
   provider.addScope('https://www.googleapis.com/auth/classroom.student-submissions.me.readonly');
+  provider.addScope('https://www.googleapis.com/auth/classroom.coursework.me'); // write — for Turn In
   provider.setCustomParameters({ prompt: 'consent' }); // Force consent so we always get a token
 
   try {
@@ -148,8 +149,11 @@ async function fetchSubmissionState(courseId, cwId, token) {
       token
     );
     const sub = (data.studentSubmissions || [])[0];
-    return sub?.state || 'CREATED'; // CREATED | TURNED_IN | RETURNED | RECLAIMED_BY_STUDENT
-  } catch { return 'CREATED'; }
+    return {
+      state:        sub?.state || 'CREATED',
+      submissionId: sub?.id   || null,
+    };
+  } catch { return { state: 'CREATED', submissionId: null }; }
 }
 
 function parseDueDate(cw) {
@@ -197,12 +201,12 @@ export async function syncClassroom(uid) {
       const dueDate = parseDueDate(cw);
       if (dueDate && dueDate < cutoff) continue; // skip old overdue
 
-      const subState = await fetchSubmissionState(course.id, cw.id, token);
+      const { state: subState, submissionId } = await fetchSubmissionState(course.id, cw.id, token);
       const googleState =
         subState === 'TURNED_IN' || subState === 'RETURNED' ? 'TURNED_IN' : 'TODO';
 
       // Preserve local DONE state — don't reset what the user already marked done
-      const prev      = existingById[cw.id];
+      const prev       = existingById[cw.id];
       const finalState = prev?.state === 'DONE' ? 'DONE' : googleState;
       const finalSteps = prev?.aiSteps?.length ? prev.aiSteps : [];
 
@@ -214,8 +218,9 @@ export async function syncClassroom(uid) {
         description:   cw.description || '',
         dueDate:       dueDate ? dueDate.toISOString() : null,
         link:          cw.alternateLink || '',
-        state:         finalState,   // ← preserved: 'DONE' stays DONE after re-sync
-        aiSteps:       finalSteps,   // ← preserved: AI steps stay after re-sync
+        submissionId,                        // ← needed for Turn In API
+        state:         finalState,
+        aiSteps:       finalSteps,
         aiGeneratedAt: null,
         reminderSent:  false,
         syncedAt:      new Date().toISOString(),
@@ -280,7 +285,53 @@ export async function getAssignmentsFromFirestore(uid) {
 // ASSIGNMENT ACTIONS
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * Turn In an assignment on Google Classroom, then auto-mark DONE locally.
+ * @param {string|null} uid
+ * @param {object} assignment — must have courseId, id (courseWorkId), submissionId
+ * @returns {{ success: boolean, error?: string }}
+ */
+export async function turnInAssignment(uid, assignment) {
+  const token = getClassroomToken();
+  if (!token) return { success: false, error: 'CLASSROOM_NOT_CONNECTED' };
+
+  const { courseId, id: courseWorkId, submissionId } = assignment;
+  if (!submissionId) return { success: false, error: 'NO_SUBMISSION_ID' };
+
+  try {
+    const res = await fetch(
+      `${CLASSROOM_API}/courses/${courseId}/courseWork/${courseWorkId}/studentSubmissions/${submissionId}:turnIn`,
+      {
+        method:  'POST',
+        headers: {
+          Authorization:  `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({}),
+      }
+    );
+
+    if (res.status === 401) {
+      sessionStorage.removeItem(TOKEN_KEY);
+      return { success: false, error: 'CLASSROOM_TOKEN_EXPIRED' };
+    }
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      return { success: false, error: body?.error?.message || `HTTP ${res.status}` };
+    }
+
+    // Auto-mark DONE locally after successful Turn In
+    await markAssignmentDone(uid, assignment.id);
+    return { success: true };
+
+  } catch (err) {
+    console.error('[CLASSROOM] turnIn error:', err);
+    return { success: false, error: err.message };
+  }
+}
+
 export async function markAssignmentDone(uid, assignmentId) {
+
   try {
     if (uid) {
       await updateDoc(doc(_db, 'users', uid, 'assignments', assignmentId), {
