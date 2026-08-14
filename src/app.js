@@ -141,18 +141,32 @@ async function registerSW() {
 
     // ── Update detection: fires when browser finds a new SW waiting ──
     const listenForUpdate = (registration) => {
+      // 1. If an update is ALREADY waiting in background
+      if (registration.waiting && navigator.serviceWorker.controller) {
+        showUpdateModal(registration);
+        return;
+      }
+
+      // 2. If a new SW is currently installing
       registration.addEventListener('updatefound', () => {
         const newWorker = registration.installing;
         if (!newWorker) return;
         newWorker.addEventListener('statechange', () => {
-          // Only show popup when new SW is fully installed and ready to activate
           if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
             showUpdateModal(registration);
           }
         });
       });
     };
+
     listenForUpdate(reg);
+
+    // Eagerly re-check whenever user switches back to the app on phone
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        reg.update().catch(() => {});
+      }
+    });
 
   } catch (e) {
     console.warn('[THWIP] SW registration failed:', e);
