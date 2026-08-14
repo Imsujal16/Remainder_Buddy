@@ -1,0 +1,452 @@
+/**
+ * classroom-ui.js — Phase 4: Tasks Tab UI
+ *
+ * Renders the 📋 TASKS tab with:
+ *  - Google Classroom connect/sync controls
+ *  - Assignment cards (grouped: TODO / DONE)
+ *  - Gemini AI step breakdown per card
+ *  - Mark-done toggle
+ */
+
+import {
+  connectClassroom, isClassroomConnected, disconnectClassroom,
+  syncClassroom, getCachedAssignments, getAssignmentsFromFirestore,
+  markAssignmentDone, saveAISteps, toggleAIStep,
+  generateAISteps, formatDueLabel, getDueColor, getDueDiff,
+} from './classroom.js';
+import { getCurrentUser, isSignedIn } from './auth.js';
+import { renderToast } from './notifications.js';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MOUNT
+// ─────────────────────────────────────────────────────────────────────────────
+
+let _assignments = [];
+
+export function mountClassroomFeed(container) {
+  _assignments = [];
+  container.innerHTML = renderShell();
+  _loadAndRender(container);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LOAD & RENDER
+// ─────────────────────────────────────────────────────────────────────────────
+
+async function _loadAndRender(container) {
+  const user = getCurrentUser();
+
+  if (!isSignedIn()) {
+    container.innerHTML = renderSignedOutState();
+    return;
+  }
+
+  if (!isClassroomConnected()) {
+    container.innerHTML = renderDisconnectedState();
+    _wireConnectBtn(container);
+    return;
+  }
+
+  // Show cached data immediately
+  const cache = getCachedAssignments();
+  if (cache?.assignments?.length > 0) {
+    _assignments = cache.assignments;
+    _renderFeed(container, cache.syncedAt);
+  } else {
+    _setBodyLoading(container, '⏳ LOADING ASSIGNMENTS…');
+  }
+
+  // Fetch from Firestore in background (richer data with AI steps)
+  try {
+    const firestoreData = await getAssignmentsFromFirestore(user.uid);
+    if (firestoreData.length > 0) {
+      _assignments = firestoreData;
+      _renderFeed(container, null);
+    }
+  } catch (e) {
+    console.warn('[CLASSROOM-UI] Firestore load error:', e);
+  }
+}
+
+function _renderFeed(container, syncedAt) {
+  const todo     = _assignments.filter(a => a.state === 'TODO');
+  const done     = _assignments.filter(a => a.state !== 'TODO');
+  const lastSync = syncedAt
+    ? _relTime(syncedAt)
+    : 'tap Sync to refresh';
+
+  const body = container.querySelector('#classroom-body');
+  if (!body) return;
+
+  body.innerHTML = `
+    <!-- Sync bar -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+      <div class="font-comic" style="font-size:0.72rem;color:var(--ink-mid);font-weight:700;">
+        Last synced: ${lastSync}
+      </div>
+      <button id="classroom-sync-btn" class="btn-comic" style="font-size:0.72rem;padding:5px 12px;background:var(--blue-mid);color:#fff;border-color:var(--ink);">
+        🔄 SYNC NOW
+      </button>
+    </div>
+
+    <!-- TODO section -->
+    ${todo.length > 0 ? `
+      <div style="background:var(--ink);padding:8px 12px;border:var(--border-thick);margin-bottom:4px;">
+        <span class="font-bangers text-yellow" style="letter-spacing:0.1em;font-size:0.95rem;">
+          📌 PENDING MISSIONS (${todo.length})
+        </span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+        ${todo.map(a => renderAssignmentCard(a)).join('')}
+      </div>
+    ` : `
+      <div class="panel panel-paper" style="padding:20px;text-align:center;margin-bottom:12px;">
+        <div style="font-size:2.4rem;margin-bottom:6px;">🎉</div>
+        <div class="font-bangers" style="font-size:1.2rem;letter-spacing:0.06em;color:var(--ink);">ALL MISSIONS CLEAR!</div>
+        <div class="font-comic" style="font-size:0.78rem;color:var(--ink-mid);font-weight:700;margin-top:4px;">No pending assignments, hero! 🕸️</div>
+      </div>
+    `}
+
+    <!-- DONE section -->
+    ${done.length > 0 ? `
+      <div style="background:var(--ink);padding:8px 12px;border:var(--border-thick);margin-bottom:4px;">
+        <span class="font-bangers text-yellow" style="letter-spacing:0.1em;font-size:0.95rem;">
+          ✅ COMPLETED (${done.length})
+        </span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${done.map(a => renderAssignmentCard(a, true)).join('')}
+      </div>
+    ` : ''}
+
+    <!-- Disconnect link -->
+    <div style="text-align:center;padding:16px 0 4px;">
+      <button id="classroom-disconnect-btn" style="background:none;border:none;font-family:'Comic Neue',cursive;font-size:0.7rem;color:var(--ink-mid);font-weight:700;cursor:pointer;text-decoration:underline;">
+        Disconnect Google Classroom
+      </button>
+    </div>
+  `;
+
+  _wireFeedEvents(container);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CARD RENDERER
+// ─────────────────────────────────────────────────────────────────────────────
+
+function renderAssignmentCard(a, isCompact = false) {
+  const dueLabel  = formatDueLabel(a.dueDate);
+  const dueColor  = getDueColor(a.dueDate);
+  const diff      = getDueDiff(a.dueDate);
+  const isOverdue = diff !== null && diff < 0;
+  const hasSteps  = a.aiSteps && a.aiSteps.length > 0;
+  const isDone    = a.state !== 'TODO';
+  const completedSteps = hasSteps ? a.aiSteps.filter(s => s.done).length : 0;
+
+  return `
+    <div class="assignment-card panel panel-paper" data-assignment-id="${a.id}"
+         style="padding:14px;position:relative;overflow:hidden;${isDone ? 'opacity:0.72;' : ''}">
+      <div style="position:absolute;inset:0;opacity:0.03;" class="action-lines"></div>
+
+      <!-- Top row: course + time -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;position:relative;z-index:1;">
+        <span class="caption-box blue" style="font-size:0.55rem;letter-spacing:0.08em;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+          ${_escHtml(a.courseName)}
+        </span>
+        <span class="font-bangers" style="font-size:0.75rem;letter-spacing:0.04em;color:${dueColor};">
+          ${dueLabel}
+        </span>
+      </div>
+
+      <!-- Title -->
+      <div class="font-bangers" style="font-size:1.05rem;letter-spacing:0.03em;color:var(--ink);line-height:1.2;margin-bottom:${isCompact ? '8px' : '10px'};position:relative;z-index:1;">
+        ${_escHtml(a.title)}
+      </div>
+
+      ${!isCompact && hasSteps ? `
+        <!-- AI Steps progress bar -->
+        <div style="margin-bottom:10px;position:relative;z-index:1;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+            <span class="font-bangers" style="font-size:0.65rem;letter-spacing:0.06em;color:var(--ink-mid);">⚡ SPIDER-PLAN</span>
+            <span class="font-comic" style="font-size:0.62rem;font-weight:700;color:var(--ink-mid);">${completedSteps}/${a.aiSteps.length} done</span>
+          </div>
+          <div style="height:5px;background:var(--paper-dark);border:1.5px solid var(--ink);border-radius:3px;overflow:hidden;">
+            <div style="height:100%;width:${Math.round(completedSteps / a.aiSteps.length * 100)}%;background:var(--blue-mid);transition:width 0.3s;"></div>
+          </div>
+        </div>
+
+        <!-- AI Steps list -->
+        <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:10px;position:relative;z-index:1;">
+          ${a.aiSteps.map((step, idx) => `
+            <label class="ai-step-row" data-assignment-id="${a.id}" data-step-idx="${idx}"
+                   style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;padding:5px 8px;border:1.5px solid ${step.done ? 'var(--blue-mid)' : 'var(--paper-dark)'};border-radius:5px;background:${step.done ? 'rgba(59,130,246,0.08)' : 'transparent'};transition:all 0.15s;">
+              <input type="checkbox" ${step.done ? 'checked' : ''} style="margin-top:2px;flex-shrink:0;accent-color:var(--blue-mid);" readonly>
+              <span class="font-comic" style="font-size:0.78rem;font-weight:700;line-height:1.4;color:${step.done ? 'var(--ink-mid)' : 'var(--ink)'};text-decoration:${step.done ? 'line-through' : 'none'};">
+                ${step.emoji || ''} ${_escHtml(step.text)}
+              </span>
+            </label>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      <!-- Action row -->
+      <div style="display:flex;align-items:center;gap:7px;position:relative;z-index:1;flex-wrap:wrap;">
+        ${!isDone ? `
+          ${!hasSteps ? `
+            <button class="btn-comic classroom-ai-btn" data-assignment-id="${a.id}"
+                    style="font-size:0.72rem;padding:5px 10px;background:var(--yellow);color:var(--ink);border-color:var(--ink);">
+              ⚡ ANALYZE
+            </button>
+          ` : ''}
+          <button class="btn-comic classroom-done-btn" data-assignment-id="${a.id}"
+                  style="font-size:0.72rem;padding:5px 10px;background:var(--white);color:var(--ink);">
+            ✅ MARK DONE
+          </button>
+        ` : `
+          <span class="caption-box" style="font-size:0.58rem;background:#22c55e;color:#fff;border-color:#22c55e;">COMPLETED ✓</span>
+        `}
+        ${a.link ? `
+          <a href="${a.link}" target="_blank" rel="noopener noreferrer"
+             class="btn-comic" style="font-size:0.72rem;padding:5px 10px;text-decoration:none;">
+            🔗 OPEN
+          </a>
+        ` : ''}
+        ${isOverdue && !isDone ? `
+          <span class="caption-box red" style="font-size:0.55rem;letter-spacing:0.08em;">OVERDUE ⚠️</span>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// STATIC SCREENS
+// ─────────────────────────────────────────────────────────────────────────────
+
+function renderShell() {
+  return `
+    <div id="classroom-feed" style="display:flex;flex-direction:column;gap:0;">
+
+      <!-- Header -->
+      <div style="background:var(--ink);padding:14px;border-bottom:var(--border-thick);display:flex;align-items:center;gap:10px;">
+        <div>
+          <div class="font-bangers text-yellow" style="font-size:1.5rem;letter-spacing:0.08em;line-height:1;">📋 TASK-SLINGER</div>
+          <div class="font-bangers text-white" style="font-size:0.68rem;letter-spacing:0.18em;opacity:0.8;">BMU ASSIGNMENT TRACKER</div>
+        </div>
+        <div style="margin-left:auto;font-size:2rem;animation:breathing-idle 3.6s ease-in-out infinite;">🧠</div>
+      </div>
+
+      <!-- Body -->
+      <div id="classroom-body" style="display:flex;flex-direction:column;gap:10px;padding:12px;">
+        <div style="text-align:center;padding:32px;" class="font-bangers">
+          <div style="font-size:1.2rem;letter-spacing:0.08em;color:var(--ink-mid);">⏳ LOADING…</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSignedOutState() {
+  return `
+    <div id="classroom-feed" style="display:flex;flex-direction:column;gap:0;">
+      <div style="background:var(--ink);padding:14px;border-bottom:var(--border-thick);">
+        <div class="font-bangers text-yellow" style="font-size:1.5rem;letter-spacing:0.08em;">📋 TASK-SLINGER</div>
+        <div class="font-bangers text-white" style="font-size:0.68rem;letter-spacing:0.18em;opacity:0.8;">BMU ASSIGNMENT TRACKER</div>
+      </div>
+      <div style="padding:12px;">
+        <div class="panel panel-paper" style="padding:24px;text-align:center;">
+          <div style="font-size:3rem;margin-bottom:8px;">🔒</div>
+          <div class="font-bangers" style="font-size:1.3rem;letter-spacing:0.06em;color:var(--ink);">SIGN IN FIRST!</div>
+          <div class="font-comic" style="font-size:0.82rem;color:var(--ink-mid);font-weight:700;margin-top:8px;line-height:1.5;max-width:260px;margin-left:auto;margin-right:auto;">
+            Sign in with your <strong>@bmu.edu.in</strong> Google account in Settings to use Task-Slinger. 🕸️
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderDisconnectedState() {
+  return `
+    <div id="classroom-feed" style="display:flex;flex-direction:column;gap:0;">
+      <div style="background:var(--ink);padding:14px;border-bottom:var(--border-thick);">
+        <div class="font-bangers text-yellow" style="font-size:1.5rem;letter-spacing:0.08em;">📋 TASK-SLINGER</div>
+        <div class="font-bangers text-white" style="font-size:0.68rem;letter-spacing:0.18em;opacity:0.8;">BMU ASSIGNMENT TRACKER</div>
+      </div>
+      <div style="padding:12px;display:flex;flex-direction:column;gap:10px;">
+        <!-- Hero connect card -->
+        <div class="panel panel-paper" style="padding:22px 18px;text-align:center;position:relative;overflow:hidden;">
+          <div style="position:absolute;inset:0;opacity:0.04;" class="action-lines"></div>
+          <div style="font-size:3rem;margin-bottom:8px;animation:breathing-idle 3.6s ease-in-out infinite;display:inline-block;">🧠</div>
+          <div class="font-bangers" style="font-size:1.35rem;letter-spacing:0.06em;color:var(--ink);line-height:1.1;">CONNECT GOOGLE<br>CLASSROOM!</div>
+          <div class="font-comic" style="font-size:0.82rem;color:var(--ink-mid);font-weight:700;margin:10px auto 18px;max-width:280px;line-height:1.55;">
+            1-tap sync pulls all your pending assignments and lets <strong>Gemini AI</strong> break them into actionable steps! 🕸️
+          </div>
+          <button id="classroom-connect-btn" class="btn-comic red w-full" style="font-size:1rem;padding:12px;letter-spacing:0.06em;">
+            🔗 CONNECT GOOGLE CLASSROOM
+          </button>
+          <div class="font-comic" style="font-size:0.68rem;color:var(--ink-mid);margin-top:10px;opacity:0.8;">
+            Only reads your courses & assignments — never posts or edits.
+          </div>
+        </div>
+
+        <!-- Feature pills -->
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          ${[
+            ['📚','Auto-fetch pending assignments from all active courses'],
+            ['🧠','Gemini AI breaks each assignment into step-by-step plan'],
+            ['🔔','Push reminder 1 day before every deadline'],
+          ].map(([icon, text]) => `
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--paper);border:var(--border);border-radius:6px;">
+              <span style="font-size:1.3rem;flex-shrink:0;">${icon}</span>
+              <span class="font-comic" style="font-size:0.8rem;font-weight:700;color:var(--ink);">${text}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function _setBodyLoading(container, msg) {
+  const body = container.querySelector('#classroom-body');
+  if (body) body.innerHTML = `
+    <div style="text-align:center;padding:32px;">
+      <div class="font-bangers" style="font-size:1.1rem;letter-spacing:0.08em;color:var(--ink-mid);">${msg}</div>
+    </div>
+  `;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// EVENT WIRING
+// ─────────────────────────────────────────────────────────────────────────────
+
+function _wireConnectBtn(container) {
+  container.querySelector('#classroom-connect-btn')?.addEventListener('click', async () => {
+    const btn = container.querySelector('#classroom-connect-btn');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ CONNECTING…'; }
+
+    const result = await connectClassroom();
+    if (!result.success) {
+      if (!result.cancelled) renderToast('Connection Failed', result.error || 'Try again.', '❌', 4000);
+      if (btn) { btn.disabled = false; btn.textContent = '🔗 CONNECT GOOGLE CLASSROOM'; }
+      return;
+    }
+
+    renderToast('Connected! 🎉', 'Syncing your assignments now…', '🧠', 3000);
+    container.innerHTML = renderShell();
+    await _doSync(container);
+  });
+}
+
+function _wireFeedEvents(container) {
+  const user = getCurrentUser();
+  const uid  = user?.uid || null;
+
+  // Sync Now
+  container.querySelector('#classroom-sync-btn')?.addEventListener('click', async () => {
+    const btn = container.querySelector('#classroom-sync-btn');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ SYNCING…'; }
+    await _doSync(container);
+  });
+
+  // Disconnect
+  container.querySelector('#classroom-disconnect-btn')?.addEventListener('click', () => {
+    if (!confirm('Disconnect Google Classroom? Your assignment data will be cleared from this device.')) return;
+    disconnectClassroom();
+    _assignments = [];
+    container.innerHTML = renderDisconnectedState();
+    _wireConnectBtn(container);
+    renderToast('Disconnected', 'Classroom data cleared.', '🔌', 3000);
+  });
+
+  // Mark Done
+  container.querySelectorAll('.classroom-done-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.assignmentId;
+      btn.disabled = true;
+      await markAssignmentDone(uid, id);
+      _assignments = _assignments.map(a => a.id === id ? { ...a, state: 'DONE' } : a);
+      renderToast('Done! ✅', 'Assignment marked as completed.', '🎯', 2500);
+      _renderFeed(container, null);
+    });
+  });
+
+  // Analyze with AI
+  container.querySelectorAll('.classroom-ai-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.assignmentId;
+      const a  = _assignments.find(x => x.id === id);
+      if (!a) return;
+
+      btn.disabled    = true;
+      btn.textContent = '🧠 ANALYZING…';
+
+      try {
+        const steps = await generateAISteps(a);
+        if (!steps.length) throw new Error('No steps returned');
+
+        await saveAISteps(uid, id, steps);
+        _assignments = _assignments.map(x => x.id === id ? { ...x, aiSteps: steps } : x);
+        renderToast('AI Plan Ready! 🧠', `${steps.length} steps generated for "${a.title}"`, '⚡', 4000);
+        _renderFeed(container, null);
+      } catch (e) {
+        console.error('[CLASSROOM-UI] AI error:', e);
+        renderToast('AI Failed', 'Check your connection and try again.', '❌', 4000);
+        btn.disabled    = false;
+        btn.textContent = '⚡ ANALYZE';
+      }
+    });
+  });
+
+  // AI Step checkbox toggle
+  container.querySelectorAll('.ai-step-row').forEach(row => {
+    row.addEventListener('click', async () => {
+      const id  = row.dataset.assignmentId;
+      const idx = parseInt(row.dataset.stepIdx, 10);
+      const newSteps = await toggleAIStep(uid, id, idx, _assignments);
+      if (newSteps) {
+        _assignments = _assignments.map(x => x.id === id ? { ...x, aiSteps: newSteps } : x);
+        _renderFeed(container, null);
+      }
+    });
+  });
+}
+
+async function _doSync(container) {
+  const user = getCurrentUser();
+  try {
+    const synced = await syncClassroom(user?.uid || null);
+    _assignments = synced;
+    renderToast('Synced! 🎓', `${synced.length} assignment(s) loaded.`, '✅', 3000);
+    _renderFeed(container, Date.now());
+  } catch (e) {
+    if (e.message === 'CLASSROOM_NOT_CONNECTED' || e.message === 'CLASSROOM_TOKEN_EXPIRED') {
+      container.innerHTML = renderDisconnectedState();
+      _wireConnectBtn(container);
+      renderToast('Reconnect Needed', 'Your Classroom session expired. Please reconnect.', '🔄', 5000);
+    } else {
+      renderToast('Sync Failed', 'Could not reach Google Classroom. Try again.', '❌', 4000);
+      const btn = container.querySelector('#classroom-sync-btn');
+      if (btn) { btn.disabled = false; btn.textContent = '🔄 SYNC NOW'; }
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+
+function _escHtml(str) {
+  return String(str || '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function _relTime(ts) {
+  const diff = Math.floor((Date.now() - ts) / 1000);
+  if (diff < 60)     return 'just now';
+  if (diff < 3600)   return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400)  return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+}

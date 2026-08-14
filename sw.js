@@ -18,7 +18,7 @@
  */
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v76';
+const CACHE_NAME   = 'thwip-v77';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -35,6 +35,8 @@ const ASSETS_CACHE = [
   './src/auth-ui.js',
   './src/community.js',
   './src/community-ui.js',
+  './src/classroom.js',
+  './src/classroom-ui.js',
   './src/sound.js',
   './src/vault.js',
   './sound assets/navigation.mp3',

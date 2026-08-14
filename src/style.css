@@ -1193,3 +1193,50 @@ h3, .h3 {
 #comment-list::-webkit-scrollbar { width: 4px; }
 #comment-list::-webkit-scrollbar-thumb { background: var(--ink-mid); border-radius: 2px; }
 
+
+/* ============================================================
+   PHASE 4 — TASK-SLINGER (Google Classroom + AI Steps)
+   ============================================================ */
+
+/* Assignment card */
+.assignment-card {
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  cursor: default;
+}
+.assignment-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 4px 6px 0 var(--ink);
+}
+
+/* AI step row — checkbox label */
+.ai-step-row {
+  transition: background 0.15s, border-color 0.15s;
+  user-select: none;
+}
+.ai-step-row:hover {
+  background: rgba(59, 130, 246, 0.06) !important;
+}
+.ai-step-row input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Classroom connect button full-width helper */
+.btn-comic.w-full {
+  width: 100%;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+/* Due-date urgency pill inside assignment card */
+.due-urgent  { color: #E8392A !important; }
+.due-soon    { color: #f59e0b !important; }
+.due-ok      { color: var(--blue-mid) !important; }
+
+/* Classroom feed body scrollbar */
+#classroom-feed {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-mid) transparent;
+}

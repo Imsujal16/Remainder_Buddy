@@ -1,0 +1,418 @@
+/**
+ * classroom.js — Phase 4: Google Classroom Sync & AI Task-Slinger
+ *
+ * Flow:
+ *  1. connectClassroom()    → Google OAuth popup w/ Classroom scopes → stores access token
+ *  2. syncClassroom(uid)    → fetches courses + assignments → saves to Firestore + localStorage
+ *  3. generateAISteps(a)    → POST /api/gemini-proxy → returns [{emoji, text}]
+ *  4. markAssignmentDone()  → updates Firestore + local cache
+ *
+ * Token lifespan: 1 hour (sessionStorage). User prompted to reconnect if expired.
+ */
+
+import {
+  getFirestore,
+  doc,
+  collection,
+  setDoc,
+  updateDoc,
+  getDocs,
+  serverTimestamp,
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+
+// ── Firebase (re-use existing app) ────────────────────────────────────────────
+const FIREBASE_CONFIG = {
+  apiKey:            'AIzaSyBuaVKFmO_XEZ12q8Ro2kdiQ7FkecQiYcA',
+  authDomain:        'slinger-buddy.firebaseapp.com',
+  projectId:         'slinger-buddy',
+  storageBucket:     'slinger-buddy.firebasestorage.app',
+  messagingSenderId: '219750102323',
+  appId:             '1:219750102323:web:7e6353ab48422521d7fa46',
+};
+const _app  = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
+const _db   = getFirestore(_app);
+const _auth = getAuth(_app);
+
+const CLASSROOM_API  = 'https://classroom.googleapis.com/v1';
+const TOKEN_KEY      = 'gclass_token';
+const EXPIRY_KEY     = 'gclass_token_expiry';
+const CACHE_KEY      = 'gclass_assignments_cache';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TOKEN MANAGEMENT
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Trigger Google OAuth popup with Classroom read scopes.
+ * Stores access token in sessionStorage (valid ~58 min).
+ */
+export async function connectClassroom() {
+  const provider = new GoogleAuthProvider();
+  provider.addScope('https://www.googleapis.com/auth/classroom.courses.readonly');
+  provider.addScope('https://www.googleapis.com/auth/classroom.coursework.me.readonly');
+  provider.addScope('https://www.googleapis.com/auth/classroom.student-submissions.me.readonly');
+  provider.setCustomParameters({ prompt: 'consent' }); // Force consent so we always get a token
+
+  try {
+    const result     = await signInWithPopup(_auth, provider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    const token      = credential?.accessToken;
+    if (!token) throw new Error('No access token returned');
+
+    sessionStorage.setItem(TOKEN_KEY,  token);
+    sessionStorage.setItem(EXPIRY_KEY, String(Date.now() + 58 * 60 * 1000)); // 58 min
+
+    return { success: true, token };
+  } catch (err) {
+    if (
+      err.code === 'auth/popup-closed-by-user' ||
+      err.code === 'auth/cancelled-popup-request'
+    ) return { success: false, cancelled: true };
+    console.error('[CLASSROOM] connect error:', err);
+    return { success: false, error: err.message };
+  }
+}
+
+/** Returns the stored access token if still valid, otherwise null. */
+export function getClassroomToken() {
+  const token  = sessionStorage.getItem(TOKEN_KEY);
+  const expiry = parseInt(sessionStorage.getItem(EXPIRY_KEY) || '0', 10);
+  if (!token || Date.now() > expiry) return null;
+  return token;
+}
+
+export function isClassroomConnected() {
+  return !!getClassroomToken();
+}
+
+export function disconnectClassroom() {
+  sessionStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(EXPIRY_KEY);
+  localStorage.removeItem(CACHE_KEY);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GOOGLE CLASSROOM API CALLS
+// ─────────────────────────────────────────────────────────────────────────────
+
+async function apiGet(path, token) {
+  const res = await fetch(`${CLASSROOM_API}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (res.status === 401) {
+    // Token expired mid-session
+    sessionStorage.removeItem(TOKEN_KEY);
+    throw new Error('CLASSROOM_TOKEN_EXPIRED');
+  }
+  if (!res.ok) throw new Error(`Classroom API ${res.status}: ${path}`);
+  return res.json();
+}
+
+async function fetchActiveCourses(token) {
+  const data = await apiGet('/courses?courseStates=ACTIVE&pageSize=30', token);
+  return data.courses || [];
+}
+
+async function fetchCoursework(courseId, token) {
+  try {
+    const data = await apiGet(
+      `/courses/${courseId}/courseWork?pageSize=30&orderBy=dueDate desc`,
+      token
+    );
+    return data.courseWork || [];
+  } catch { return []; }
+}
+
+async function fetchSubmissionState(courseId, cwId, token) {
+  try {
+    const data = await apiGet(
+      `/courses/${courseId}/courseWork/${cwId}/studentSubmissions?userId=me&pageSize=1`,
+      token
+    );
+    const sub = (data.studentSubmissions || [])[0];
+    return sub?.state || 'CREATED'; // CREATED | TURNED_IN | RETURNED | RECLAIMED_BY_STUDENT
+  } catch { return 'CREATED'; }
+}
+
+function parseDueDate(cw) {
+  if (!cw.dueDate) return null;
+  const { year, month, day } = cw.dueDate;
+  const d = new Date(year, month - 1, day);
+  d.setHours(
+    cw.dueTime?.hours   || 23,
+    cw.dueTime?.minutes || 59,
+    0, 0
+  );
+  return d;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MAIN SYNC
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Fetch all active courses + their assignments, store in Firestore + localStorage.
+ * @param {string|null} uid — Firebase Auth UID (null = guest, skip Firestore)
+ * @returns {Assignment[]}
+ */
+export async function syncClassroom(uid) {
+  const token = getClassroomToken();
+  if (!token) throw new Error('CLASSROOM_NOT_CONNECTED');
+
+  const courses     = await fetchActiveCourses(token);
+  const assignments = [];
+  const cutoff      = new Date(Date.now() - 3 * 86400000); // Skip >3 days past
+
+  for (const course of courses) {
+    const works = await fetchCoursework(course.id, token);
+    for (const cw of works) {
+      const dueDate = parseDueDate(cw);
+      if (dueDate && dueDate < cutoff) continue; // skip old overdue
+
+      const subState = await fetchSubmissionState(course.id, cw.id, token);
+      const mappedState =
+        subState === 'TURNED_IN' || subState === 'RETURNED' ? 'TURNED_IN' : 'TODO';
+
+      assignments.push({
+        id:           cw.id,
+        courseId:     course.id,
+        courseName:   course.name,
+        title:        cw.title,
+        description:  cw.description || '',
+        dueDate:      dueDate ? dueDate.toISOString() : null,
+        link:         cw.alternateLink || '',
+        state:        mappedState,
+        aiSteps:      [],
+        aiGeneratedAt: null,
+        reminderSent: false,
+        syncedAt:     new Date().toISOString(),
+      });
+    }
+  }
+
+  // ── Save to localStorage cache ────────────────────────────────────────────
+  localStorage.setItem(CACHE_KEY, JSON.stringify({
+    assignments,
+    syncedAt: Date.now(),
+  }));
+
+  // ── Save to Firestore (merge so aiSteps / reminderSent are preserved) ─────
+  if (uid && assignments.length > 0) {
+    await Promise.allSettled(
+      assignments.map(a =>
+        setDoc(
+          doc(_db, 'users', uid, 'assignments', a.id),
+          {
+            ...a,
+            dueDate:  a.dueDate  ? new Date(a.dueDate)  : null,
+            syncedAt: serverTimestamp(),
+          },
+          { merge: true }
+        )
+      )
+    );
+  }
+
+  return assignments;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LOCAL CACHE
+// ─────────────────────────────────────────────────────────────────────────────
+
+export function getCachedAssignments() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw); // { assignments, syncedAt }
+  } catch { return null; }
+}
+
+export async function getAssignmentsFromFirestore(uid) {
+  try {
+    const snap = await getDocs(collection(_db, 'users', uid, 'assignments'));
+    return snap.docs.map(d => ({
+      id: d.id,
+      ...d.data(),
+      dueDate: d.data().dueDate?.toDate?.()?.toISOString() || null,
+      aiGeneratedAt: d.data().aiGeneratedAt?.toDate?.()?.toISOString() || null,
+    }));
+  } catch (e) {
+    console.warn('[CLASSROOM] Firestore read error:', e);
+    return [];
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ASSIGNMENT ACTIONS
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function markAssignmentDone(uid, assignmentId) {
+  try {
+    if (uid) {
+      await updateDoc(doc(_db, 'users', uid, 'assignments', assignmentId), {
+        state: 'DONE',
+      });
+    }
+    _patchCache(assignmentId, { state: 'DONE' });
+    return true;
+  } catch (e) {
+    console.warn('[CLASSROOM] markDone error:', e);
+    return false;
+  }
+}
+
+export async function saveAISteps(uid, assignmentId, steps) {
+  try {
+    if (uid) {
+      await updateDoc(doc(_db, 'users', uid, 'assignments', assignmentId), {
+        aiSteps: steps,
+        aiGeneratedAt: serverTimestamp(),
+      });
+    }
+    _patchCache(assignmentId, { aiSteps: steps });
+    return true;
+  } catch (e) {
+    console.warn('[CLASSROOM] saveAISteps error:', e);
+    return false;
+  }
+}
+
+export async function toggleAIStep(uid, assignmentId, stepIndex, assignments) {
+  const a = assignments.find(x => x.id === assignmentId);
+  if (!a) return;
+  const steps = (a.aiSteps || []).map((s, i) =>
+    i === stepIndex ? { ...s, done: !s.done } : s
+  );
+  await saveAISteps(uid, assignmentId, steps);
+  return steps;
+}
+
+function _patchCache(assignmentId, patch) {
+  const cache = getCachedAssignments();
+  if (!cache) return;
+  cache.assignments = cache.assignments.map(a =>
+    a.id === assignmentId ? { ...a, ...patch } : a
+  );
+  localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AI VIA GEMINI PROXY
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function generateAISteps(assignment) {
+  try {
+    const res = await fetch('/api/gemini-proxy', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title:       assignment.title,
+        courseName:  assignment.courseName,
+        description: assignment.description,
+        dueDate:     assignment.dueDate,
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.steps && data.steps.length > 0) return data.steps;
+    }
+  } catch (_) {
+    // Falls through to direct OmniKey call (for local testing)
+  }
+
+  // Direct OmniKey Call (Local Dev / Fallback)
+  const OMNIKEY_KEY      = 'omnikey-g-b38cd58ca65232bcbb5fe25d91b8d3c2c23ce30796b92906';
+  const OMNIKEY_ENDPOINT = 'https://omnikey-ai-unified-key-manager.onrender.com/v1beta/models/auto:generateContent';
+
+  let dueStr = 'soon';
+  if (assignment.dueDate) {
+    try {
+      dueStr = new Date(assignment.dueDate).toLocaleDateString('en-IN', {
+        day: 'numeric', month: 'short', year: 'numeric',
+      });
+    } catch { /* ignore */ }
+  }
+
+  const prompt = `You are a smart academic assistant for Indian engineering college students at BMU (BML Munjal University).
+
+Assignment: "${assignment.title}"
+Course: ${assignment.courseName || 'Unknown Course'}
+Description: ${assignment.description ? assignment.description.slice(0, 400) : 'No description provided.'}
+Deadline: ${dueStr}
+
+Create 4-6 specific, actionable steps a student should follow to complete this assignment on time.
+Each step must be concrete and relevant to THIS specific assignment — not generic advice.
+Steps should be in the order a student should tackle them.
+
+Respond ONLY with a valid JSON array. No explanation, no markdown, no code fences.
+Each item must have: "emoji" (1 relevant emoji) and "text" (the step, ≤ 12 words).
+
+Example:
+[{"emoji":"📖","text":"Read Chapter 4 on linked lists"},{"emoji":"✏️","text":"Sketch the algorithm with pen and paper"}]`;
+
+  const apiUrl = `${OMNIKEY_ENDPOINT}?key=${OMNIKEY_KEY}`;
+  const gemRes = await fetch(apiUrl, {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      systemInstruction: {
+        parts: [{ text: 'You are a smart academic task assistant for Indian engineering students. Always respond with valid JSON only.' }],
+      },
+      generationConfig: {
+        temperature:     0.65,
+        maxOutputTokens: 512,
+        topP:            0.9,
+      },
+    }),
+  });
+
+  if (!gemRes.ok) throw new Error(`AI error: ${gemRes.status}`);
+  const data = await gemRes.json();
+  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  const jsonMatch = rawText.match(/\[[\s\S]*\]/);
+  if (!jsonMatch) throw new Error('Invalid AI response format');
+  const steps = JSON.parse(jsonMatch[0]);
+  return (steps || []).slice(0, 6).map(s => ({
+    emoji: String(s.emoji || '📌').slice(0, 4),
+    text:  String(s.text  || '').slice(0, 120),
+    done:  false,
+  }));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DATE HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+
+export function getDueDiff(dueDateStr) {
+  if (!dueDateStr) return null;
+  const diff = Math.ceil((new Date(dueDateStr) - new Date()) / 86400000);
+  return diff;
+}
+
+export function formatDueLabel(dueDateStr) {
+  const diff = getDueDiff(dueDateStr);
+  if (diff === null)  return 'No deadline';
+  if (diff < -1)      return `Overdue by ${Math.abs(diff)}d ⚠️`;
+  if (diff === -1)    return 'Due yesterday ⚠️';
+  if (diff === 0)     return 'Due TODAY 🔥';
+  if (diff === 1)     return 'Due TOMORROW ⚡';
+  if (diff <= 3)      return `Due in ${diff} days ⚡`;
+  return `Due in ${diff} days`;
+}
+
+export function getDueColor(dueDateStr) {
+  const diff = getDueDiff(dueDateStr);
+  if (diff === null)  return 'var(--ink-mid)';
+  if (diff < 0)       return '#E8392A';   // red  — overdue
+  if (diff === 0)     return '#E8392A';   // red  — today
+  if (diff <= 2)      return '#f59e0b';   // amber — very soon
+  return 'var(--blue-mid)';              // blue  — comfortable
+}

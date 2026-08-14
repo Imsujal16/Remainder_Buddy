@@ -12,6 +12,7 @@ import { playNavigationSound } from './sound.js';
 import { renderVaultTab, wireVaultEvents, resetVaultState, inferBatchFromSection } from './vault.js';
 import { mountAuthCard } from './auth-ui.js';
 import { mountCommunityFeed } from './community-ui.js';
+import { mountClassroomFeed } from './classroom-ui.js';
 
 const DAY_NAMES  = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAY_SHORT  = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -23,7 +24,7 @@ let state = {
   sections: [],
   selectedSection: null,
   chosenSubjects: null,   // null = show all; array of strings = show only those
-  activeTab: 'today',    // 'today' | 'week' | 'upload' | 'vault' | 'profile' | 'community'
+  activeTab: 'today',    // 'today' | 'week' | 'upload' | 'vault' | 'profile' | 'community' | 'tasks'
 };
 
 let clockInterval = null;
@@ -211,6 +212,7 @@ function renderTabContent(tab, todayR, nextUp) {
   if (tab === 'vault')     return renderVaultTab(state.selectedSection);
   if (tab === 'upload' || tab === 'profile') return renderSettingsTab();
   if (tab === 'community') return `<div id="community-mount" style="flex:1;display:flex;flex-direction:column;"></div>`;
+  if (tab === 'tasks')     return `<div id="classroom-mount" style="flex:1;display:flex;flex-direction:column;"></div>`;
   return '';
 }
 
@@ -548,12 +550,12 @@ function renderNav() {
     { id: 'week',      icon: '📅', label: 'WEEK'     },
     { id: 'vault',     icon: '📚', label: 'VAULT'    },
     { id: 'community', icon: '🕸️', label: 'WEB'      },
-    { id: 'profile',   icon: '⚙️', label: 'SETTINGS' },
+    { id: 'tasks',     icon: '📋', label: 'TASKS'    },
   ];
   return `
     <div class="comic-nav">
       ${items.map(i => `
-        <div class="comic-nav-item ${state.activeTab === i.id || (i.id === 'profile' && state.activeTab === 'upload') ? 'active' : ''}" data-nav="${i.id}">
+        <div class="comic-nav-item ${state.activeTab === i.id ? 'active' : ''}" data-nav="${i.id}">
           <span class="nav-icon">${i.icon}</span>
           <span class="nav-label">${i.label}</span>
         </div>
@@ -698,9 +700,13 @@ function wireEvents() {
   // Community tab — mount the feed
   if (state.activeTab === 'community') {
     const mount = dashContainer.querySelector('#community-mount');
-    if (mount) {
-      mountCommunityFeed(mount);
-    }
+    if (mount) mountCommunityFeed(mount);
+  }
+
+  // Tasks tab — mount Google Classroom feed
+  if (state.activeTab === 'tasks') {
+    const mount = dashContainer.querySelector('#classroom-mount');
+    if (mount) mountClassroomFeed(mount);
   }
 
   // Settings icon — opens profile tab

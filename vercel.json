@@ -2,6 +2,12 @@
   "functions": {
     "api/notify.js": {
       "maxDuration": 30
+    },
+    "api/gemini-proxy.js": {
+      "maxDuration": 15
+    },
+    "api/assignment-reminders.js": {
+      "maxDuration": 30
     }
   },
   "headers": [
