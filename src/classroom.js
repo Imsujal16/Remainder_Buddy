@@ -43,6 +43,7 @@ const CLASSROOM_API  = 'https://classroom.googleapis.com/v1';
 const TOKEN_KEY      = 'gclass_token';
 const EXPIRY_KEY     = 'gclass_token_expiry';
 const CACHE_KEY      = 'gclass_assignments_cache';
+const CONNECTED_KEY  = 'gclass_ever_connected'; // persists until explicit disconnect
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TOKEN MANAGEMENT
@@ -50,24 +51,18 @@ const CACHE_KEY      = 'gclass_assignments_cache';
 
 /**
  * Trigger Google OAuth popup with Classroom scopes.
- * Stores access token in localStorage (persists across PWA sessions, expires in 58 min).
+ * Stores access token in localStorage (persists across PWA sessions).
  */
 export async function connectClassroom() {
-  const provider = new GoogleAuthProvider();
-  provider.addScope('https://www.googleapis.com/auth/classroom.courses.readonly');
-  provider.addScope('https://www.googleapis.com/auth/classroom.coursework.me.readonly');
-  provider.addScope('https://www.googleapis.com/auth/classroom.student-submissions.me.readonly');
-  provider.addScope('https://www.googleapis.com/auth/classroom.coursework.me'); // write — for Turn In
-  provider.setCustomParameters({ prompt: 'consent' }); // Force consent so we always get a token
-
+  const provider = _buildClassroomProvider('consent');
   try {
     const result     = await signInWithPopup(_auth, provider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     const token      = credential?.accessToken;
     if (!token) throw new Error('No access token returned');
 
-    localStorage.setItem(TOKEN_KEY,  token);
-    localStorage.setItem(EXPIRY_KEY, String(Date.now() + 110 * 60 * 1000)); // 110 min (Google tokens ~60-90min real life)
+    _storeToken(token);
+    localStorage.setItem(CONNECTED_KEY, '1'); // Mark as ever-connected
 
     return { success: true, token };
   } catch (err) {
@@ -80,15 +75,45 @@ export async function connectClassroom() {
   }
 }
 
-/** Returns the stored access token if still valid, otherwise null. */
+/**
+ * Attempt a SILENT re-auth without showing any UI.
+ * Works as long as the user has an active Google session in the browser.
+ * Returns true on success, false if user interaction is needed.
+ */
+export async function silentRefreshClassroomToken() {
+  if (!hasEverConnected()) return false;
+  try {
+    const provider = _buildClassroomProvider('none'); // prompt:none = no UI
+    const result     = await signInWithPopup(_auth, provider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    const token      = credential?.accessToken;
+    if (!token) return false;
+    _storeToken(token);
+    console.log('[CLASSROOM] Token silently refreshed ✅');
+    return true;
+  } catch (err) {
+    console.warn('[CLASSROOM] Silent refresh failed:', err.code);
+    return false;
+  }
+}
+
+/** Returns the current stored token regardless of expiry (caller decides if stale is ok) */
+export function getRawClassroomToken() {
+  return localStorage.getItem(TOKEN_KEY) || null;
+}
+
+/** Returns token only if still within expiry + 10min grace window */
 export function getClassroomToken() {
   const token  = localStorage.getItem(TOKEN_KEY);
   const expiry = parseInt(localStorage.getItem(EXPIRY_KEY) || '0', 10);
   if (!token) return null;
-  // Allow a 10-min grace window past expiry before forcing reconnect
-  // (Google tokens often last slightly longer than stated)
-  if (Date.now() > expiry + 10 * 60 * 1000) return null;
+  if (Date.now() > expiry + 10 * 60 * 1000) return null; // Hard expired (>110+10 min)
   return token;
+}
+
+/** True if user has ever connected Classroom (even if token is stale) */
+export function hasEverConnected() {
+  return localStorage.getItem(CONNECTED_KEY) === '1';
 }
 
 export function isClassroomConnected() {
@@ -98,21 +123,48 @@ export function isClassroomConnected() {
 export function disconnectClassroom() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(EXPIRY_KEY);
+  localStorage.removeItem(CONNECTED_KEY); // Full disconnect — user must reconnect manually
   localStorage.removeItem(CACHE_KEY);
+}
+
+// ── Internal helpers ─────────────────────────────────────────────────────────
+function _buildClassroomProvider(prompt) {
+  const p = new GoogleAuthProvider();
+  p.addScope('https://www.googleapis.com/auth/classroom.courses.readonly');
+  p.addScope('https://www.googleapis.com/auth/classroom.coursework.me.readonly');
+  p.addScope('https://www.googleapis.com/auth/classroom.student-submissions.me.readonly');
+  p.addScope('https://www.googleapis.com/auth/classroom.coursework.me');
+  p.setCustomParameters({ prompt });
+  return p;
+}
+
+function _storeToken(token) {
+  localStorage.setItem(TOKEN_KEY,  token);
+  localStorage.setItem(EXPIRY_KEY, String(Date.now() + 110 * 60 * 1000)); // 110 min
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GOOGLE CLASSROOM API CALLS
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function apiGet(path, token) {
+async function apiGet(path, token, _isRetry = false) {
   const res = await fetch(`${CLASSROOM_API}${path}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (res.status === 401) {
-    // Clear the expired token from localStorage (not sessionStorage)
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(EXPIRY_KEY);
+
+    if (!_isRetry) {
+      // Try silent refresh once before giving up
+      console.log('[CLASSROOM] 401 received — attempting silent token refresh…');
+      const refreshed = await silentRefreshClassroomToken();
+      if (refreshed) {
+        const newToken = localStorage.getItem(TOKEN_KEY);
+        return apiGet(path, newToken, true); // retry once with fresh token
+      }
+    }
+
     throw new Error('CLASSROOM_TOKEN_EXPIRED');
   }
   if (res.status === 403) {

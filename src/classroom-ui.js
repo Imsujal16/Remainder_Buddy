@@ -13,6 +13,7 @@ import {
   syncClassroom, getCachedAssignments, getAssignmentsFromFirestore,
   markAssignmentDone, saveAISteps, toggleAIStep,
   generateAISteps, turnInAssignment,
+  silentRefreshClassroomToken, hasEverConnected,
   formatDueLabel, getDueColor, getDueDiff,
 } from './classroom.js';
 import { getCurrentUser, isSignedIn } from './auth.js';
@@ -43,7 +44,25 @@ async function _loadAndRender(container) {
     return;
   }
 
-  if (!isClassroomConnected()) {
+  // If token expired but user previously connected → try silent refresh first
+  if (!isClassroomConnected() && hasEverConnected()) {
+    _setBodyLoading(container, '🔄 REFRESHING SESSION…');
+    const refreshed = await silentRefreshClassroomToken();
+    if (!refreshed) {
+      // Silent refresh failed — show cached data if available, else disconnect screen
+      const cache = getCachedAssignments();
+      if (cache?.assignments?.length > 0) {
+        _assignments = cache.assignments;
+        _renderFeed(container, cache.syncedAt);
+        renderToast('Reconnect Needed 🔄', 'Tap SYNC NOW to refresh your session.', '⚠️', 6000);
+      } else {
+        container.innerHTML = renderDisconnectedState();
+        _wireConnectBtn(container);
+      }
+      return;
+    }
+    // Silent refresh succeeded — continue normally
+  } else if (!isClassroomConnected()) {
     container.innerHTML = renderDisconnectedState();
     _wireConnectBtn(container);
     return;
