@@ -7,26 +7,61 @@ desktop.ini
 .vscode/
 *.code-workspace
 
-# Node (if any tooling added later)
+# Node
 node_modules/
 npm-debug.log*
 
-# Temp / scratch scripts & automation
-*.ps1
-*.log
-active_users*.js
-send_update_notification.js
-capture_screenshots.js
-generate_gif.py
-
-# Environment variables & secrets
+# ─────────────────────────────────────────────
+# 🔐 Secrets — NEVER commit these
+# ─────────────────────────────────────────────
 .env
 .env.*
-
-# 🔐 Firebase Service Account — NEVER commit these
 serviceAccountKey.json
 serviceAccountKey.json.json
 *.json.json
 
-# Sensitive / large binary screenshots (keep sprites, ignore reference screenshots)
+# ─────────────────────────────────────────────
+# 🛠️ Dev / Admin / Debug scripts — local only
+# ─────────────────────────────────────────────
+active_users*.js
+send_update_notification.js
+notifier.js
+test.js
+test*.js
+test_send_notification.js
+verify_animations.js
+capture_screenshots.js
+capture_clean_screens.py
+record_*.py
+record_webapp_gif.py
+record_v4_master_gif.py
+generate_gif.py
+generate_post_assets.py
+
+# ─────────────────────────────────────────────
+# 📁 Local-only directories
+# ─────────────────────────────────────────────
+linkedin_assets/
+v4_launch_assets/
+verify_assets/
+inspect_frames/
+v4_frames/
+
+# ─────────────────────────────────────────────
+# 📊 Raw college data files — not app code
+# ─────────────────────────────────────────────
+*.xlsx
+dump.txt
+sample_tt.json
+
+# ─────────────────────────────────────────────
+# 🖼️ Large binary blobs — bloat git history
+# ─────────────────────────────────────────────
+spider_sense_demo.gif
 Screenshot*.png
+
+# ─────────────────────────────────────────────
+# ⚙️ Misc
+# ─────────────────────────────────────────────
+*.ps1
+*.log
