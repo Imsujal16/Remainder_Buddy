@@ -202,6 +202,22 @@ function renderAssignmentCard(a, isCompact = false) {
             <div style="height:100%;width:${Math.round(completedSteps / a.aiSteps.length * 100)}%;background:var(--blue-mid);transition:width 0.3s;"></div>
           </div>
         </div>
+
+        ${a.aiSummary ? `
+          <!-- What's being asked -->
+          <div style="margin-bottom:7px;padding:8px 10px;background:rgba(59,130,246,0.07);border:1.5px solid var(--blue-mid);border-radius:6px;position:relative;z-index:1;">
+            <div class="font-bangers" style="font-size:0.58rem;letter-spacing:0.1em;color:var(--blue-mid);margin-bottom:2px;">📋 WHAT'S BEING ASKED</div>
+            <div class="font-comic" style="font-size:0.75rem;font-weight:700;color:var(--ink);line-height:1.5;">${_escHtml(a.aiSummary)}</div>
+          </div>
+        ` : ''}
+
+        ${a.aiSolutionBrief ? `
+          <!-- Solution approach -->
+          <div style="margin-bottom:9px;padding:8px 10px;background:rgba(34,197,94,0.07);border:1.5px solid #22c55e;border-radius:6px;position:relative;z-index:1;">
+            <div class="font-bangers" style="font-size:0.58rem;letter-spacing:0.1em;color:#16a34a;margin-bottom:2px;">🧠 HOW TO APPROACH</div>
+            <div class="font-comic" style="font-size:0.75rem;font-weight:700;color:var(--ink);line-height:1.5;">${_escHtml(a.aiSolutionBrief)}</div>
+          </div>
+        ` : ''}
         <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:10px;position:relative;z-index:1;">
           ${a.aiSteps.map((step, idx) => `
             <label class="ai-step-row" data-assignment-id="${a.id}" data-step-idx="${idx}"
@@ -433,12 +449,16 @@ function _wireFeedEvents(container) {
       btn.textContent = '🧠 ANALYZING…';
 
       try {
-        const steps = await generateAISteps(a);
-        if (!steps.length) throw new Error('No steps returned');
+        const result = await generateAISteps(a);
+        const { steps, summary = '', solutionBrief = '' } = result;
+        if (!steps?.length) throw new Error('No steps returned');
 
-        await saveAISteps(uid, id, steps);
-        _assignments = _assignments.map(x => x.id === id ? { ...x, aiSteps: steps } : x);
-        renderToast('AI Plan Ready! 🧠', `${steps.length} steps generated for "${a.title}"`, '⚡', 4000);
+        await saveAISteps(uid, id, steps, summary, solutionBrief);
+        _assignments = _assignments.map(x => x.id === id
+          ? { ...x, aiSteps: steps, aiSummary: summary, aiSolutionBrief: solutionBrief }
+          : x
+        );
+        renderToast('AI Plan Ready! 🧠', `Spider-Plan generated for "${a.title}"`, '⚡', 4000);
         _renderFeed(container, null);
       } catch (e) {
         console.error('[CLASSROOM-UI] AI error:', e);
@@ -448,6 +468,7 @@ function _wireFeedEvents(container) {
       }
     });
   });
+
 
   // AI Step checkbox toggle
   container.querySelectorAll('.ai-step-row').forEach(row => {

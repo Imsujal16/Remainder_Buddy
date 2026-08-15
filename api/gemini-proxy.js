@@ -24,8 +24,8 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST')   return res.status(405).json({ error: 'Method not allowed' });
 
 
-  const { title, courseName, description, dueDate } = req.body || {};
-  if (!title) return res.status(400).json({ error: 'title is required', steps: [] });
+  const { title, courseName, description, dueDate, materials } = req.body || {};
+  if (!title) return res.status(400).json({ error: 'title is required' });
 
   // ── Build due-date string ─────────────────────────────────────────────────
   let dueStr = 'soon';
@@ -37,23 +37,37 @@ module.exports = async function handler(req, res) {
     } catch { /* ignore */ }
   }
 
+  // ── Build context block ───────────────────────────────────────────────────
+  const descBlock = description?.trim()
+    ? `Description:\n${description.slice(0, 800)}`
+    : 'Description: (not provided — infer from title and course)';
+
+  const materialsBlock = (materials && materials.length > 0)
+    ? `\nAttached Materials / Links:\n${materials.slice(0, 5).map(m => `- ${m}`).join('\n')}`
+    : '';
+
   // ── Prompt ───────────────────────────────────────────────────────────────
-  const prompt = `You are a smart academic assistant for Indian engineering college students at BMU (BML Munjal University).
+  const prompt = `You are an expert academic assistant helping Indian engineering students at BMU (BML Munjal University).
 
 Assignment: "${title}"
-Course: ${courseName || 'Unknown Course'}
-Description: ${description ? description.slice(0, 400) : 'No description provided.'}
+Course: ${courseName || 'Engineering'}
 Deadline: ${dueStr}
+${descBlock}${materialsBlock}
 
-Create 4-6 specific, actionable steps a student should follow to complete this assignment on time.
-Each step must be concrete and relevant to THIS specific assignment — not generic advice.
-Steps should be in the order a student should tackle them.
+Analyze this assignment carefully and respond with a JSON object (NOT an array) with exactly these 3 keys:
 
-Respond ONLY with a valid JSON array. No explanation, no markdown, no code fences.
-Each item must have: "emoji" (1 relevant emoji) and "text" (the step, ≤ 12 words).
+1. "summary": 1-2 sentence plain English summary of WHAT is being asked. Be specific to this assignment — no vague filler.
+2. "solutionBrief": 2-3 sentence approach the student should take. Mention specific concepts, techniques, or tools relevant to this assignment.
+3. "steps": Array of 4-6 actionable steps to complete the assignment. Each step: {"emoji": "1 emoji", "text": "step ≤ 15 words"}.
 
-Example:
-[{"emoji":"📖","text":"Read Chapter 4 on linked lists"},{"emoji":"✏️","text":"Sketch the algorithm with pen and paper"}]`;
+Rules:
+- Be SPECIFIC to this exact assignment — no generic "plan your work" advice.
+- Use correct engineering/CS/science terminology relevant to the course.
+- Steps must be in order of execution.
+- Respond ONLY with valid JSON. No markdown, no code fences, no explanation.
+
+Example format:
+{"summary":"Build a binary search tree from scratch and implement insert, delete and search operations in C++.","solutionBrief":"Start by designing the BST Node struct, then implement recursive insert and search methods. For delete, handle all 3 cases: leaf, one child, two children.","steps":[{"emoji":"📐","text":"Draw BST structure and define Node class with left/right pointers"},{"emoji":"⌨️","text":"Implement recursive insert() with BST ordering property"},{"emoji":"🔍","text":"Write search() returning node pointer or null"},{"emoji":"🗑️","text":"Handle all 3 delete cases: leaf, 1-child, 2-children"},{"emoji":"🧪","text":"Test with edge cases: empty tree, duplicate keys"},{"emoji":"📝","text":"Write brief report explaining time complexity O(log n)"}]}`;
 
   // ── Call OmniKey (Gemini-compatible) ────────────────────────────────────
   const apiUrl = `${OMNIKEY_ENDPOINT}?key=${OMNIKEY_KEY}`;
@@ -65,11 +79,11 @@ Example:
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         systemInstruction: {
-          parts: [{ text: 'You are a smart academic task assistant for Indian engineering students. Always respond with valid JSON only.' }],
+          parts: [{ text: 'You are an expert academic assistant for Indian engineering students. Always respond with valid JSON only. Never use markdown fences.' }],
         },
         generationConfig: {
-          temperature:     0.65,
-          maxOutputTokens: 512,
+          temperature:     0.6,
+          maxOutputTokens: 900,
           topP:            0.9,
         },
       }),
@@ -81,35 +95,55 @@ Example:
       return res.status(502).json({ error: 'Gemini API error', steps: _fallbackSteps(title) });
     }
 
-    const data = await gemRes.json();
+    const data    = await gemRes.json();
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
-    // Parse JSON — strip any accidental markdown fences
-    const jsonMatch = rawText.match(/\[[\s\S]*\]/);
-    if (!jsonMatch) {
-      console.warn('[GEMINI-PROXY] Could not extract JSON from response:', rawText);
-      return res.status(200).json({ steps: _fallbackSteps(title) });
+    // Try to parse as full object first, fallback to just array
+    const objMatch = rawText.match(/\{[\s\S]*\}/);
+    if (objMatch) {
+      try {
+        const parsed = JSON.parse(objMatch[0]);
+        if (parsed.steps && Array.isArray(parsed.steps)) {
+          const clean = parsed.steps.slice(0, 6).map(s => ({
+            emoji: String(s.emoji || '📌').slice(0, 4),
+            text:  String(s.text  || '').slice(0, 150),
+            done:  false,
+          }));
+          return res.status(200).json({
+            summary:       String(parsed.summary       || '').slice(0, 300),
+            solutionBrief: String(parsed.solutionBrief || '').slice(0, 400),
+            steps:         clean,
+          });
+        }
+      } catch { /* fall through */ }
     }
 
-    const steps = JSON.parse(jsonMatch[0]);
-    if (!Array.isArray(steps) || steps.length === 0) {
-      return res.status(200).json({ steps: _fallbackSteps(title) });
+    // Fallback: old array format
+    const arrMatch = rawText.match(/\[[\s\S]*\]/);
+    if (arrMatch) {
+      try {
+        const steps = JSON.parse(arrMatch[0]);
+        if (Array.isArray(steps) && steps.length > 0) {
+          return res.status(200).json({
+            steps: steps.slice(0, 6).map(s => ({
+              emoji: String(s.emoji || '📌').slice(0, 4),
+              text:  String(s.text  || '').slice(0, 150),
+              done:  false,
+            })),
+          });
+        }
+      } catch { /* fall through */ }
     }
 
-    // Sanitize each step
-    const clean = steps.slice(0, 6).map(s => ({
-      emoji: String(s.emoji || '📌').slice(0, 4),
-      text:  String(s.text  || '').slice(0, 120),
-      done:  false,
-    }));
-
-    return res.status(200).json({ steps: clean });
+    console.warn('[GEMINI-PROXY] Could not extract JSON from response:', rawText);
+    return res.status(200).json({ steps: _fallbackSteps(title) });
 
   } catch (err) {
     console.error('[GEMINI-PROXY] Fetch error:', err);
     return res.status(500).json({ error: err.message, steps: _fallbackSteps(title) });
   }
 };
+
 
 /** Generic fallback if Gemini fails — still useful to the student */
 function _fallbackSteps(title) {

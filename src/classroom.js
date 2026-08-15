@@ -244,7 +244,12 @@ export async function syncClassroom(uid) {
   const existingById  = {};
   if (existingCache?.assignments) {
     for (const a of existingCache.assignments) {
-      existingById[a.id] = { state: a.state, aiSteps: a.aiSteps || [] };
+      existingById[a.id] = {
+        state:          a.state,
+        aiSteps:        a.aiSteps        || [],
+        aiSummary:      a.aiSummary      || '',
+        aiSolutionBrief: a.aiSolutionBrief || '',
+      };
     }
   }
 
@@ -267,17 +272,31 @@ export async function syncClassroom(uid) {
       const finalState = prev?.state === 'DONE' ? 'DONE' : googleState;
       const finalSteps = prev?.aiSteps?.length ? prev.aiSteps : [];
 
+      // Extract material titles/links for richer AI context
+      const materials = [];
+      if (cw.materials) {
+        for (const mat of cw.materials.slice(0, 8)) {
+          if (mat.driveFile?.driveFile?.title) materials.push(mat.driveFile.driveFile.title);
+          else if (mat.link?.url) materials.push(mat.link.url);
+          else if (mat.youtubeVideo?.title) materials.push(`YouTube: ${mat.youtubeVideo.title}`);
+          else if (mat.form?.title) materials.push(`Form: ${mat.form.title}`);
+        }
+      }
+
       assignments.push({
         id:            cw.id,
         courseId:      course.id,
         courseName:    course.name,
         title:         cw.title,
         description:   cw.description || '',
+        materials,                           // ← GC attached files/links for AI context
         dueDate:       dueDate ? dueDate.toISOString() : null,
         link:          cw.alternateLink || '',
-        submissionId,                        // ← needed for Turn In API
+        submissionId,
         state:         finalState,
         aiSteps:       finalSteps,
+        aiSummary:     prev?.aiSummary     || '',
+        aiSolutionBrief: prev?.aiSolutionBrief || '',
         aiGeneratedAt: null,
         reminderSent:  false,
         syncedAt:      new Date().toISOString(),
@@ -416,15 +435,17 @@ export async function markAssignmentDone(uid, assignmentId) {
   }
 }
 
-export async function saveAISteps(uid, assignmentId, steps) {
+export async function saveAISteps(uid, assignmentId, steps, summary = '', solutionBrief = '') {
   try {
     if (uid) {
       await updateDoc(doc(_db, 'users', uid, 'assignments', assignmentId), {
         aiSteps: steps,
+        aiSummary: summary,
+        aiSolutionBrief: solutionBrief,
         aiGeneratedAt: serverTimestamp(),
       });
     }
-    _patchCache(assignmentId, { aiSteps: steps });
+    _patchCache(assignmentId, { aiSteps: steps, aiSummary: summary, aiSolutionBrief: solutionBrief });
     return true;
   } catch (e) {
     console.warn('[CLASSROOM] saveAISteps error:', e);
@@ -465,14 +486,21 @@ export async function generateAISteps(assignment) {
         courseName:  assignment.courseName,
         description: assignment.description,
         dueDate:     assignment.dueDate,
+        materials:   assignment.materials || [],
       }),
     });
     if (res.ok) {
       const data = await res.json();
-      if (data.steps && data.steps.length > 0) return data.steps;
+      if (data.steps && data.steps.length > 0) {
+        return {
+          steps:         data.steps,
+          summary:       data.summary       || '',
+          solutionBrief: data.solutionBrief || '',
+        };
+      }
     }
   } catch (_) {
-    // Falls through to direct OmniKey call (for local testing)
+    // Falls through to direct OmniKey call
   }
 
   // Direct OmniKey Call (Local Dev / Fallback)
@@ -488,22 +516,27 @@ export async function generateAISteps(assignment) {
     } catch { /* ignore */ }
   }
 
-  const prompt = `You are a smart academic assistant for Indian engineering college students at BMU (BML Munjal University).
+  const descBlock = assignment.description?.trim()
+    ? `Description:\n${assignment.description.slice(0, 800)}`
+    : 'Description: (not provided — infer from title and course)';
+
+  const materialsBlock = (assignment.materials?.length > 0)
+    ? `\nAttached Materials:\n${assignment.materials.slice(0, 5).map(m => `- ${m}`).join('\n')}`
+    : '';
+
+  const prompt = `You are an expert academic assistant helping Indian engineering students at BMU (BML Munjal University).
 
 Assignment: "${assignment.title}"
-Course: ${assignment.courseName || 'Unknown Course'}
-Description: ${assignment.description ? assignment.description.slice(0, 400) : 'No description provided.'}
+Course: ${assignment.courseName || 'Engineering'}
 Deadline: ${dueStr}
+${descBlock}${materialsBlock}
 
-Create 4-6 specific, actionable steps a student should follow to complete this assignment on time.
-Each step must be concrete and relevant to THIS specific assignment — not generic advice.
-Steps should be in the order a student should tackle them.
+Respond with a JSON object with exactly 3 keys:
+1. "summary": 1-2 sentences — what exactly is being asked.
+2. "solutionBrief": 2-3 sentences — specific approach, tools, concepts to use.
+3. "steps": 4-6 actionable steps. Each: {"emoji":"1 emoji","text":"step ≤ 15 words"}.
 
-Respond ONLY with a valid JSON array. No explanation, no markdown, no code fences.
-Each item must have: "emoji" (1 relevant emoji) and "text" (the step, ≤ 12 words).
-
-Example:
-[{"emoji":"📖","text":"Read Chapter 4 on linked lists"},{"emoji":"✏️","text":"Sketch the algorithm with pen and paper"}]`;
+Respond ONLY with valid JSON. No markdown, no code fences.`;
 
   const apiUrl = `${OMNIKEY_ENDPOINT}?key=${OMNIKEY_KEY}`;
   const gemRes = await fetch(apiUrl, {
@@ -512,27 +545,44 @@ Example:
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       systemInstruction: {
-        parts: [{ text: 'You are a smart academic task assistant for Indian engineering students. Always respond with valid JSON only.' }],
+        parts: [{ text: 'You are an expert academic assistant for Indian engineering students. Always respond with valid JSON only. Never use markdown fences.' }],
       },
-      generationConfig: {
-        temperature:     0.65,
-        maxOutputTokens: 512,
-        topP:            0.9,
-      },
+      generationConfig: { temperature: 0.6, maxOutputTokens: 900, topP: 0.9 },
     }),
   });
 
   if (!gemRes.ok) throw new Error(`AI error: ${gemRes.status}`);
-  const data = await gemRes.json();
+  const data    = await gemRes.json();
   const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+  // Try full object format
+  const objMatch = rawText.match(/\{[\s\S]*\}/);
+  if (objMatch) {
+    try {
+      const parsed = JSON.parse(objMatch[0]);
+      if (parsed.steps && Array.isArray(parsed.steps)) {
+        return {
+          steps:         parsed.steps.slice(0, 6).map(s => ({ emoji: String(s.emoji||'📌').slice(0,4), text: String(s.text||'').slice(0,150), done: false })),
+          summary:       String(parsed.summary       || '').slice(0, 300),
+          solutionBrief: String(parsed.solutionBrief || '').slice(0, 400),
+        };
+      }
+    } catch { /* fall through */ }
+  }
+
+  // Fallback: old array format
   const jsonMatch = rawText.match(/\[[\s\S]*\]/);
   if (!jsonMatch) throw new Error('Invalid AI response format');
   const steps = JSON.parse(jsonMatch[0]);
-  return (steps || []).slice(0, 6).map(s => ({
-    emoji: String(s.emoji || '📌').slice(0, 4),
-    text:  String(s.text  || '').slice(0, 120),
-    done:  false,
-  }));
+  return {
+    steps: (steps || []).slice(0, 6).map(s => ({
+      emoji: String(s.emoji || '📌').slice(0, 4),
+      text:  String(s.text  || '').slice(0, 150),
+      done:  false,
+    })),
+    summary:       '',
+    solutionBrief: '',
+  };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
