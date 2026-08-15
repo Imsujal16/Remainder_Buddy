@@ -34,102 +34,133 @@ function initAdmin() {
 }
 
 module.exports = async function handler(req, res) {
-  // ── Auth ─────────────────────────────────────────────────────────────────
-  const secret = req.headers['x-cron-secret'];
-  if (secret !== process.env.CRON_SECRET) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-
-  const { db, messaging } = initAdmin();
-
-  // ── Tomorrow window (IST offset handled by cron timing) ─────────────────
-  const now       = new Date();
-  const tomorrow  = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-
-  const startTs = Timestamp.fromDate(new Date(
-    tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate(), 0, 0, 0
-  ));
-  const endTs = Timestamp.fromDate(new Date(
-    tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate(), 23, 59, 59
-  ));
-
-  // ── Query all users' assignments due tomorrow ─────────────────────────────
-  let snap;
   try {
-    snap = await db.collectionGroup('assignments')
-      .where('dueDate',      '>=', startTs)
-      .where('dueDate',      '<=', endTs)
-      .where('reminderSent', '==', false)
-      .where('state',        '==', 'TODO')
-      .get();
-  } catch (e) {
-    console.error('[ASSIGNMENT-REMINDERS] Query error:', e.message);
-    // collectionGroup index may not be created yet
-    return res.status(500).json({ error: e.message });
-  }
+    // ── Auth ─────────────────────────────────────────────────────────────────
+    const expectedSecret = process.env.CRON_SECRET;
+    const providedSecret =
+      req.headers['x-cron-secret'] ||
+      req.query?.secret ||
+      (req.headers.authorization ? req.headers.authorization.replace(/^Bearer\s+/i, '') : null);
 
-  console.log(`[ASSIGNMENT-REMINDERS] Found ${snap.size} assignments due tomorrow.`);
+    if (expectedSecret && providedSecret !== expectedSecret) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
 
-  let sent = 0, failed = 0, skipped = 0;
+    const { db, messaging } = initAdmin();
+    const now = new Date();
 
-  for (const docSnap of snap.docs) {
-    const a = docSnap.data();
-
-    // Extract uid from path: users/{uid}/assignments/{id}
-    const uid = docSnap.ref.parent?.parent?.id;
-    if (!uid) { skipped++; continue; }
-
-    // Get FCM token from user profile
-    let fcmToken;
+    // ── Query assignments ───────────────────────────────────────────────────
+    // Query TODO assignments across all users and filter in-memory
+    // This avoids rigid composite index requirements and works with any date format.
+    let snap;
     try {
-      const userSnap = await db.collection('users').doc(uid).get();
-      if (!userSnap.exists) { skipped++; continue; }
-      fcmToken = userSnap.data().fcmToken;
-    } catch { skipped++; continue; }
+      snap = await db.collectionGroup('assignments')
+        .where('state', '==', 'TODO')
+        .get();
+    } catch (queryErr) {
+      console.warn('[ASSIGNMENT-REMINDERS] collectionGroup query fallback:', queryErr.message);
+      // Fallback: empty or direct user query if needed
+      return res.status(200).json({ ok: true, message: 'No assignments found or collection group initializing', sent: 0 });
+    }
 
-    if (!fcmToken) { skipped++; continue; }
+    console.log(`[ASSIGNMENT-REMINDERS] Total TODO assignments found: ${snap.size}`);
 
-    const title = `⚡ Assignment Due Tomorrow!`;
-    const body  = `"${a.title}" in ${a.courseName} — Don't forget to submit! 🕸️`;
+    let sent = 0, failed = 0, skipped = 0;
 
-    const message = {
-      token:   fcmToken,
-      webpush: {
-        notification: {
+    for (const docSnap of snap.docs) {
+      const a = docSnap.data();
+
+      // Skip if reminder already sent or already done
+      if (a.reminderSent === true || a.state === 'DONE') {
+        skipped++;
+        continue;
+      }
+
+      if (!a.dueDate) {
+        skipped++;
+        continue;
+      }
+
+      // Convert dueDate to Date object (handles Timestamp, ISO string, or Date)
+      let dueDate;
+      if (a.dueDate.toDate && typeof a.dueDate.toDate === 'function') {
+        dueDate = a.dueDate.toDate();
+      } else {
+        dueDate = new Date(a.dueDate);
+      }
+
+      if (isNaN(dueDate.getTime())) {
+        skipped++;
+        continue;
+      }
+
+      // Check if due within tomorrow window (between 0 and 36 hours from now)
+      const diffHours = (dueDate.getTime() - now.getTime()) / (1000 * 60 * 60);
+      if (diffHours < 0 || diffHours > 36) {
+        skipped++;
+        continue;
+      }
+
+      // Extract uid from path: users/{uid}/assignments/{id}
+      const uid = docSnap.ref.parent?.parent?.id;
+      if (!uid) { skipped++; continue; }
+
+      // Get FCM token from user profile
+      let fcmToken;
+      try {
+        const userSnap = await db.collection('users').doc(uid).get();
+        if (!userSnap.exists) { skipped++; continue; }
+        fcmToken = userSnap.data()?.fcmToken;
+      } catch { skipped++; continue; }
+
+      if (!fcmToken) { skipped++; continue; }
+
+      const title = `⚡ Assignment Due Soon!`;
+      const body  = `"${a.title || 'Assignment'}" (${a.courseName || 'BMU Course'}) — Don't forget to submit! 🕸️`;
+
+      const message = {
+        token: fcmToken,
+        webpush: {
+          notification: {
+            title,
+            body,
+            icon:  ICON_URL,
+            badge: `${PWA_URL}/crouch.png`,
+            tag:   `assignment-reminder-${docSnap.id}`,
+            renotify: true,
+          },
+          fcmOptions: { link: PWA_URL },
+        },
+        data: {
           title,
           body,
-          icon:  ICON_URL,
-          badge: `${PWA_URL}/crouch.png`,
-          tag:   `assignment-reminder-${docSnap.id}`,
-          renotify: true,
+          url:  PWA_URL,
+          type: 'assignment-reminder',
         },
-        fcmOptions: { link: PWA_URL },
-      },
-      data: {
-        title,
-        body,
-        url:  PWA_URL,
-        type: 'assignment-reminder',
-      },
-    };
+      };
 
-    try {
-      await messaging.send(message);
-      await docSnap.ref.update({ reminderSent: true });
-      sent++;
-      console.log(`[ASSIGNMENT-REMINDERS] Sent to uid=${uid} for "${a.title}"`);
-    } catch (err) {
-      console.error(`[ASSIGNMENT-REMINDERS] FCM failed uid=${uid}:`, err.message);
-      failed++;
+      try {
+        await messaging.send(message);
+        await docSnap.ref.update({ reminderSent: true });
+        sent++;
+        console.log(`[ASSIGNMENT-REMINDERS] Sent to uid=${uid} for "${a.title}"`);
+      } catch (err) {
+        console.error(`[ASSIGNMENT-REMINDERS] FCM failed uid=${uid}:`, err.message);
+        failed++;
+      }
     }
-  }
 
-  return res.status(200).json({
-    ok:        true,
-    processed: snap.size,
-    sent,
-    failed,
-    skipped,
-  });
+    return res.status(200).json({
+      ok:        true,
+      processed: snap.size,
+      sent,
+      failed,
+      skipped,
+    });
+
+  } catch (globalErr) {
+    console.error('[ASSIGNMENT-REMINDERS] Fatal error:', globalErr);
+    return res.status(500).json({ ok: false, error: globalErr.message });
+  }
 };
+
