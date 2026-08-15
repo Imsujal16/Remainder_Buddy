@@ -247,7 +247,19 @@ function renderAssignmentCard(a, isCompact = false) {
                     style="font-size:0.72rem;padding:5px 10px;background:var(--yellow);color:var(--ink);border-color:var(--ink);">
               ⚡ ANALYZE
             </button>
-          ` : ''}
+          ` : (() => {
+            const reCount = a.aiReanalyzeCount || 0;
+            const remaining = 2 - reCount;
+            return remaining > 0 ? `
+              <button class="btn-comic classroom-reanalyze-btn" data-assignment-id="${a.id}"
+                      style="font-size:0.68rem;padding:4px 9px;background:var(--paper-dark);color:var(--ink-mid);border-color:var(--ink-mid);"
+                      title="${remaining} re-analyze left">
+                🔄 RE-ANALYZE (${remaining} left)
+              </button>
+            ` : `
+              <span class="font-comic" style="font-size:0.62rem;color:var(--ink-mid);font-weight:700;opacity:0.7;">🔄 Limit reached</span>
+            `;
+          })()}
           <button class="btn-comic classroom-done-btn" data-assignment-id="${a.id}"
                   style="font-size:0.72rem;padding:5px 10px;background:var(--white);color:var(--ink);">
             ✅ MARK DONE
@@ -465,6 +477,49 @@ function _wireFeedEvents(container) {
         renderToast('AI Failed', 'Check your connection and try again.', '❌', 4000);
         btn.disabled    = false;
         btn.textContent = '⚡ ANALYZE';
+      }
+    });
+  });
+
+  // Re-analyze with AI (max 2 times per assignment)
+  container.querySelectorAll('.classroom-reanalyze-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.assignmentId;
+      const a  = _assignments.find(x => x.id === id);
+      if (!a) return;
+
+      const reCount = a.aiReanalyzeCount || 0;
+      if (reCount >= 2) {
+        renderToast('Limit Reached 🔄', 'Max 2 re-analyses per assignment.', '⚠️', 3000);
+        return;
+      }
+
+      btn.disabled    = true;
+      btn.textContent = '🧠 RE-ANALYZING…';
+
+      try {
+        const result = await generateAISteps(a);
+        const { steps, summary = '', solutionBrief = '' } = result;
+        if (!steps?.length) throw new Error('No steps returned');
+
+        const newCount = reCount + 1;
+        await saveAISteps(uid, id, steps, summary, solutionBrief, newCount);
+        _assignments = _assignments.map(x => x.id === id
+          ? { ...x, aiSteps: steps, aiSummary: summary, aiSolutionBrief: solutionBrief, aiReanalyzeCount: newCount }
+          : x
+        );
+        const left = 2 - newCount;
+        renderToast(
+          'Re-analyzed! 🔄',
+          `Fresh Spider-Plan ready! ${left > 0 ? `${left} re-analyze${left === 1 ? '' : 's'} remaining.` : 'No re-analyses left.'}`,
+          '⚡', 4000
+        );
+        _renderFeed(container, null);
+      } catch (e) {
+        console.error('[CLASSROOM-UI] Re-analyze error:', e);
+        renderToast('AI Failed', 'Check your connection and try again.', '❌', 4000);
+        btn.disabled    = false;
+        btn.textContent = `🔄 RE-ANALYZE (${2 - (a.aiReanalyzeCount || 0)} left)`;
       }
     });
   });

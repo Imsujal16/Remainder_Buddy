@@ -435,17 +435,18 @@ export async function markAssignmentDone(uid, assignmentId) {
   }
 }
 
-export async function saveAISteps(uid, assignmentId, steps, summary = '', solutionBrief = '') {
+export async function saveAISteps(uid, assignmentId, steps, summary = '', solutionBrief = '', reanalyzeCount = 0) {
   try {
     if (uid) {
       await updateDoc(doc(_db, 'users', uid, 'assignments', assignmentId), {
         aiSteps: steps,
         aiSummary: summary,
         aiSolutionBrief: solutionBrief,
+        aiReanalyzeCount: reanalyzeCount,
         aiGeneratedAt: serverTimestamp(),
       });
     }
-    _patchCache(assignmentId, { aiSteps: steps, aiSummary: summary, aiSolutionBrief: solutionBrief });
+    _patchCache(assignmentId, { aiSteps: steps, aiSummary: summary, aiSolutionBrief: solutionBrief, aiReanalyzeCount: reanalyzeCount });
     return true;
   } catch (e) {
     console.warn('[CLASSROOM] saveAISteps error:', e);
