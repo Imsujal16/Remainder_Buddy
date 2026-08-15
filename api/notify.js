@@ -32,7 +32,7 @@ function initAdmin() {
   return { db: getFirestore(), messaging: getMessaging() };
 }
 
-const NOTIFY_BEFORE_MINUTES = 5;
+const NOTIFY_BEFORE_MINUTES = 10;
 const CLASS_HOUR_START      = 6;
 const CLASS_HOUR_END        = 22;
 const SECTIONS_COL          = 'sections';
@@ -40,11 +40,11 @@ const PWA_URL               = 'https://remainder-buddy.vercel.app';
 const ICON_URL              = `${PWA_URL}/app-icon.jpg`;
 
 const FIRST_CLASS_LINES = [
-  { title: 'RISE & THWIP! 🕷️',      body: (s,r) => `First mission of the day — ${s} 📍 ${r} in 5 min. Spider-senses: ACTIVATED!` },
-  { title: 'WITH GREAT POWER... 🕸️', body: (s,r) => `...comes attendance! ${s} · 📍 ${r} starts in 5 min. Don't ghost it, hero!` },
-  { title: '🦸 SUIT UP, HERO!',       body: (s,r) => `Day's first mission: ${s} · 📍 ${r} — 5 min to go!` },
-  { title: 'GOOD MORNING, HERO! ☀️',  body: (s,r) => `${s} · 📍 ${r} in 5 min! Even Spider-Man shows up on time. Mostly.` },
-  { title: 'THWIP THWIP! 🕸️',        body: (s,r) => `First class: ${s} · 📍 ${r} in 5 min. Your city needs you in the lecture hall!` },
+  { title: 'RISE & THWIP! 🕷️',      body: (s,r) => `First mission of the day — ${s} 📍 ${r} in 10 min. Spider-senses: ACTIVATED!` },
+  { title: 'WITH GREAT POWER... 🕸️', body: (s,r) => `...comes attendance! ${s} · 📍 ${r} starts in 10 min. Don't ghost it, hero!` },
+  { title: '🦸 SUIT UP, HERO!',       body: (s,r) => `Day's first mission: ${s} · 📍 ${r} — 10 min to go!` },
+  { title: 'GOOD MORNING, HERO! ☀️',  body: (s,r) => `${s} · 📍 ${r} in 10 min! Even Spider-Man shows up on time. Mostly.` },
+  { title: 'THWIP THWIP! 🕸️',        body: (s,r) => `First class: ${s} · 📍 ${r} in 10 min. Your city needs you in the lecture hall!` },
 ];
 
 /**
@@ -133,7 +133,7 @@ function buildMessage(token, r) {
     token,
     webpush: {
       notification: {
-        title: 'THWIP! 🕷️', body: `${lab}${display} starts in 5 min 📍 ${room}`,
+        title: 'THWIP! 🕷️', body: `${lab}${display} starts in 10 min 📍 ${room}`,
         icon: ICON_URL, badge: ICON_URL,
         tag: `thwip-${r.day}-${r.hour}-${r.minute}`,
       },
