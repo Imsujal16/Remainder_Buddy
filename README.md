@@ -1,55 +1,104 @@
-# 🕷️ Spider-Sense — THWIP!
+# 🕷️ Spider-Sense — The Campus Superhero OS (v4.0)
 
-> *"With great timetables come great reminders."*
+> *"No matter how many hits you take, you always find a way to come back."* 💥
+> 
+> **Built by a student, for the students — completely independent and 10x more powerful! ⚡**
 
-A **Spider-Man comic-book themed Progressive Web App (PWA)** that turns complex, multi-section university timetables into smart, automated 5-minute class alerts and daily hero schedules.
-
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-brightgreen?style=for-the-badge&logo=vercel)](https://remainder-buddy.vercel.app)
+[![Live App](https://img.shields.io/badge/Live_App-Vercel-brightgreen?style=for-the-badge&logo=vercel)](https://remainder-buddy.vercel.app)
 [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?style=for-the-badge&logo=github)](https://github.com/Imsujal16/Remainder_Buddy)
+[![PWA](https://img.shields.io/badge/PWA-Ready-orange?style=for-the-badge&logo=pwa)](https://remainder-buddy.vercel.app)
+[![Tech](https://img.shields.io/badge/100%25-Vanilla_Stack-yellow?style=for-the-badge&logo=javascript)](https://remainder-buddy.vercel.app)
+[![License](https://img.shields.io/badge/License-MIT-red?style=for-the-badge)](LICENSE)
 
 ---
 
-## 📽️ Live Application Demo
+## 📽️ Live Application Demo (v4.0)
 
-![Spider-Sense Demo](./assets/demo.gif)
-
----
-
-## 📸 Screen Highlights
-
-| 🦸‍♂️ 01. Welcome Screen | 🎨 02. Elective Subject Customizer | 📋 03. Today's Missions Dashboard |
-|:---:|:---:|:---:|
-| ![Welcome Screen](./assets/welcome_screen.png) | ![Subject Customizer](./assets/subject_customization.png) | ![Live Dashboard](./assets/dashboard_today.png) |
+![Spider-Sense v4.0 Live Demo](./assets/demo.gif)
 
 ---
 
-## ✨ Key Features
+## ⚡ The Superhero Arsenal (v4.0 Features)
 
-- 🕷️ **Full Comic-Book Aesthetic** — Asymmetric panels, halftone dot patterns, speech bubbles, bold ink borders, and action bursts.
-- 🦸‍♂️ **9 Dynamic Spider-Man Sprites** — Rotating high-res comic poses (`sp_action`, `sp_thinking`, `sp_leap`, `sp_crouch_web`, `sp_swing_classic`, `upside_down`, `swing1`, `swing2`, `crouch`).
-- ⚡ **Instant Asset Preloading** — Preloads all sprite assets into browser RAM on startup for 0ms transition delays.
-- 📑 **Client-Side `.xlsx` Parser** — Drag-and-drop parsing of multi-section binary Excel timetables directly in the browser via SheetJS.
-- 🎯 **Elective Choice Grouping** — Intelligently detects and merges overlapping elective slots (e.g., AD&ST / BDA / SAD / CE&DHA) into clean single-choice selectors.
-- 🔔 **Serverless Background Push Notifications** — 5-minute pre-class push alerts powered by Vercel Cron jobs & Firebase Cloud Messaging (FCM).
-- 🌅 **Rise & Thwip! Greeting** — Dynamic morning motivation card for the first lecture of every day.
-- 📱 **Offline-First PWA** — Custom Service Worker (`sw.js`) with a Cache-First strategy for instant offline loads on iOS & Android.
+### ⏰ 1. Spider-Sense Class Alerts
+- **Lockscreen Push Notifications:** Receive automatic background alerts 5–10 minutes before every lecture or lab.
+- **Exact Room & Lab Coordinates:** Displays room numbers (e.g. *GA202B*, *NB315*) directly on your lockscreen so you never run up the wrong stairs.
+- **Live Countdown Radars:** Hero header with real-time countdown to your upcoming class.
+
+### 🕸️ 2. Spider-Web (Community Hub)
+- **Safe & Anonymous Peer-to-Peer Feed:** Discuss campus life, share memes, and ask academic doubts.
+- **Hero Aliases:** Posts and comments are protected behind random superhero aliases while authenticated via verified `@bmu.edu.in` accounts.
+- **Upvoting & Real-Time Threads:** Community engagement without identity leaks.
+
+### 📚 3. Spider-Vault (Academic Locker)
+- **Centralized Exam Archive:** Instant 1-tap access to Previous Year Question Papers (PYQs), curated notes, and syllabus links.
+- **Subject-Wise Organization:** Clean comic cards categorizing study materials by semester and course.
+
+### 📋 4. Task-Slinger (Google Classroom Sync)
+- **Assignment Tracker:** Direct OAuth sync with Google Classroom to pull upcoming homework, labs, and projects.
+- **Smart AI Action Breakdown:** 1-tap AI analysis breaking complex assignment briefs into bite-sized, actionable milestones.
+- **Deadline Reminders:** Never lose marks to an 11:59 PM submission deadline again.
+
+### 📑 5. Universal Timetable Engine
+- **In-Browser XLSX Parser:** Drag-and-drop university timetable Excel sheets. Uses [SheetJS](https://cdn.sheetjs.com/) for 100% client-side binary parsing.
+- **Smart Elective Filter:** Automatically detects overlapping elective slots (e.g. *ADS / BDA / RTL / CS*) and lets students pick their exact subjects in 1 tap.
+
+### 📱 6. Offline-First Comic PWA
+- **Zero-Bloat Vanilla Architecture:** Blazing fast load times with custom Service Worker caching (`sw.js`).
+- **Comic-Book UI:** Asymmetric comic panels, speech bubbles, halftone dot textures, interactive sound effects (*THWIP!*), and dynamic Spider-Man action poses.
 
 ---
 
-## 🛠️ Tech Stack
+## 🏗️ Technical Architecture
 
-| Layer | Technology |
+Spider-Sense is built entirely on a **100% Vanilla Web Stack** (HTML5, CSS3, ES Modules) paired with a serverless cloud backend.
+
+```mermaid
+graph TD
+    subgraph Client [📱 Student PWA (Vanilla JS + SW)]
+        A[Student Uploads Timetable .xlsx] --> B[SheetJS Client Parser]
+        B --> C[Section & Elective Normalizer]
+        C --> D[Local Cache & IndexedDB]
+        D --> E[Sync Section Doc to Firestore]
+        M[Google Classroom OAuth] --> N[Task-Slinger Dashboard]
+    end
+
+    subgraph Backend [⚡ Serverless Infrastructure]
+        F[Vercel Cron Daemon] -->|Every Minute| G[api/notify.js]
+        G -->|O(sections) Query| H[(Firebase Firestore: sections/)]
+        G -->|HTTP v1 API| I[Firebase Cloud Messaging FCM]
+        K[Google Refresh Token Proxy] -->|Silent Session Refresh| L[api/refresh-token.js]
+    end
+
+    I -->|Lockscreen Push Alert| J[🔔 Student Lockscreen: Room & Class]
+```
+
+### 💡 High-Efficiency Scaling: `O(sections)` Firestore Design
+Instead of creating a Firestore document per student (which requires millions of daily reads), Spider-Sense maps schedules per section:
+- `sections/{sectionId}` stores `{ timetable, tokens: { [token]: { chosenSubjects, name } } }`
+- **Result:** 20 sections = only 20 doc reads per cron tick (~13,200 reads/day).
+- **Zero Server Costs:** Effortlessly serves hundreds of active students well within Firebase's free Spark tier (50,000 reads/day).
+
+---
+
+## 🛠️ Tech Stack & Dependencies
+
+| Area | Technologies |
 |---|---|
-| **Frontend** | Vanilla HTML5, CSS3 (CSS Variables & Keyframes), JavaScript (ES Modules) |
-| **Parsing Engine** | [SheetJS (xlsx)](https://cdn.sheetjs.com/) |
-| **PWA & Offline** | Web App Manifest + Service Worker API |
-| **Push Notifications** | Firebase Cloud Messaging (FCM) Compat SDK |
-| **Backend & Cron** | Vercel Serverless Functions + Vercel Cron |
-| **Typography** | Google Fonts (*Bangers* & *Comic Neue*) |
+| **Frontend Core** | Vanilla HTML5, CSS3 (Custom Variables, Animations), ES6+ JavaScript Modules |
+| **PWA & Offline** | Web App Manifest, Service Worker API, IndexedDB Cache |
+| **Parsing Engine** | [SheetJS (xlsx)](https://cdn.sheetjs.com/) (Loaded via CDN) |
+| **Database & Auth** | Firebase Firestore, Firebase Authentication (Google OAuth), Firebase Cloud Messaging (FCM) |
+| **Serverless & Crons** | Vercel Edge Serverless Functions + Vercel Cron |
+| **AI Integration** | Google Gemini API (via serverless proxy) |
+| **Typography & Audio** | Google Fonts (*Bangers*, *Comic Neue*), Web Audio API |
 
 ---
 
 ## 🚀 Getting Started
+
+### Prerequisites
+- Node.js (v18+) or any static HTTP server (Python, Live Server, `npx serve`).
 
 ### Local Development
 
@@ -59,54 +108,56 @@ A **Spider-Man comic-book themed Progressive Web App (PWA)** that turns complex,
    cd Remainder_Buddy
    ```
 
-2. **Serve locally:**
-   You can open `index.html` directly in your browser, or serve it using Node / Python:
+2. **Run a local server:**
    ```bash
+   # Using npx serve:
    npx serve .
-   # or
+
+   # Or using Python 3:
    python -m http.server 8080
    ```
 
-3. **Access the app:**
-   Open `http://localhost:8080` in your web browser.
+3. **Open the application:**
+   Visit `http://localhost:8080` in your web browser.
 
-> 💡 **Tip:** Add `?reset=1` to the URL to reset local state and replay onboarding from step 0.
+> 💡 **Dev Tip:** Append `?reset=1` to the URL to clear local storage and replay the interactive onboarding flow from step 1.
 
 ---
 
-## 🏗️ Architecture & Notification Pipeline
+## 📂 Project Structure
 
-```mermaid
-graph TD
-    A[Student Uploads .xlsx] --> B[SheetJS Browser Parser]
-    B --> C[Elective Group Detector]
-    C --> D[PWA LocalStorage & SW Cache]
-    D --> E[Sync Timetable to Firebase Firestore]
-    F[Vercel Cron Job - Every Minute] --> G[api/notify.js Serverless Function]
-    G --> H[Query Firestore Schedules]
-    H --> I[Firebase Cloud Messaging API]
-    I --> J[Push Notification to Student's Device 5 Min Before Class]
+```text
+├── api/                       # Vercel Serverless Functions
+│   ├── notify.js              # Cron background notification dispatcher
+│   ├── assignment-reminders.js# Google Classroom deadline alert cron
+│   ├── refresh-token.js       # Silent Google OAuth refresh handler
+│   └── gemini-proxy.js        # AI step breakdown proxy
+├── assets/                    # Tracked demo & promotional media
+│   └── demo.gif               # High-res v4.0 walkthrough demo
+├── src/                       # Application source code
+│   ├── app.js                 # App initialization & router
+│   ├── dashboard.js           # Core comic dashboard & timetable views
+│   ├── community.js           # Spider-Web feed & anonymous threads
+│   ├── classroom.js           # Task-Slinger Google Classroom integration
+│   ├── vault.js               # Spider-Vault PYQs & notes manager
+│   ├── notifications.js       # Web Push & FCM token manager
+│   ├── onboarding.js          # Interactive setup & section picker
+│   ├── xlsx-parser.js         # Client-side Excel parsing engine
+│   ├── sound.js               # Web Audio API comic sound effects
+│   ├── sprite.js              # Dynamic Spider-Man character poses
+│   └── style.css              # Comic-book design system & theme
+├── index.html                 # Main PWA entrypoint
+├── sw.js                      # Service Worker (Cache & Web Push)
+├── manifest.json              # Web App Manifest
+└── vercel.json                # Vercel serverless & cron config
 ```
-
----
-
-## 🚀 Future Roadmap
-
-- 📝 **Assignment Deadline Tracker** — Smart reminders for submission dates and lab reports.
-- 📅 **Exam Countdown Panel** — Mid-term and end-term exam date countdowns with comic progress bars.
-- ✅ **Comic To-Do List** — Built-in task manager with action bursts when completing tasks!
-
----
-
-## ⚠️ Known Limitations & Transparencies
-
-- **Internet Needed for Remote Push:** The PWA UI runs 100% offline, but remote background 5-minute push notifications require network connectivity to arrive from FCM.
-- **iOS Backgrounding:** Android delivers FCM push notifications even if the app process is terminated. iOS requires the PWA to remain in background app refresh state due to Web Push restrictions.
 
 ---
 
 ## 📄 License & Credits
 
-Distributed under the MIT License. Built with 🕸️ by [Sujal](https://github.com/Imsujal16).
+Distributed under the **MIT License**.
 
-> *"With great timetables come great reminders."*
+Built with ❤️ and 🕸️ by **[Sujal](https://github.com/Imsujal16)**.
+
+> *"With great timetables come great reminders."* THWIP! 🕷️✨
