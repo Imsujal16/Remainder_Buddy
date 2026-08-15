@@ -67,7 +67,7 @@ export async function connectClassroom() {
     if (!token) throw new Error('No access token returned');
 
     localStorage.setItem(TOKEN_KEY,  token);
-    localStorage.setItem(EXPIRY_KEY, String(Date.now() + 58 * 60 * 1000)); // 58 min
+    localStorage.setItem(EXPIRY_KEY, String(Date.now() + 110 * 60 * 1000)); // 110 min (Google tokens ~60-90min real life)
 
     return { success: true, token };
   } catch (err) {
@@ -84,7 +84,10 @@ export async function connectClassroom() {
 export function getClassroomToken() {
   const token  = localStorage.getItem(TOKEN_KEY);
   const expiry = parseInt(localStorage.getItem(EXPIRY_KEY) || '0', 10);
-  if (!token || Date.now() > expiry) return null;
+  if (!token) return null;
+  // Allow a 10-min grace window past expiry before forcing reconnect
+  // (Google tokens often last slightly longer than stated)
+  if (Date.now() > expiry + 10 * 60 * 1000) return null;
   return token;
 }
 
@@ -107,7 +110,9 @@ async function apiGet(path, token) {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (res.status === 401) {
-    sessionStorage.removeItem(TOKEN_KEY);
+    // Clear the expired token from localStorage (not sessionStorage)
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(EXPIRY_KEY);
     throw new Error('CLASSROOM_TOKEN_EXPIRED');
   }
   if (res.status === 403) {

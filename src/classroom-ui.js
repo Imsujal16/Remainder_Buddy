@@ -455,9 +455,22 @@ async function _doSync(container) {
     console.error('[CLASSROOM-UI] Sync error:', e.message);
 
     if (e.message === 'CLASSROOM_NOT_CONNECTED' || e.message === 'CLASSROOM_TOKEN_EXPIRED') {
-      container.innerHTML = renderDisconnectedState();
-      _wireConnectBtn(container);
-      renderToast('Reconnect Needed', 'Session expired. Please reconnect.', '🔄', 5000);
+      // If we have cached data, keep showing it — just show a reconnect toast
+      const cache = getCachedAssignments();
+      if (cache?.assignments?.length > 0) {
+        _assignments = cache.assignments;
+        _renderFeed(container, cache.syncedAt);
+        renderToast(
+          'Session Expired 🔄',
+          'Tap SYNC NOW → reconnect to refresh. Showing last known data.',
+          '⚠️', 6000
+        );
+      } else {
+        // No cached data → show disconnect screen
+        container.innerHTML = renderDisconnectedState();
+        _wireConnectBtn(container);
+        renderToast('Reconnect Needed', 'Session expired. Please reconnect.', '🔄', 5000);
+      }
     } else if (e.message === 'CLASSROOM_API_DISABLED') {
       renderToast(
         'API Not Enabled ⚙️',
@@ -473,6 +486,7 @@ async function _doSync(container) {
     }
   }
 }
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPERS
