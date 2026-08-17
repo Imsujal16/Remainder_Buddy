@@ -8,7 +8,7 @@
 [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?style=for-the-badge&logo=github)](https://github.com/Imsujal16/Remainder_Buddy)
 [![PWA](https://img.shields.io/badge/PWA-Ready-orange?style=for-the-badge&logo=pwa)](https://remainder-buddy.vercel.app)
 [![Tech](https://img.shields.io/badge/100%25-Vanilla_Stack-yellow?style=for-the-badge&logo=javascript)](https://remainder-buddy.vercel.app)
-[![License](https://img.shields.io/badge/License-MIT-red?style=for-the-badge)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-red?style=for-the-badge)](./LICENSE)
 
 ---
 
@@ -55,22 +55,22 @@ Spider-Sense is built entirely on a **100% Vanilla Web Stack** (HTML5, CSS3, ES 
 
 ```mermaid
 graph TD
-    subgraph Client [📱 Student PWA (Vanilla JS + SW)]
-        A[Student Uploads Timetable .xlsx] --> B[SheetJS Client Parser]
-        B --> C[Section & Elective Normalizer]
-        C --> D[Local Cache & IndexedDB]
-        D --> E[Sync Section Doc to Firestore]
-        M[Google Classroom OAuth] --> N[Task-Slinger Dashboard]
+    subgraph Client ["📱 Student PWA (Vanilla JS + SW)"]
+        A["Student Uploads Timetable .xlsx"] --> B["SheetJS Client Parser"]
+        B --> C["Section & Elective Normalizer"]
+        C --> D["Local Cache & IndexedDB"]
+        D --> E["Sync Section Doc to Firestore"]
+        M["Google Classroom OAuth"] --> N["Task-Slinger Dashboard"]
     end
 
-    subgraph Backend [⚡ Serverless Infrastructure]
-        F[Vercel Cron Daemon] -->|Every Minute| G[api/notify.js]
-        G -->|O(sections) Query| H[(Firebase Firestore: sections/)]
-        G -->|HTTP v1 API| I[Firebase Cloud Messaging FCM]
-        K[Google Refresh Token Proxy] -->|Silent Session Refresh| L[api/refresh-token.js]
+    subgraph Backend ["⚡ Serverless Infrastructure"]
+        F["Vercel Cron Daemon"] -->|Every Minute| G["api/notify.js"]
+        G -->|"O(sections) Query"| H[("Firebase Firestore: sections/")]
+        G -->|"HTTP v1 API"| I["Firebase Cloud Messaging (FCM)"]
+        K["Google Refresh Token Proxy"] -->|"Silent Session Refresh"| L["api/refresh-token.js"]
     end
 
-    I -->|Lockscreen Push Alert| J[🔔 Student Lockscreen: Room & Class]
+    I -->|"Lockscreen Push Alert"| J["🔔 Student Lockscreen: Room & Class"]
 ```
 
 ### 💡 High-Efficiency Scaling: `O(sections)` Firestore Design
@@ -132,23 +132,30 @@ Instead of creating a Firestore document per student (which requires millions of
 │   ├── assignment-reminders.js# Google Classroom deadline alert cron
 │   ├── refresh-token.js       # Silent Google OAuth refresh handler
 │   └── gemini-proxy.js        # AI step breakdown proxy
-├── assets/                    # Tracked demo & promotional media
+├── assets/                    # Tracked demo media & previews
 │   └── demo.gif               # High-res v4.0 walkthrough demo
+├── sound assets/              # Comic Web Audio sound effects
 ├── src/                       # Application source code
-│   ├── app.js                 # App initialization & router
+│   ├── app.js                 # App initialization, SW updates & router
+│   ├── auth.js                # Firebase Google OAuth & session manager
+│   ├── auth-ui.js             # Hero login & alias selection modal
+│   ├── classroom.js           # Google Classroom OAuth & API fetcher
+│   ├── classroom-ui.js        # Task-Slinger UI & AI action planner
+│   ├── community.js           # Spider-Web feed, posts & upvotes logic
+│   ├── community-ui.js        # Spider-Web feed comic interface
 │   ├── dashboard.js           # Core comic dashboard & timetable views
-│   ├── community.js           # Spider-Web feed & anonymous threads
-│   ├── classroom.js           # Task-Slinger Google Classroom integration
-│   ├── vault.js               # Spider-Vault PYQs & notes manager
+│   ├── firebase-config.js     # Firestore & FCM modular SDK config
 │   ├── notifications.js       # Web Push & FCM token manager
 │   ├── onboarding.js          # Interactive setup & section picker
-│   ├── xlsx-parser.js         # Client-side Excel parsing engine
-│   ├── sound.js               # Web Audio API comic sound effects
+│   ├── sound.js               # Web Audio API comic sound player
 │   ├── sprite.js              # Dynamic Spider-Man character poses
-│   └── style.css              # Comic-book design system & theme
+│   ├── style.css              # Comic-book design system & theme
+│   ├── vault.js               # Spider-Vault PYQs & notes manager
+│   └── xlsx-parser.js         # Client-side Excel parsing engine
 ├── index.html                 # Main PWA entrypoint
 ├── sw.js                      # Service Worker (Cache & Web Push)
 ├── manifest.json              # Web App Manifest
+├── LICENSE                    # MIT License
 └── vercel.json                # Vercel serverless & cron config
 ```
 
@@ -156,7 +163,7 @@ Instead of creating a Firestore document per student (which requires millions of
 
 ## 📄 License & Credits
 
-Distributed under the **MIT License**.
+Distributed under the **MIT License**. See [`LICENSE`](./LICENSE) for more information.
 
 Built with ❤️ and 🕸️ by **[Sujal](https://github.com/Imsujal16)**.
 
