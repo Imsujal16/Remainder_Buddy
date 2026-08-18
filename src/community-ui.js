@@ -487,6 +487,8 @@ function showComposeModal(onSubmit) {
     </div>
   `;
 
+  document.body.appendChild(modal);
+
   const bodyEl = modal.querySelector('#compose-body');
   const countEl = modal.querySelector('#compose-char-count');
   if (bodyEl && countEl) {

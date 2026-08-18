@@ -20,7 +20,7 @@
  */
 
 /** ⬆️ Bump this string every time you deploy an update ⬆️ */
-const APP_VERSION = '4.1.8';
+const APP_VERSION = '4.1.9';
 
 import { initOnboarding } from './onboarding.js';
 import { initDashboard }   from './dashboard.js';
@@ -138,7 +138,6 @@ async function registerSW() {
   if (!('serviceWorker' in navigator)) return;
   try {
     const reg = await navigator.serviceWorker.register('./sw.js');
-    reg.update().catch(() => {}); // eagerly check for new SW on load
     console.log('[THWIP] SW registered:', reg.scope);
 
     // ── Update detection: fires when browser finds a new SW waiting ──
@@ -161,7 +160,16 @@ async function registerSW() {
       });
     };
 
+    // Check immediately (catches a waiting SW that was already there)
     listenForUpdate(reg);
+
+    // Also re-check after the update fetch resolves — fixes the race where
+    // reg.update() hasn't finished by the time listenForUpdate runs above.
+    reg.update().catch(() => {}).then(() => {
+      if (!document.getElementById('thwip-update-modal')) {
+        listenForUpdate(reg);
+      }
+    });
 
     // Eagerly re-check whenever user switches back to the app on phone
     document.addEventListener('visibilitychange', () => {
