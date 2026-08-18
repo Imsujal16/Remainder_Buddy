@@ -18,7 +18,7 @@
  */
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v87';
+const CACHE_NAME   = 'thwip-v88';
 const ASSETS_CACHE = [
   './',
   './index.html',

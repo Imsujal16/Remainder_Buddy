@@ -484,12 +484,126 @@ function renderWeekTab() {
   `;
 }
 
+/* ── LIVE NOTIFICATION STATUS BADGE ── */
+async function mountNotifStatusCard(mount) {
+  if (!mount) return;
+
+  const permission  = 'Notification' in window ? Notification.permission : 'denied';
+  const storedToken = localStorage.getItem('fcm_token');
+  const hasSection  = !!state.selectedSection;
+
+  // Determine status
+  let status, dot, label, sub, showBtn;
+  if (permission === 'granted' && storedToken) {
+    status  = 'active';
+    dot     = '🟢';
+    label   = 'Push Alerts: Active & Linked';
+    sub     = 'You\'ll get class reminders 10 min before each session.';
+    showBtn = false;
+  } else if (permission === 'denied') {
+    status  = 'blocked';
+    dot     = '🔴';
+    label   = 'Push Alerts: Blocked';
+    sub     = 'Notifications are blocked in browser settings. Enable them and tap Fix below.';
+    showBtn = true;
+  } else if (!storedToken && permission === 'granted') {
+    status  = 'unlinked';
+    dot     = '🔴';
+    label   = 'Push Alerts: Not Linked';
+    sub     = 'Permission granted but no token saved. Tap to re-activate.';
+    showBtn = true;
+  } else {
+    status  = 'inactive';
+    dot     = '🟡';
+    label   = 'Push Alerts: Not Activated';
+    sub     = 'Tap below to enable class reminders.';
+    showBtn = true;
+  }
+
+  const borderColor = status === 'active' ? '#22c55e' : status === 'inactive' ? '#f59e0b' : '#E8392A';
+  const bgColor     = status === 'active' ? 'rgba(34,197,94,0.07)' : status === 'inactive' ? 'rgba(245,158,11,0.07)' : 'rgba(232,57,42,0.07)';
+
+  mount.innerHTML = `
+    <div class="panel panel-paper" style="padding:14px 16px;border:2px solid ${borderColor};background:${bgColor};position:relative;overflow:hidden;">
+      <div class="caption-box" style="font-size:0.6rem;margin-bottom:10px;background:var(--ink);color:#fff;letter-spacing:0.1em;">
+        🔔 NOTIFICATION STATUS
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+        <span style="font-size:1.4rem;line-height:1;">${dot}</span>
+        <span class="font-bangers" style="font-size:1rem;letter-spacing:0.04em;color:var(--ink);">${label}</span>
+      </div>
+      <div class="font-comic" style="font-size:0.76rem;color:var(--ink-mid);font-weight:700;line-height:1.5;margin-bottom:${showBtn ? '12px' : '0'};">
+        ${sub}
+      </div>
+      ${showBtn ? `
+        <button id="notif-reactivate-btn" class="btn-comic red w-full" style="font-size:0.82rem;padding:9px 12px;">
+          ${permission === 'denied' ? '⚙️ OPEN BROWSER SETTINGS' : '🔔 ACTIVATE NOTIFICATIONS'}
+        </button>
+      ` : `
+        <div class="font-comic" style="font-size:0.68rem;color:#16a34a;font-weight:700;opacity:0.85;">
+          ✓ Token saved · Section: ${state.selectedSection || 'Not set'}
+        </div>
+      `}
+    </div>
+  `;
+
+  // Wire the re-activate button
+  const btn = mount.querySelector('#notif-reactivate-btn');
+  if (!btn) return;
+
+  btn.addEventListener('click', async () => {
+    if (permission === 'denied') {
+      // Can't re-request programmatically — guide user
+      renderToast(
+        'Open Browser Settings 🔔',
+        'Go to Site Settings → Notifications → Allow for this site, then reload.',
+        '⚙️', 8000
+      );
+      return;
+    }
+
+    if (!hasSection || !state.timetable?.length) {
+      renderToast('Upload Timetable First 📂', 'Load your timetable before activating reminders.', '⚠️', 4000);
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = '⏳ ACTIVATING…';
+
+    try {
+      const token = await requestFCMToken();
+      if (!token) {
+        renderToast('Activation Failed', 'Could not get notification token. Try again.', '❌', 4000);
+        btn.disabled = false;
+        btn.textContent = '🔔 ACTIVATE NOTIFICATIONS';
+        return;
+      }
+
+      localStorage.setItem('fcm_token', token);
+      const name = localStorage.getItem('user_name') || '';
+      await saveTimetableToFirestore(token, state.selectedSection, state.timetable, state.chosenSubjects, name);
+
+      renderToast('Notifications Active! 🟢', 'You\'ll get reminders 10 min before each class.', '🔔', 4000);
+      // Re-render the badge to show green state
+      mountNotifStatusCard(mount);
+    } catch (err) {
+      console.error('[THWIP] Re-activate error:', err);
+      renderToast('Error', err.message || 'Something went wrong.', '❌', 4000);
+      btn.disabled = false;
+      btn.textContent = '🔔 ACTIVATE NOTIFICATIONS';
+    }
+  });
+}
+
 /* ── SETTINGS & TIMETABLE MANAGER TAB ── */
 function renderSettingsTab() {
   return `
     <div style="display:flex;flex-direction:column;gap:12px">
       <!-- 1. Hero Profile & Sign-In Card -->
       <div id="auth-card-mount" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+      <!-- 2. Live Notification Status Badge -->
+      <div id="notif-status-mount"></div>
 
       <!-- 2. Timetable Manager & Upload Card -->
       <div class="panel panel-paper" style="padding:16px;position:relative;overflow:hidden">
@@ -689,12 +803,12 @@ function wireEvents() {
     wireVaultEvents(dashContainer, state.selectedSection, rerenderVault);
   }
 
-  // Profile / Settings tab — mount the reactive auth card
+  // Profile / Settings tab — mount the reactive auth card + live notif badge
   if (state.activeTab === 'profile' || state.activeTab === 'upload') {
-    const mount = dashContainer.querySelector('#auth-card-mount');
-    if (mount) {
-      mountAuthCard(mount);
-    }
+    const authMount  = dashContainer.querySelector('#auth-card-mount');
+    const notifMount = dashContainer.querySelector('#notif-status-mount');
+    if (authMount)  mountAuthCard(authMount);
+    if (notifMount) mountNotifStatusCard(notifMount);
   }
 
   // Community tab — mount the feed
