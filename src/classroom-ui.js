@@ -44,31 +44,7 @@ async function _loadAndRender(container) {
     return;
   }
 
-  // If token expired but user previously connected → try silent refresh first
-  if (!isClassroomConnected() && hasEverConnected()) {
-    _setBodyLoading(container, '🔄 REFRESHING SESSION…');
-    const refreshed = await silentRefreshClassroomToken();
-    if (!refreshed) {
-      // Silent refresh failed — show cached data if available, else disconnect screen
-      const cache = getCachedAssignments();
-      if (cache?.assignments?.length > 0) {
-        _assignments = cache.assignments;
-        _renderFeed(container, cache.syncedAt);
-        renderToast('Reconnect Needed 🔄', 'Tap SYNC NOW to refresh your session.', '⚠️', 6000);
-      } else {
-        container.innerHTML = renderDisconnectedState();
-        _wireConnectBtn(container);
-      }
-      return;
-    }
-    // Silent refresh succeeded — continue normally
-  } else if (!isClassroomConnected()) {
-    container.innerHTML = renderDisconnectedState();
-    _wireConnectBtn(container);
-    return;
-  }
-
-  // Show cached data immediately
+  // 1. Show cached assignments immediately (0ms delay)
   const cache = getCachedAssignments();
   if (cache?.assignments?.length > 0) {
     _assignments = cache.assignments;
@@ -77,15 +53,27 @@ async function _loadAndRender(container) {
     _setBodyLoading(container, '⏳ LOADING ASSIGNMENTS…');
   }
 
-  // Fetch from Firestore in background (richer data with AI steps)
+  // 2. Load latest assignments from Firestore (cross-device persistence + AI steps)
+  let foundInFirestore = false;
   try {
     const firestoreData = await getAssignmentsFromFirestore(user.uid);
-    if (firestoreData.length > 0) {
+    if (firestoreData && firestoreData.length > 0) {
       _assignments = firestoreData;
-      _renderFeed(container, null);
+      foundInFirestore = true;
+      _renderFeed(container, cache?.syncedAt || null);
     }
   } catch (e) {
     console.warn('[CLASSROOM-UI] Firestore load error:', e);
+  }
+
+  // 3. Only show connect card if user has zero data and has never connected
+  if (_assignments.length === 0 && !foundInFirestore) {
+    if (!hasEverConnected()) {
+      container.innerHTML = renderDisconnectedState();
+      _wireConnectBtn(container);
+    } else {
+      _renderFeed(container, null);
+    }
   }
 }
 
@@ -541,6 +529,23 @@ function _wireFeedEvents(container) {
 
 async function _doSync(container) {
   const user = getCurrentUser();
+  const btn  = container.querySelector('#classroom-sync-btn');
+
+  // If token is missing or expired, connect directly within this click gesture
+  if (!isClassroomConnected()) {
+    if (btn) { btn.disabled = true; btn.textContent = '🔑 RE-CONNECTING…'; }
+    const conn = await connectClassroom();
+    if (!conn.success) {
+      if (!conn.cancelled) {
+        renderToast('Sign-In Needed 🔄', conn.error || 'Please connect Google Classroom.', '⚠️', 4000);
+      }
+      if (btn) { btn.disabled = false; btn.textContent = '🔄 SYNC NOW'; }
+      return;
+    }
+  }
+
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ SYNCING…'; }
+
   try {
     const synced = await syncClassroom(user?.uid || null);
     _assignments = synced;
@@ -550,34 +555,20 @@ async function _doSync(container) {
     console.error('[CLASSROOM-UI] Sync error:', e.message);
 
     if (e.message === 'CLASSROOM_NOT_CONNECTED' || e.message === 'CLASSROOM_TOKEN_EXPIRED') {
-      // If we have cached data, keep showing it — just show a reconnect toast
-      const cache = getCachedAssignments();
-      if (cache?.assignments?.length > 0) {
-        _assignments = cache.assignments;
-        _renderFeed(container, cache.syncedAt);
-        renderToast(
-          'Session Expired 🔄',
-          'Tap SYNC NOW → reconnect to refresh. Showing last known data.',
-          '⚠️', 6000
-        );
-      } else {
-        // No cached data → show disconnect screen
-        container.innerHTML = renderDisconnectedState();
-        _wireConnectBtn(container);
-        renderToast('Reconnect Needed', 'Session expired. Please reconnect.', '🔄', 5000);
-      }
+      renderToast('Session Expired 🔄', 'Tap SYNC NOW to refresh.', '⚠️', 4000);
     } else if (e.message === 'CLASSROOM_API_DISABLED') {
       renderToast(
         'API Not Enabled ⚙️',
         'Enable "Google Classroom API" in Google Cloud Console for project slinger-buddy.',
         '❌', 8000
       );
-      const btn = container.querySelector('#classroom-sync-btn');
-      if (btn) { btn.disabled = false; btn.textContent = '🔄 SYNC NOW'; }
     } else {
       renderToast('Sync Failed ❌', 'Could not reach Google Classroom. Try again.', '❌', 4000);
-      const btn = container.querySelector('#classroom-sync-btn');
-      if (btn) { btn.disabled = false; btn.textContent = '🔄 SYNC NOW'; }
+    }
+
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 SYNC NOW'; }
+    if (_assignments.length > 0) {
+      _renderFeed(container, null);
     }
   }
 }

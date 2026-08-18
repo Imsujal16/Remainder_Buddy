@@ -20,7 +20,7 @@
  */
 
 /** ⬆️ Bump this string every time you deploy an update ⬆️ */
-const APP_VERSION = '4.1.2';
+const APP_VERSION = '4.1.3';
 
 import { initOnboarding } from './onboarding.js';
 import { initDashboard }   from './dashboard.js';
@@ -55,31 +55,12 @@ async function boot() {
         // Slight delay so dashboard fully paints first
         setTimeout(() => {
           showHeroNameModal((name) => {
-            // Sync the newly entered name to Firestore immediately
-            const cachedToken = localStorage.getItem('fcm_token');
-            if (cachedToken && savedState.selectedSection) {
-              saveTimetableToFirestore(
-                cachedToken,
-                savedState.selectedSection,
-                savedState.timetable,
-                savedState.chosenSubjects,
-                name
-              ).catch(e => console.warn('[THWIP] Name sync to Firestore failed:', e));
-            }
+            syncFreshFCMTokenSilently(savedState, name);
           });
         }, 1200);
       } else {
-        // ✨ Silently re-sync to Firestore in the background.
-        const cachedToken = localStorage.getItem('fcm_token');
-        if (cachedToken && savedState.selectedSection) {
-          saveTimetableToFirestore(
-            cachedToken,
-            savedState.selectedSection,
-            savedState.timetable,
-            savedState.chosenSubjects,
-            savedName
-          ).catch(e => console.warn('[THWIP] Background Firestore re-sync failed:', e));
-        }
+        // ✨ Silently refresh & sync fresh FCM token in background on every app open!
+        syncFreshFCMTokenSilently(savedState, savedName);
       }
 
       return;
@@ -132,17 +113,38 @@ async function boot() {
   registerSW();
 }
 
+/** Silent background token health check & Firestore update */
+async function syncFreshFCMTokenSilently(savedState, savedName) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const freshToken = await requestFCMToken();
+    if (freshToken && savedState?.selectedSection && savedState?.timetable?.length) {
+      localStorage.setItem('fcm_token', freshToken);
+      await saveTimetableToFirestore(
+        freshToken,
+        savedState.selectedSection,
+        savedState.timetable,
+        savedState.chosenSubjects,
+        savedName || localStorage.getItem('user_name') || ''
+      );
+      console.log('[THWIP] ⚡ Daily silent FCM token refresh complete!');
+    }
+  } catch (err) {
+    console.warn('[THWIP] Silent FCM token refresh error (non-fatal):', err);
+  }
+}
+
 async function registerSW() {
   if (!('serviceWorker' in navigator)) return;
   try {
     const reg = await navigator.serviceWorker.register('./sw.js');
-    reg.update(); // eagerly check for new SW on every load
+    reg.update().catch(() => {}); // eagerly check for new SW on load
     console.log('[THWIP] SW registered:', reg.scope);
 
     // ── Update detection: fires when browser finds a new SW waiting ──
     const listenForUpdate = (registration) => {
       // 1. If an update is ALREADY waiting in background
-      if (registration.waiting && navigator.serviceWorker.controller) {
+      if (registration.waiting) {
         showUpdateModal(registration);
         return;
       }
@@ -152,7 +154,7 @@ async function registerSW() {
         const newWorker = registration.installing;
         if (!newWorker) return;
         newWorker.addEventListener('statechange', () => {
-          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+          if (newWorker.state === 'installed' || registration.waiting) {
             showUpdateModal(registration);
           }
         });
@@ -165,6 +167,11 @@ async function registerSW() {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         reg.update().catch(() => {});
+        const saved = restoreState();
+        const sName = localStorage.getItem('user_name');
+        if (saved && saved.timetable?.length) {
+          syncFreshFCMTokenSilently(saved, sName);
+        }
       }
     });
 
@@ -226,14 +233,23 @@ function showUpdateModal(registration) {
   document.body.appendChild(modal);
 
   modal.querySelector('#thwip-update-btn').addEventListener('click', () => {
-    // Tell the waiting SW to skip waiting and take control
-    if (registration.waiting) {
+    let reloaded = false;
+    const doReload = () => {
+      if (!reloaded) {
+        reloaded = true;
+        window.location.reload();
+      }
+    };
+
+    navigator.serviceWorker.addEventListener('controllerchange', doReload);
+
+    // Tell waiting SW to skip waiting
+    if (registration && registration.waiting) {
       registration.waiting.postMessage({ type: 'SKIP_WAITING' });
     }
-    // Reload once the new SW takes control
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      window.location.reload();
-    });
+
+    // Fallback: force reload after 1.2s if controllerchange was already handled
+    setTimeout(doReload, 1200);
   });
 }
 
