@@ -432,15 +432,18 @@ function showComposeModal(onSubmit) {
 
       <!-- Body -->
       <div style="margin-bottom:10px;">
-        <label class="font-bangers" style="font-size:0.8rem;letter-spacing:0.05em;display:block;margin-bottom:4px;">BODY <span style="opacity:0.5">(optional)</span></label>
-        <textarea id="compose-body" rows="4" maxlength="1000"
-          placeholder="Add more details, notes, or context…"
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <label class="font-bangers" style="font-size:0.8rem;letter-spacing:0.05em;">BODY <span style="opacity:0.5">(optional)</span></label>
+          <span id="compose-char-count" class="font-comic" style="font-size:0.65rem;color:var(--ink-mid);font-weight:700;">0 / 5000</span>
+        </div>
+        <textarea id="compose-body" rows="6" maxlength="5000"
+          placeholder="Add more details, announcements, notes, or context…"
           style="
             width:100%;padding:10px 12px;
             border:3px solid var(--ink);border-radius:6px;
             font-family:'Comic Neue',cursive;font-weight:700;font-size:0.9rem;
             box-shadow:3px 3px 0 var(--ink);box-sizing:border-box;outline:none;
-            resize:vertical;min-height:80px;
+            resize:vertical;min-height:110px;
           "></textarea>
       </div>
 
@@ -484,7 +487,13 @@ function showComposeModal(onSubmit) {
     </div>
   `;
 
-  document.body.appendChild(modal);
+  const bodyEl = modal.querySelector('#compose-body');
+  const countEl = modal.querySelector('#compose-char-count');
+  if (bodyEl && countEl) {
+    bodyEl.addEventListener('input', () => {
+      countEl.textContent = `${bodyEl.value.length} / 5000`;
+    });
+  }
 
   modal.querySelector('#compose-cancel').addEventListener('click', () => modal.remove());
   modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
