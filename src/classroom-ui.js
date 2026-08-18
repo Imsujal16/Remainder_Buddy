@@ -88,49 +88,48 @@ function _renderFeed(container, syncedAt) {
   if (!body) return;
 
   body.innerHTML = `
-    <!-- Sync bar -->
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-      <div class="font-comic" style="font-size:0.72rem;color:var(--ink-mid);font-weight:700;">
-        Last synced: ${lastSync}
+    <!-- Sync bar panel -->
+    <div class="panel panel-paper" style="padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div>
+        <div class="font-bangers" style="font-size:0.65rem;letter-spacing:0.1em;color:var(--ink-mid);">LAST SYNCED</div>
+        <div class="font-comic" style="font-size:0.82rem;color:var(--ink);font-weight:700;">
+          ${lastSync}
+        </div>
       </div>
-      <button id="classroom-sync-btn" class="btn-comic" style="font-size:0.72rem;padding:5px 12px;background:var(--blue-mid);color:#fff;border-color:var(--ink);">
+      <button id="classroom-sync-btn" class="btn-comic blue" style="font-size:0.82rem;padding:7px 14px;margin:0;">
         🔄 SYNC NOW
       </button>
     </div>
 
     <!-- TODO section -->
     ${todo.length > 0 ? `
-      <div style="background:var(--ink);padding:8px 12px;border:var(--border-thick);margin-bottom:4px;">
-        <span class="font-bangers text-yellow" style="letter-spacing:0.1em;font-size:0.95rem;">
-          📌 PENDING MISSIONS (${todo.length})
-        </span>
+      <div class="caption-box" style="font-size:0.7rem;background:var(--yellow);color:var(--ink);letter-spacing:0.08em;align-self:flex-start;margin-top:4px;margin-bottom:2px;">
+        📌 PENDING MISSIONS (${todo.length})
       </div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:8px;">
         ${todo.map(a => renderAssignmentCard(a)).join('')}
       </div>
     ` : `
-      <div class="panel panel-paper" style="padding:20px;text-align:center;margin-bottom:12px;">
-        <div style="font-size:2.4rem;margin-bottom:6px;">🎉</div>
-        <div class="font-bangers" style="font-size:1.2rem;letter-spacing:0.06em;color:var(--ink);">ALL MISSIONS CLEAR!</div>
-        <div class="font-comic" style="font-size:0.78rem;color:var(--ink-mid);font-weight:700;margin-top:4px;">No pending assignments, hero! 🕸️</div>
+      <div class="panel panel-paper" style="padding:24px;text-align:center;">
+        <div style="font-size:2.6rem;margin-bottom:6px;">🎉</div>
+        <div class="font-bangers" style="font-size:1.25rem;letter-spacing:0.06em;color:var(--ink);">ALL MISSIONS CLEAR!</div>
+        <div class="font-comic" style="font-size:0.8rem;color:var(--ink-mid);font-weight:700;margin-top:4px;">No pending assignments, hero! 🕸️</div>
       </div>
     `}
 
     <!-- DONE section -->
     ${done.length > 0 ? `
-      <div style="background:var(--ink);padding:8px 12px;border:var(--border-thick);margin-bottom:4px;">
-        <span class="font-bangers text-yellow" style="letter-spacing:0.1em;font-size:0.95rem;">
-          ✅ COMPLETED (${done.length})
-        </span>
+      <div class="caption-box" style="font-size:0.7rem;background:#22c55e;color:#fff;border-color:var(--ink);letter-spacing:0.08em;align-self:flex-start;margin-top:8px;margin-bottom:2px;">
+        ✅ COMPLETED (${done.length})
       </div>
-      <div style="display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;flex-direction:column;gap:10px;">
         ${done.map(a => renderAssignmentCard(a, true)).join('')}
       </div>
     ` : ''}
 
     <!-- Disconnect link -->
-    <div style="text-align:center;padding:16px 0 4px;">
-      <button id="classroom-disconnect-btn" style="background:none;border:none;font-family:'Comic Neue',cursive;font-size:0.7rem;color:var(--ink-mid);font-weight:700;cursor:pointer;text-decoration:underline;">
+    <div style="text-align:center;padding:12px 0 4px;">
+      <button id="classroom-disconnect-btn" style="background:none;border:none;font-family:'Comic Neue',cursive;font-size:0.75rem;color:var(--paper-dark);font-weight:700;cursor:pointer;text-decoration:underline;opacity:0.85;">
         Disconnect Google Classroom
       </button>
     </div>
@@ -276,21 +275,29 @@ function renderAssignmentCard(a, isCompact = false) {
 
 function renderShell() {
   return `
-    <div id="classroom-feed" style="display:flex;flex-direction:column;gap:0;">
+    <div id="classroom-feed" style="display:flex;flex-direction:column;gap:10px;">
 
-      <!-- Header -->
-      <div style="background:var(--ink);padding:14px;border-bottom:var(--border-thick);display:flex;align-items:center;gap:10px;">
-        <div>
-          <div class="font-bangers text-yellow" style="font-size:1.5rem;letter-spacing:0.08em;line-height:1;">📋 TASK-SLINGER</div>
-          <div class="font-bangers text-white" style="font-size:0.68rem;letter-spacing:0.18em;opacity:0.8;">BMU ASSIGNMENT TRACKER</div>
+      <!-- Header panel -->
+      <div class="panel" style="background:linear-gradient(135deg,#B52A1D 0%,#E8392A 55%,#D4C100 100%);padding:16px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-10px;right:-10px;font-size:5rem;opacity:0.12;transform:rotate(12deg);pointer-events:none;">📋</div>
+        <div style="position:absolute;top:12px;right:14px;">
+          <div class="caption-box" style="background:var(--yellow);color:var(--ink);font-size:0.6rem;letter-spacing:0.12em;">AI POWERED</div>
         </div>
-        <div style="margin-left:auto;font-size:2rem;animation:breathing-idle 3.6s ease-in-out infinite;">🧠</div>
+        <div class="font-bangers text-white" style="font-size:1.85rem;letter-spacing:0.06em;line-height:1;text-shadow:2px 2px 0 var(--ink);">
+          📋 TASK-SLINGER
+        </div>
+        <div class="font-bangers" style="color:var(--yellow);font-size:0.8rem;letter-spacing:0.18em;margin-top:2px;text-shadow:1px 1px 0 var(--ink);">
+          BMU ASSIGNMENT TRACKER
+        </div>
+        <div class="font-comic text-white" style="font-size:0.75rem;margin-top:8px;font-weight:700;opacity:0.95;text-shadow:1px 1px 0 rgba(0,0,0,0.5);">
+          Sync pending Google Classroom assignments & generate AI study roadmaps.
+        </div>
       </div>
 
       <!-- Body -->
-      <div id="classroom-body" style="display:flex;flex-direction:column;gap:10px;padding:12px;">
-        <div style="text-align:center;padding:32px;" class="font-bangers">
-          <div style="font-size:1.2rem;letter-spacing:0.08em;color:var(--ink-mid);">⏳ LOADING…</div>
+      <div id="classroom-body" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="panel panel-paper" style="padding:28px;text-align:center;">
+          <div class="font-bangers" style="font-size:1.2rem;letter-spacing:0.08em;color:var(--ink-mid);">⏳ LOADING ASSIGNMENTS…</div>
         </div>
       </div>
     </div>
@@ -299,18 +306,22 @@ function renderShell() {
 
 function renderSignedOutState() {
   return `
-    <div id="classroom-feed" style="display:flex;flex-direction:column;gap:0;">
-      <div style="background:var(--ink);padding:14px;border-bottom:var(--border-thick);">
-        <div class="font-bangers text-yellow" style="font-size:1.5rem;letter-spacing:0.08em;">📋 TASK-SLINGER</div>
-        <div class="font-bangers text-white" style="font-size:0.68rem;letter-spacing:0.18em;opacity:0.8;">BMU ASSIGNMENT TRACKER</div>
+    <div id="classroom-feed" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="panel" style="background:linear-gradient(135deg,#B52A1D 0%,#E8392A 55%,#D4C100 100%);padding:16px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-10px;right:-10px;font-size:5rem;opacity:0.12;transform:rotate(12deg);pointer-events:none;">📋</div>
+        <div class="font-bangers text-white" style="font-size:1.85rem;letter-spacing:0.06em;line-height:1;text-shadow:2px 2px 0 var(--ink);">
+          📋 TASK-SLINGER
+        </div>
+        <div class="font-bangers" style="color:var(--yellow);font-size:0.8rem;letter-spacing:0.18em;margin-top:2px;text-shadow:1px 1px 0 var(--ink);">
+          BMU ASSIGNMENT TRACKER
+        </div>
       </div>
-      <div style="padding:12px;">
-        <div class="panel panel-paper" style="padding:24px;text-align:center;">
-          <div style="font-size:3rem;margin-bottom:8px;">🔒</div>
-          <div class="font-bangers" style="font-size:1.3rem;letter-spacing:0.06em;color:var(--ink);">SIGN IN FIRST!</div>
-          <div class="font-comic" style="font-size:0.82rem;color:var(--ink-mid);font-weight:700;margin-top:8px;line-height:1.5;max-width:260px;margin-left:auto;margin-right:auto;">
-            Sign in with your <strong>@bmu.edu.in</strong> Google account in Settings to use Task-Slinger. 🕸️
-          </div>
+
+      <div class="panel panel-paper" style="padding:24px;text-align:center;">
+        <div style="font-size:3rem;margin-bottom:8px;">🔒</div>
+        <div class="font-bangers" style="font-size:1.3rem;letter-spacing:0.06em;color:var(--ink);">SIGN IN FIRST!</div>
+        <div class="font-comic" style="font-size:0.82rem;color:var(--ink-mid);font-weight:700;margin-top:8px;line-height:1.5;max-width:260px;margin-left:auto;margin-right:auto;">
+          Sign in with your <strong>@bmu.edu.in</strong> Google account in Settings to use Task-Slinger. 🕸️
         </div>
       </div>
     </div>
@@ -319,41 +330,45 @@ function renderSignedOutState() {
 
 function renderDisconnectedState() {
   return `
-    <div id="classroom-feed" style="display:flex;flex-direction:column;gap:0;">
-      <div style="background:var(--ink);padding:14px;border-bottom:var(--border-thick);">
-        <div class="font-bangers text-yellow" style="font-size:1.5rem;letter-spacing:0.08em;">📋 TASK-SLINGER</div>
-        <div class="font-bangers text-white" style="font-size:0.68rem;letter-spacing:0.18em;opacity:0.8;">BMU ASSIGNMENT TRACKER</div>
+    <div id="classroom-feed" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="panel" style="background:linear-gradient(135deg,#B52A1D 0%,#E8392A 55%,#D4C100 100%);padding:16px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-10px;right:-10px;font-size:5rem;opacity:0.12;transform:rotate(12deg);pointer-events:none;">📋</div>
+        <div class="font-bangers text-white" style="font-size:1.85rem;letter-spacing:0.06em;line-height:1;text-shadow:2px 2px 0 var(--ink);">
+          📋 TASK-SLINGER
+        </div>
+        <div class="font-bangers" style="color:var(--yellow);font-size:0.8rem;letter-spacing:0.18em;margin-top:2px;text-shadow:1px 1px 0 var(--ink);">
+          BMU ASSIGNMENT TRACKER
+        </div>
       </div>
-      <div style="padding:12px;display:flex;flex-direction:column;gap:10px;">
-        <!-- Hero connect card -->
-        <div class="panel panel-paper" style="padding:22px 18px;text-align:center;position:relative;overflow:hidden;">
-          <div style="position:absolute;inset:0;opacity:0.04;" class="action-lines"></div>
-          <div style="font-size:3rem;margin-bottom:8px;animation:breathing-idle 3.6s ease-in-out infinite;display:inline-block;">🧠</div>
-          <div class="font-bangers" style="font-size:1.35rem;letter-spacing:0.06em;color:var(--ink);line-height:1.1;">CONNECT GOOGLE<br>CLASSROOM!</div>
-          <div class="font-comic" style="font-size:0.82rem;color:var(--ink-mid);font-weight:700;margin:10px auto 18px;max-width:280px;line-height:1.55;">
-            1-tap sync pulls all your pending assignments and lets <strong>Gemini AI</strong> break them into actionable steps! 🕸️
-          </div>
-          <button id="classroom-connect-btn" class="btn-comic red w-full" style="font-size:1rem;padding:12px;letter-spacing:0.06em;">
-            🔗 CONNECT GOOGLE CLASSROOM
-          </button>
-          <div class="font-comic" style="font-size:0.68rem;color:var(--ink-mid);margin-top:10px;opacity:0.8;">
-            Only reads your courses & assignments — never posts or edits.
-          </div>
-        </div>
 
-        <!-- Feature pills -->
-        <div style="display:flex;flex-direction:column;gap:7px;">
-          ${[
-            ['📚','Auto-fetch pending assignments from all active courses'],
-            ['🧠','Gemini AI breaks each assignment into step-by-step plan'],
-            ['🔔','Push reminder 1 day before every deadline'],
-          ].map(([icon, text]) => `
-            <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--paper);border:var(--border);border-radius:6px;">
-              <span style="font-size:1.3rem;flex-shrink:0;">${icon}</span>
-              <span class="font-comic" style="font-size:0.8rem;font-weight:700;color:var(--ink);">${text}</span>
-            </div>
-          `).join('')}
+      <!-- Hero connect card -->
+      <div class="panel panel-paper" style="padding:22px 18px;text-align:center;position:relative;overflow:hidden;">
+        <div style="position:absolute;inset:0;opacity:0.04;" class="action-lines"></div>
+        <div style="font-size:3rem;margin-bottom:8px;animation:breathing-idle 3.6s ease-in-out infinite;display:inline-block;">🧠</div>
+        <div class="font-bangers" style="font-size:1.35rem;letter-spacing:0.06em;color:var(--ink);line-height:1.1;">CONNECT GOOGLE<br>CLASSROOM!</div>
+        <div class="font-comic" style="font-size:0.82rem;color:var(--ink-mid);font-weight:700;margin:10px auto 18px;max-width:280px;line-height:1.55;">
+          1-tap sync pulls all your pending assignments and lets <strong>Gemini AI</strong> break them into actionable steps! 🕸️
         </div>
+        <button id="classroom-connect-btn" class="btn-comic red w-full" style="font-size:1rem;padding:12px;letter-spacing:0.06em;">
+          🔗 CONNECT GOOGLE CLASSROOM
+        </button>
+        <div class="font-comic" style="font-size:0.68rem;color:var(--ink-mid);margin-top:10px;opacity:0.8;">
+          Only reads your courses & assignments — never posts or edits.
+        </div>
+      </div>
+
+      <!-- Feature pills -->
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        ${[
+          ['📚','Auto-fetch pending assignments from all active courses'],
+          ['🧠','Gemini AI breaks each assignment into step-by-step plan'],
+          ['🔔','Push reminder 1 day before every deadline'],
+        ].map(([icon, text]) => `
+          <div class="panel panel-paper" style="display:flex;align-items:center;gap:10px;padding:10px 12px;">
+            <span style="font-size:1.3rem;flex-shrink:0;">${icon}</span>
+            <span class="font-comic" style="font-size:0.8rem;font-weight:700;color:var(--ink);">${text}</span>
+          </div>
+        `).join('')}
       </div>
     </div>
   `;
@@ -362,8 +377,8 @@ function renderDisconnectedState() {
 function _setBodyLoading(container, msg) {
   const body = container.querySelector('#classroom-body');
   if (body) body.innerHTML = `
-    <div style="text-align:center;padding:32px;">
-      <div class="font-bangers" style="font-size:1.1rem;letter-spacing:0.08em;color:var(--ink-mid);">${msg}</div>
+    <div class="panel panel-paper" style="padding:28px;text-align:center;">
+      <div class="font-bangers" style="font-size:1.15rem;letter-spacing:0.08em;color:var(--ink);">${msg}</div>
     </div>
   `;
 }

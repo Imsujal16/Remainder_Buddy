@@ -521,30 +521,30 @@ async function mountNotifStatusCard(mount) {
   }
 
   mount.innerHTML = `
-    <div class="panel panel-paper" style="padding:14px 16px;position:relative;overflow:hidden;">
-      <div class="action-lines-dark action-lines" style="opacity:0.04;position:absolute;inset:0;"></div>
+    <div class="panel panel-paper" style="padding:16px;position:relative;overflow:hidden">
+      <div class="action-lines-dark action-lines" style="opacity:0.05;position:absolute;inset:0"></div>
 
-      <div class="caption-box" style="font-size:0.6rem;margin-bottom:12px;background:var(--ink);color:var(--yellow);letter-spacing:0.12em;position:relative;z-index:2;">
-        🔔 NOTIFICATION STATUS
+      <div class="caption-box" style="font-size:0.65rem;margin-bottom:12px;background:var(--blue);color:#fff">
+        NOTIFICATION ALERTS 🔔
       </div>
 
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;position:relative;z-index:2;">
         <span style="font-size:1.5rem;line-height:1;flex-shrink:0;">${dot}</span>
-        <span class="font-bangers text-yellow" style="font-size:1.05rem;letter-spacing:0.06em;line-height:1.2;">${label}</span>
+        <span class="font-bangers" style="font-size:1.15rem;letter-spacing:0.04em;color:var(--ink);line-height:1.2;">${label}</span>
       </div>
 
-      <div class="font-comic" style="font-size:0.78rem;font-weight:700;color:var(--ink-mid);line-height:1.5;margin-bottom:${showBtn ? '12px' : '6px'};position:relative;z-index:2;">
+      <div class="font-comic" style="font-size:0.8rem;font-weight:700;color:var(--ink-mid);line-height:1.5;margin-bottom:${showBtn ? '14px' : '8px'};position:relative;z-index:2;">
         ${sub}
       </div>
 
       ${!showBtn ? `
-        <div class="caption-box" style="font-size:0.6rem;background:var(--yellow);color:var(--ink);border-color:var(--ink);display:inline-flex;align-items:center;gap:5px;position:relative;z-index:2;">
-          ✓ Section: ${state.selectedSection || 'Not set'}
+        <div class="caption-box" style="font-size:0.65rem;background:var(--yellow);color:var(--ink);border-color:var(--ink);display:inline-flex;align-items:center;gap:5px;position:relative;z-index:2;">
+          ✓ Armed for: <strong>${state.selectedSection || 'Not set'}</strong>
         </div>
       ` : `
         <button id="notif-reactivate-btn" class="btn-comic ${isBlocked ? '' : 'red'} w-full"
-                style="font-size:0.82rem;padding:9px 14px;position:relative;z-index:2;${isBlocked ? 'background:var(--ink);color:var(--yellow);border-color:var(--ink);' : ''}">
-          ${isBlocked ? '⚙️ HOW TO FIX' : '🔔 ACTIVATE NOW'}
+                style="font-size:0.88rem;padding:10px 14px;position:relative;z-index:2;">
+          ${isBlocked ? '⚙️ HOW TO FIX IN SETTINGS' : '🔔 ACTIVATE NOTIFICATIONS'}
         </button>
       `}
     </div>
