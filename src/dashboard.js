@@ -493,71 +493,72 @@ async function mountNotifStatusCard(mount) {
   const hasSection  = !!state.selectedSection;
 
   // Determine status
-  let status, dot, label, sub, showBtn;
+  let dot, label, sub, showBtn, isBlocked;
   if (permission === 'granted' && storedToken) {
-    status  = 'active';
-    dot     = '🟢';
-    label   = 'Push Alerts: Active & Linked';
-    sub     = 'You\'ll get class reminders 10 min before each session.';
-    showBtn = false;
+    dot       = '🟢';
+    label     = 'PUSH ALERTS: ACTIVE & LINKED';
+    sub       = '10 min reminders armed before every class. You\'re locked in, hero! 🕷️';
+    showBtn   = false;
+    isBlocked = false;
   } else if (permission === 'denied') {
-    status  = 'blocked';
-    dot     = '🔴';
-    label   = 'Push Alerts: Blocked';
-    sub     = 'Notifications are blocked in browser settings. Enable them and tap Fix below.';
-    showBtn = true;
-  } else if (!storedToken && permission === 'granted') {
-    status  = 'unlinked';
-    dot     = '🔴';
-    label   = 'Push Alerts: Not Linked';
-    sub     = 'Permission granted but no token saved. Tap to re-activate.';
-    showBtn = true;
+    dot       = '🔴';
+    label     = 'PUSH ALERTS: BLOCKED';
+    sub       = 'Notifications are blocked in your browser. Open Site Settings → Allow, then reload.';
+    showBtn   = true;
+    isBlocked = true;
+  } else if (permission === 'granted' && !storedToken) {
+    dot       = '🔴';
+    label     = 'PUSH ALERTS: NOT LINKED';
+    sub       = 'Permission granted but token lost. Tap below to re-link in one shot.';
+    showBtn   = true;
+    isBlocked = false;
   } else {
-    status  = 'inactive';
-    dot     = '🟡';
-    label   = 'Push Alerts: Not Activated';
-    sub     = 'Tap below to enable class reminders.';
-    showBtn = true;
+    dot       = '🟡';
+    label     = 'PUSH ALERTS: NOT ACTIVATED';
+    sub       = 'Activate to get class reminders 10 min before each session.';
+    showBtn   = true;
+    isBlocked = false;
   }
 
-  const borderColor = status === 'active' ? '#22c55e' : status === 'inactive' ? '#f59e0b' : '#E8392A';
-  const bgColor     = status === 'active' ? 'rgba(34,197,94,0.07)' : status === 'inactive' ? 'rgba(245,158,11,0.07)' : 'rgba(232,57,42,0.07)';
-
   mount.innerHTML = `
-    <div class="panel panel-paper" style="padding:14px 16px;border:2px solid ${borderColor};background:${bgColor};position:relative;overflow:hidden;">
-      <div class="caption-box" style="font-size:0.6rem;margin-bottom:10px;background:var(--ink);color:#fff;letter-spacing:0.1em;">
+    <div class="panel panel-paper" style="padding:14px 16px;position:relative;overflow:hidden;">
+      <div class="action-lines-dark action-lines" style="opacity:0.04;position:absolute;inset:0;"></div>
+
+      <div class="caption-box" style="font-size:0.6rem;margin-bottom:12px;background:var(--ink);color:var(--yellow);letter-spacing:0.12em;position:relative;z-index:2;">
         🔔 NOTIFICATION STATUS
       </div>
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
-        <span style="font-size:1.4rem;line-height:1;">${dot}</span>
-        <span class="font-bangers" style="font-size:1rem;letter-spacing:0.04em;color:var(--ink);">${label}</span>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;position:relative;z-index:2;">
+        <span style="font-size:1.5rem;line-height:1;flex-shrink:0;">${dot}</span>
+        <span class="font-bangers text-yellow" style="font-size:1.05rem;letter-spacing:0.06em;line-height:1.2;">${label}</span>
       </div>
-      <div class="font-comic" style="font-size:0.76rem;color:var(--ink-mid);font-weight:700;line-height:1.5;margin-bottom:${showBtn ? '12px' : '0'};">
+
+      <div class="font-comic" style="font-size:0.78rem;font-weight:700;color:var(--ink-mid);line-height:1.5;margin-bottom:${showBtn ? '12px' : '6px'};position:relative;z-index:2;">
         ${sub}
       </div>
-      ${showBtn ? `
-        <button id="notif-reactivate-btn" class="btn-comic red w-full" style="font-size:0.82rem;padding:9px 12px;">
-          ${permission === 'denied' ? '⚙️ OPEN BROWSER SETTINGS' : '🔔 ACTIVATE NOTIFICATIONS'}
-        </button>
-      ` : `
-        <div class="font-comic" style="font-size:0.68rem;color:#16a34a;font-weight:700;opacity:0.85;">
-          ✓ Token saved · Section: ${state.selectedSection || 'Not set'}
+
+      ${!showBtn ? `
+        <div class="caption-box" style="font-size:0.6rem;background:var(--yellow);color:var(--ink);border-color:var(--ink);display:inline-flex;align-items:center;gap:5px;position:relative;z-index:2;">
+          ✓ Section: ${state.selectedSection || 'Not set'}
         </div>
+      ` : `
+        <button id="notif-reactivate-btn" class="btn-comic ${isBlocked ? '' : 'red'} w-full"
+                style="font-size:0.82rem;padding:9px 14px;position:relative;z-index:2;${isBlocked ? 'background:var(--ink);color:var(--yellow);border-color:var(--ink);' : ''}">
+          ${isBlocked ? '⚙️ HOW TO FIX' : '🔔 ACTIVATE NOW'}
+        </button>
       `}
     </div>
   `;
 
-  // Wire the re-activate button
   const btn = mount.querySelector('#notif-reactivate-btn');
   if (!btn) return;
 
   btn.addEventListener('click', async () => {
-    if (permission === 'denied') {
-      // Can't re-request programmatically — guide user
+    if (isBlocked) {
       renderToast(
-        'Open Browser Settings 🔔',
-        'Go to Site Settings → Notifications → Allow for this site, then reload.',
-        '⚙️', 8000
+        'Enable in Browser Settings ⚙️',
+        'Tap the 🔒 lock icon in your address bar → Site Settings → Notifications → Allow.',
+        '🔔', 8000
       );
       return;
     }
@@ -573,9 +574,9 @@ async function mountNotifStatusCard(mount) {
     try {
       const token = await requestFCMToken();
       if (!token) {
-        renderToast('Activation Failed', 'Could not get notification token. Try again.', '❌', 4000);
+        renderToast('Activation Failed ❌', 'Could not get notification token. Try again.', '❌', 4000);
         btn.disabled = false;
-        btn.textContent = '🔔 ACTIVATE NOTIFICATIONS';
+        btn.textContent = '🔔 ACTIVATE NOW';
         return;
       }
 
@@ -583,14 +584,13 @@ async function mountNotifStatusCard(mount) {
       const name = localStorage.getItem('user_name') || '';
       await saveTimetableToFirestore(token, state.selectedSection, state.timetable, state.chosenSubjects, name);
 
-      renderToast('Notifications Active! 🟢', 'You\'ll get reminders 10 min before each class.', '🔔', 4000);
-      // Re-render the badge to show green state
+      renderToast('THWIP! Notifications Armed 🟢', '10-min class reminders are now active!', '🔔', 4000);
       mountNotifStatusCard(mount);
     } catch (err) {
       console.error('[THWIP] Re-activate error:', err);
       renderToast('Error', err.message || 'Something went wrong.', '❌', 4000);
       btn.disabled = false;
-      btn.textContent = '🔔 ACTIVATE NOTIFICATIONS';
+      btn.textContent = '🔔 ACTIVATE NOW';
     }
   });
 }
