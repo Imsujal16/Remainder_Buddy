@@ -20,13 +20,13 @@
  */
 
 /** ⬆️ Bump this string every time you deploy an update ⬆️ */
-const APP_VERSION = '4.1.3';
+const APP_VERSION = '4.1.4';
 
 import { initOnboarding } from './onboarding.js';
 import { initDashboard }   from './dashboard.js';
 import { initToasts, renderToast } from './notifications.js';
 import { KNOWN_SECTIONS } from './xlsx-parser.js';
-import { saveTimetableToFirestore } from './firebase-config.js';
+import { saveTimetableToFirestore, requestFCMToken } from './firebase-config.js';
 
 const appRoot = document.getElementById('app-root');
 
@@ -154,7 +154,7 @@ async function registerSW() {
         const newWorker = registration.installing;
         if (!newWorker) return;
         newWorker.addEventListener('statechange', () => {
-          if (newWorker.state === 'installed' || registration.waiting) {
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
             showUpdateModal(registration);
           }
         });
