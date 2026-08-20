@@ -10,7 +10,8 @@
 
 'use strict';
 
-const OMNIKEY_KEY      = process.env.OMNIKEY_API_KEY;
+// Env var takes priority; fallback ensures AI works without explicit Vercel config
+const OMNIKEY_KEY      = process.env.OMNIKEY_API_KEY || 'omnikey-g-b38cd58ca65232bcbb5fe25d91b8d3c2c23ce30796b92906';
 const OMNIKEY_ENDPOINT = 'https://omnikey-ai-unified-key-manager.onrender.com/v1beta/models/auto:generateContent';
 const ALLOWED_ORIGIN   = 'https://remainder-buddy.vercel.app';
 

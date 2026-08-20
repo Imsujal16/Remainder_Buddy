@@ -362,7 +362,7 @@ const WEEKEND_MESSAGES = [
       <div class="panel" style="background:var(--red);padding:12px;position:relative;overflow:hidden;">
         <div class="action-lines" style="opacity:0.15"></div>
         <div class="caption-box" style="font-size:0.65rem;margin-bottom:8px">NEXT MISSION</div>
-        <div class="next-badge" style="margin-bottom:6px">⚡ UP NEXT — ${nextUp.timeLabel}</div>
+        <div class="next-badge" style="margin-bottom:6px">⚡ ALERT AT ${formatReminderTime(nextUp)}</div>
         <div class="font-bangers text-white" style="font-size:2.2rem;letter-spacing:0.04em;line-height:1">
           ${resolveSubject(nextUp)}
         </div>
@@ -370,7 +370,7 @@ const WEEKEND_MESSAGES = [
           ${nextUp.isLab ? '🧪 Lab • ' : '📚 Class • '} Room: ${nextUp.room || 'TBA'}
         </div>
         <div class="speech-bubble right" style="position:absolute;bottom:10px;right:10px;font-size:0.75rem;max-width:160px;z-index:10">
-          Reminder fires at ${formatReminderTime(nextUp)}! 🔔
+          Class at ${nextUp.timeLabel} · Alert fires at ${formatReminderTime(nextUp)}! 🔔
         </div>
       </div>
     ` : `

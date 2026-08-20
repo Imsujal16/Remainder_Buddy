@@ -143,12 +143,15 @@ function _renderFeed(container, syncedAt) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function renderAssignmentCard(a, isCompact = false) {
-  const dueLabel       = formatDueLabel(a.dueDate);
-  const dueColor       = getDueColor(a.dueDate);
+  const isDone         = a.state !== 'TODO';
   const diff           = getDueDiff(a.dueDate);
   const isOverdue      = diff !== null && diff < 0;
+  // Don't scream OVERDUE on completed/done assignments — show neutral due date instead
+  const dueLabel       = isDone && isOverdue
+    ? (a.dueDate ? formatDueDateNeutral(a.dueDate) : 'NO DEADLINE')
+    : formatDueLabel(a.dueDate);
+  const dueColor       = isDone ? 'var(--ink-mid)' : getDueColor(a.dueDate);
   const hasSteps       = a.aiSteps && a.aiSteps.length > 0;
-  const isDone         = a.state !== 'TODO';
   const isCollapsed    = _collapsedSteps.has(a.id);
   const completedSteps = hasSteps ? a.aiSteps.filter(s => s.done).length : 0;
 
@@ -604,4 +607,17 @@ function _relTime(ts) {
   if (diff < 3600)   return `${Math.floor(diff / 60)}m ago`;
   if (diff < 86400)  return `${Math.floor(diff / 3600)}h ago`;
   return `${Math.floor(diff / 86400)}d ago`;
+}
+
+/**
+ * Returns a plain "DD MMM" date label without any OVERDUE alarm.
+ * Used for completed/done assignments whose due date has already passed.
+ */
+function formatDueDateNeutral(dueDate) {
+  if (!dueDate) return 'NO DEADLINE';
+  try {
+    const d = new Date(dueDate);
+    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  } catch { return 'NO DEADLINE'; }
 }
