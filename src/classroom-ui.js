@@ -236,7 +236,7 @@ function renderAssignmentCard(a, isCompact = false) {
             </button>
           ` : (() => {
             const reCount = a.aiReanalyzeCount || 0;
-            const remaining = 2 - reCount;
+            const remaining = 1 - reCount;
             return remaining > 0 ? `
               <button class="btn-comic classroom-reanalyze-btn" data-assignment-id="${a.id}"
                       style="font-size:0.68rem;padding:4px 9px;background:var(--paper-dark);color:var(--ink-mid);border-color:var(--ink-mid);"
@@ -484,7 +484,7 @@ function _wireFeedEvents(container) {
     });
   });
 
-  // Re-analyze with AI (max 2 times per assignment)
+  // Re-analyze with AI (max 1 time per assignment)
   container.querySelectorAll('.classroom-reanalyze-btn').forEach(btn => {
     btn.addEventListener('click', async () => {
       const id = btn.dataset.assignmentId;
@@ -492,8 +492,8 @@ function _wireFeedEvents(container) {
       if (!a) return;
 
       const reCount = a.aiReanalyzeCount || 0;
-      if (reCount >= 2) {
-        renderToast('Limit Reached 🔄', 'Max 2 re-analyses per assignment.', '⚠️', 3000);
+      if (reCount >= 1) {
+        renderToast('Limit Reached 🔄', 'Max 1 re-analysis per assignment.', '⚠️', 3000);
         return;
       }
 
@@ -511,10 +511,9 @@ function _wireFeedEvents(container) {
           ? { ...x, aiSteps: steps, aiSummary: summary, aiSolutionBrief: solutionBrief, aiReanalyzeCount: newCount }
           : x
         );
-        const left = 2 - newCount;
         renderToast(
           'Re-analyzed! 🔄',
-          `Fresh Spider-Plan ready! ${left > 0 ? `${left} re-analyze${left === 1 ? '' : 's'} remaining.` : 'No re-analyses left.'}`,
+          'Fresh Spider-Plan ready! No re-analyses remaining.',
           '⚡', 4000
         );
         _renderFeed(container, null);
@@ -522,7 +521,7 @@ function _wireFeedEvents(container) {
         console.error('[CLASSROOM-UI] Re-analyze error:', e);
         renderToast('AI Failed', 'Check your connection and try again.', '❌', 4000);
         btn.disabled    = false;
-        btn.textContent = `🔄 RE-ANALYZE (${2 - (a.aiReanalyzeCount || 0)} left)`;
+        btn.textContent = `🔄 RE-ANALYZE (${1 - (a.aiReanalyzeCount || 0)} left)`;
       }
     });
   });

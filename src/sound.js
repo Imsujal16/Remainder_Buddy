@@ -203,9 +203,18 @@ export function stopStepVoiceover() {
 }
 
 /**
+ * Returns true when the user has muted navigation sounds in Settings.
+ */
+export function isNavSoundMuted() {
+  return localStorage.getItem('nav_sound_muted') === '1';
+}
+
+/**
  * Play the crisp navigation click / transition sound effect.
+ * Silently skips if the user has muted navigation sounds.
  */
 export function playNavigationSound() {
+  if (isNavSoundMuted()) return;
   initAudioElements();
   try {
     const clone = navigationAudio.cloneNode();

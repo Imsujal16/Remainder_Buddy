@@ -10,9 +10,10 @@
 
 'use strict';
 
-const OMNIKEY_KEY      = 'omnikey-g-b38cd58ca65232bcbb5fe25d91b8d3c2c23ce30796b92906';
+const OMNIKEY_KEY      = process.env.OMNIKEY_API_KEY;
 const OMNIKEY_ENDPOINT = 'https://omnikey-ai-unified-key-manager.onrender.com/v1beta/models/auto:generateContent';
 const ALLOWED_ORIGIN   = 'https://remainder-buddy.vercel.app';
+
 
 module.exports = async function handler(req, res) {
   // ── CORS ──────────────────────────────────────────────────────────────────
@@ -23,6 +24,7 @@ module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST')   return res.status(405).json({ error: 'Method not allowed' });
 
+  if (!OMNIKEY_KEY) return res.status(500).json({ error: 'AI service not configured' });
 
   const { title, courseName, description, dueDate, materials } = req.body || {};
   if (!title) return res.status(400).json({ error: 'title is required' });

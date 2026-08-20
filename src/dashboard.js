@@ -8,7 +8,7 @@ import { renderSprite, transitionSprite, ALL_SPRITES } from './sprite.js';
 import { getTodayReminders, getWeekReminders, detectSubjectsForSection } from './xlsx-parser.js';
 import { scheduleAll, getNextReminder, isPast, renderToast } from './notifications.js';
 import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages } from './firebase-config.js';
-import { playNavigationSound } from './sound.js';
+import { playNavigationSound, isNavSoundMuted } from './sound.js';
 import { renderVaultTab, wireVaultEvents, resetVaultState, inferBatchFromSection } from './vault.js';
 import { mountAuthCard } from './auth-ui.js';
 import { mountCommunityFeed } from './community-ui.js';
@@ -597,6 +597,7 @@ async function mountNotifStatusCard(mount) {
 
 /* ── SETTINGS & TIMETABLE MANAGER TAB ── */
 function renderSettingsTab() {
+  const muted = isNavSoundMuted();
   return `
     <div style="display:flex;flex-direction:column;gap:12px">
       <!-- 1. Hero Profile & Sign-In Card -->
@@ -605,7 +606,45 @@ function renderSettingsTab() {
       <!-- 2. Live Notification Status Badge -->
       <div id="notif-status-mount"></div>
 
-      <!-- 2. Timetable Manager & Upload Card -->
+      <!-- 3. Sound Settings Card -->
+      <div class="panel panel-paper" style="padding:14px 16px;position:relative;overflow:hidden">
+        <div class="action-lines-dark action-lines" style="opacity:0.05;position:absolute;inset:0"></div>
+        <div class="caption-box" style="font-size:0.65rem;margin-bottom:12px;background:var(--blue);color:#fff">
+          SOUND SETTINGS 🔊
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:2;">
+          <div>
+            <div class="font-bangers" style="font-size:1rem;letter-spacing:0.04em;color:var(--ink);">NAV SOUNDS</div>
+            <div class="font-comic" style="font-size:0.78rem;color:var(--ink-mid);font-weight:700;line-height:1.4;margin-top:2px;">
+              ${muted ? '🔇 Tap the switch to unmute navigation click sounds.' : '🔊 Tab-switching click sounds are on.'}
+            </div>
+          </div>
+          <label id="nav-sound-toggle-wrap" style="position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0;cursor:pointer;">
+            <input type="checkbox" id="nav-sound-toggle" ${muted ? '' : 'checked'}
+                   style="opacity:0;width:0;height:0;position:absolute;">
+            <span style="
+              position:absolute;inset:0;
+              background:${muted ? '#ccc' : 'var(--red)'};
+              border:2px solid var(--ink);
+              border-radius:13px;
+              transition:background 0.2s;
+            ">
+              <span style="
+                position:absolute;
+                left:${muted ? '2px' : '22px'};
+                top:2px;
+                width:18px;height:18px;
+                background:#fff;
+                border:2px solid var(--ink);
+                border-radius:50%;
+                transition:left 0.2s;
+              "></span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 4. Timetable Manager & Upload Card -->
       <div class="panel panel-paper" style="padding:16px;position:relative;overflow:hidden">
         <div class="action-lines-dark action-lines" style="opacity:0.05;position:absolute;inset:0"></div>
         <div class="caption-box" style="font-size:0.65rem;margin-bottom:12px;background:var(--blue);color:#fff">
@@ -643,7 +682,7 @@ function renderSettingsTab() {
         </div>
       </div>
 
-      <!-- 3. Quick Tip -->
+      <!-- 5. Quick Tip -->
       <div class="panel panel-paper" style="padding:12px">
         <div class="caption-box" style="font-size:0.65rem;margin-bottom:8px">QUICK TIP</div>
         <div class="font-comic" style="font-size:0.8rem;line-height:1.5">
@@ -651,7 +690,7 @@ function renderSettingsTab() {
         </div>
       </div>
 
-      <!-- 4. Hero Hotline -->
+      <!-- 6. Hero Hotline -->
       ${renderHeroHotline()}
     </div>
   `;
@@ -809,6 +848,46 @@ function wireEvents() {
     const notifMount = dashContainer.querySelector('#notif-status-mount');
     if (authMount)  mountAuthCard(authMount);
     if (notifMount) mountNotifStatusCard(notifMount);
+
+    // Nav-sound mute toggle
+    const navToggle = dashContainer.querySelector('#nav-sound-toggle');
+    if (navToggle) {
+      navToggle.addEventListener('change', () => {
+        const nowMuted = !navToggle.checked;
+        if (nowMuted) {
+          localStorage.setItem('nav_sound_muted', '1');
+        } else {
+          localStorage.removeItem('nav_sound_muted');
+          // Play a quick preview so user hears the sound they just unmuted
+          playNavigationSound();
+        }
+        // Re-render just the settings tab in-place to update label + toggle appearance
+        const tabContent = dashContainer.querySelector('#tab-content');
+        if (tabContent) {
+          tabContent.innerHTML = renderSettingsTab();
+          // Re-mount auth + notif cards (they were inside the re-rendered HTML)
+          const am = dashContainer.querySelector('#auth-card-mount');
+          const nm = dashContainer.querySelector('#notif-status-mount');
+          if (am) mountAuthCard(am);
+          if (nm) mountNotifStatusCard(nm);
+          wireUploadEvents();
+          // Re-wire the new toggle
+          const newToggle = dashContainer.querySelector('#nav-sound-toggle');
+          if (newToggle) {
+            newToggle.addEventListener('change', () => {
+              if (newToggle.checked) {
+                localStorage.removeItem('nav_sound_muted');
+                playNavigationSound();
+              } else {
+                localStorage.setItem('nav_sound_muted', '1');
+              }
+              // Full re-render to keep toggle state in sync
+              render();
+            });
+          }
+        }
+      });
+    }
   }
 
   // Community tab — mount the feed

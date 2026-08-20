@@ -245,13 +245,15 @@ export async function syncClassroom(uid) {
   if (existingCache?.assignments) {
     for (const a of existingCache.assignments) {
       existingById[a.id] = {
-        state:          a.state,
-        aiSteps:        a.aiSteps        || [],
-        aiSummary:      a.aiSummary      || '',
-        aiSolutionBrief: a.aiSolutionBrief || '',
+        state:           a.state,
+        aiSteps:         a.aiSteps          || [],
+        aiSummary:       a.aiSummary        || '',
+        aiSolutionBrief: a.aiSolutionBrief  || '',
+        aiReanalyzeCount: a.aiReanalyzeCount || 0,  // ← preserve re-analyze count
       };
     }
   }
+
 
   const courses     = await fetchActiveCourses(token);
   const assignments = [];
@@ -295,8 +297,9 @@ export async function syncClassroom(uid) {
         submissionId,
         state:         finalState,
         aiSteps:       finalSteps,
-        aiSummary:     prev?.aiSummary     || '',
+        aiSummary:     prev?.aiSummary      || '',
         aiSolutionBrief: prev?.aiSolutionBrief || '',
+        aiReanalyzeCount: prev?.aiReanalyzeCount || 0,  // ← preserved across syncs
         aiGeneratedAt: null,
         reminderSent:  false,
         syncedAt:      new Date().toISOString(),

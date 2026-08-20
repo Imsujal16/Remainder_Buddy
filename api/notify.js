@@ -160,9 +160,7 @@ module.exports = async (req, res) => {
     const provided = req.headers['x-cron-secret'] ||
                      req.query.secret ||
                      (req.headers.authorization && req.headers.authorization.replace(/^Bearer\s+/i, ''));
-    // Only block if an incorrect secret was explicitly provided.
-    // Allow public/cron-job.org invocations without secret, as this endpoint only sends class reminders.
-    if (provided && provided !== cronSecret && provided !== 'thwip') {
+    if (provided && provided !== cronSecret) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
   }
