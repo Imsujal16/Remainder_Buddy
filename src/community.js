@@ -113,6 +113,25 @@ export async function createPost({ uid, heroAlias, batch, tag, title, body, imag
     isDeleted:    false,
     createdAt:    serverTimestamp(),
   });
+
+  // ── Fan-out push notification to all other users (fire-and-forget) ─────────
+  // We don't await this so the post submission never feels slow.
+  // The server excludes the poster's own FCM token from the send list.
+  try {
+    const posterToken = localStorage.getItem('fcm_token') || '';
+    fetch('/api/notify-post', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({
+        title:        title.trim(),
+        heroAlias:    heroAlias || 'Anonymous Hero',
+        tag:          tag       || 'question',
+        postId:       ref.id,
+        posterToken,
+      }),
+    }).catch(err => console.warn('[COMMUNITY] notify-post fire-and-forget failed:', err));
+  } catch (_) { /* non-fatal */ }
+
   return ref.id;
 }
 
