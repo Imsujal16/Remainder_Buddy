@@ -203,10 +203,14 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
       }
     }
     const resolvedName = localName;
+    // Read communityNotifs preference from localStorage so re-syncs never wipe it.
+    // null (never set) → true (opted in by default). '0' → false (opted out).
+    const communityNotifsEnabled = localStorage.getItem('community_notifs') !== '0';
     const tokenData = {
-      name:           resolvedName,
-      chosenSubjects: chosenSubjects || [],
-      registeredAt:   serverTimestamp(),
+      name:            resolvedName,
+      chosenSubjects:  chosenSubjects || [],
+      registeredAt:    serverTimestamp(),
+      communityNotifs: communityNotifsEnabled,
     };
 
     // ── Remove this token from any OTHER section it may exist in ──────────────
@@ -330,4 +334,40 @@ export function initForegroundMessages(toastFn) {
       toastFn(title, body, '🔔', 7000);
     }
   });
+}
+
+/**
+ * Toggle community post push notifications for this device.
+ *
+ * Uses a dot-path Firestore update so only the communityNotifs sub-field
+ * is written — name, chosenSubjects, registeredAt are untouched.
+ *
+ * @param {boolean} enabled  true = receive community notifs, false = opt out
+ */
+export async function updateCommunityNotifsPreference(enabled) {
+  try {
+    const token   = localStorage.getItem('fcm_token');
+    const section = localStorage.getItem('selected_section');
+    if (!token || !section) {
+      console.warn('[THWIP] updateCommunityNotifsPreference: no token/section found');
+      return;
+    }
+    const sectionId = section.trim().replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_-]/g, '');
+    const docRef    = doc(db, 'sections', sectionId);
+    // Dot-path update: only writes tokens.{token}.communityNotifs — leaves other fields intact
+    await updateDoc(docRef, { [`tokens.${token}.communityNotifs`]: enabled });
+    localStorage.setItem('community_notifs', enabled ? '1' : '0');
+    console.log('[THWIP] communityNotifs preference saved:', enabled);
+  } catch (err) {
+    console.warn('[THWIP] updateCommunityNotifsPreference failed:', err);
+    throw err; // re-throw so the UI can show an error toast
+  }
+}
+
+/**
+ * Read the current community notifs preference from localStorage.
+ * Default: true (opted in) — only returns false when explicitly set to '0'.
+ */
+export function isCommunityNotifsEnabled() {
+  return localStorage.getItem('community_notifs') !== '0';
 }

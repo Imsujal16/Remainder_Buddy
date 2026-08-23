@@ -7,7 +7,7 @@
 import { renderSprite, transitionSprite, ALL_SPRITES } from './sprite.js';
 import { getTodayReminders, getWeekReminders, detectSubjectsForSection } from './xlsx-parser.js';
 import { scheduleAll, getNextReminder, isPast, renderToast } from './notifications.js';
-import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages } from './firebase-config.js';
+import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages, updateCommunityNotifsPreference, isCommunityNotifsEnabled } from './firebase-config.js';
 import { playNavigationSound, isNavSoundMuted } from './sound.js';
 import { renderVaultTab, wireVaultEvents, resetVaultState, inferBatchFromSection } from './vault.js';
 import { mountAuthCard } from './auth-ui.js';
@@ -597,7 +597,8 @@ async function mountNotifStatusCard(mount) {
 
 /* ── SETTINGS & TIMETABLE MANAGER TAB ── */
 function renderSettingsTab() {
-  const muted = isNavSoundMuted();
+  const muted          = isNavSoundMuted();
+  const communityNotif = isCommunityNotifsEnabled();
   return `
     <div style="display:flex;flex-direction:column;gap:12px">
       <!-- 1. Hero Profile & Sign-In Card -->
@@ -644,7 +645,47 @@ function renderSettingsTab() {
         </div>
       </div>
 
-      <!-- 4. Timetable Manager & Upload Card -->
+      <!-- 4. Community Notifications Card -->
+      <div class="panel panel-paper" style="padding:14px 16px;position:relative;overflow:hidden">
+        <div class="action-lines-dark action-lines" style="opacity:0.05;position:absolute;inset:0"></div>
+        <div class="caption-box" style="font-size:0.65rem;margin-bottom:12px;background:var(--blue);color:#fff">
+          COMMUNITY NOTIFICATIONS 🔔
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:2;">
+          <div>
+            <div class="font-bangers" style="font-size:1rem;letter-spacing:0.04em;color:var(--ink);">WEB POSTS</div>
+            <div class="font-comic" style="font-size:0.78rem;color:var(--ink-mid);font-weight:700;line-height:1.4;margin-top:2px;">
+              ${communityNotif
+                ? '🔔 Get notified when heroes post in the Spider-Web.'
+                : '🔕 Community post alerts are muted for this device.'}
+            </div>
+          </div>
+          <label id="community-notif-toggle-wrap" style="position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0;cursor:pointer;">
+            <input type="checkbox" id="community-notif-toggle" ${communityNotif ? 'checked' : ''}
+                   style="opacity:0;width:0;height:0;position:absolute;">
+            <span style="
+              position:absolute;inset:0;
+              background:${communityNotif ? 'var(--red)' : '#ccc'};
+              border:2px solid var(--ink);
+              border-radius:13px;
+              transition:background 0.2s;
+            ">
+              <span style="
+                position:absolute;
+                left:${communityNotif ? '22px' : '2px'};
+                top:2px;
+                width:18px;height:18px;
+                background:#fff;
+                border:2px solid var(--ink);
+                border-radius:50%;
+                transition:left 0.2s;
+              "></span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 5. Timetable Manager & Upload Card -->
       <div class="panel panel-paper" style="padding:16px;position:relative;overflow:hidden">
         <div class="action-lines-dark action-lines" style="opacity:0.05;position:absolute;inset:0"></div>
         <div class="caption-box" style="font-size:0.65rem;margin-bottom:12px;background:var(--blue);color:#fff">
@@ -885,6 +926,36 @@ function wireEvents() {
               render();
             });
           }
+        }
+      });
+    }
+
+    // Community notifs toggle
+    const communityToggle = dashContainer.querySelector('#community-notif-toggle');
+    if (communityToggle) {
+      communityToggle.addEventListener('change', async () => {
+        const enabled = communityToggle.checked;
+        // Optimistic: update localStorage instantly for immediate UI feedback
+        localStorage.setItem('community_notifs', enabled ? '1' : '0');
+        // Re-render settings tab in-place so label + toggle colour update
+        const tabContent = dashContainer.querySelector('#tab-content');
+        if (tabContent) {
+          tabContent.innerHTML = renderSettingsTab();
+          const am = dashContainer.querySelector('#auth-card-mount');
+          const nm = dashContainer.querySelector('#notif-status-mount');
+          if (am) mountAuthCard(am);
+          if (nm) mountNotifStatusCard(nm);
+          wireUploadEvents();
+        }
+        // Persist to Firestore in background (non-blocking)
+        try {
+          await updateCommunityNotifsPreference(enabled);
+        } catch (_) {
+          renderToast(
+            enabled ? '🔔 Notifs ON' : '🔕 Notifs OFF',
+            'Saved locally. Will sync to Firestore on next timetable upload.',
+            '⚠️', 5000
+          );
         }
       });
     }

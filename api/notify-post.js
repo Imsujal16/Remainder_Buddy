@@ -1,5 +1,5 @@
 ﻿/**
- * api/notify-post.js — Vercel Serverless Function
+ * api/notify-post.js â€” Vercel Serverless Function
  *
  * Called by the client immediately after a community post is created.
  *
@@ -10,7 +10,7 @@
 'use strict';
 
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
-const { getFirestore }                  = require('firebase-admin/firestore');
+const { getFirestore, FieldValue }      = require('firebase-admin/firestore');
 const { getMessaging }                  = require('firebase-admin/messaging');
 
 function initAdmin() {
@@ -23,21 +23,24 @@ function initAdmin() {
 }
 
 const SECTIONS_COL   = 'sections';
+const COOLDOWNS_COL  = 'post_cooldowns';  // post_cooldowns/{uid} â†’ { lastNotifAt }
+const COOLDOWN_MS    = 5 * 60 * 1000;    // 5 minutes in ms
 const PWA_URL        = 'https://remainder-buddy.vercel.app';
-const ICON_URL       = ${PWA_URL}/app-icon.jpg;
+const ICON_URL       = PWA_URL + '/app-icon.jpg';
 const ALLOWED_ORIGIN = PWA_URL;
 const FCM_BATCH_SIZE = 500;
 
 const TAG_TITLES = {
-  notice:       'New Notice 📌',
-  question:     'New Question ❓',
-  notes:        'Notes Shared 📝',
-  meme:         'New Meme 😂',
-  tip:          'New Tip 💡',
-  announcement: 'Announcement 📢',
+  notice:       'New Notice \u{1F4CC}',
+  question:     'New Question \u{2753}',
+  notes:        'Notes Shared \u{1F4DD}',
+  meme:         'New Meme \u{1F602}',
+  tip:          'New Tip \u{1F4A1}',
+  announcement: 'Announcement \u{1F4E2}',
 };
 
 module.exports = async (req, res) => {
+  // CORS
   res.setHeader('Access-Control-Allow-Origin',  ALLOWED_ORIGIN);
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -52,38 +55,69 @@ module.exports = async (req, res) => {
     return res.status(500).json({ ok: false, error: err.message });
   }
 
-  const { title, heroAlias, tag, postId, posterToken } = req.body || {};
+  const { title, heroAlias, tag, postId, posterToken, uid } = req.body || {};
   if (!title || !heroAlias || !postId) {
     return res.status(400).json({ error: 'title, heroAlias, and postId are required' });
   }
 
+  // â”€â”€ Rate limiting: 5-min cooldown per poster UID â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Firestore: post_cooldowns/{uid} â†’ { lastNotifAt: Timestamp }
+  // Read â†’ if within 5 min â†’ skip. Otherwise â†’ send â†’ write.
+  if (uid) {
+    try {
+      const cooldownSnap = await db.collection(COOLDOWNS_COL).doc(uid).get();
+      if (cooldownSnap.exists) {
+        const { lastNotifAt } = cooldownSnap.data();
+        if (lastNotifAt) {
+          const lastMs  = lastNotifAt.toMillis ? lastNotifAt.toMillis() : Number(lastNotifAt);
+          const elapsed = Date.now() - lastMs;
+          if (elapsed < COOLDOWN_MS) {
+            const waitSec = Math.ceil((COOLDOWN_MS - elapsed) / 1000);
+            console.log('[THWIP-POST] Cooldown active, uid=' + uid.slice(0, 8) + '... wait ' + waitSec + 's');
+            return res.json({ ok: true, skipped: true, reason: 'cooldown', retryAfterSeconds: waitSec });
+          }
+        }
+      }
+    } catch (err) {
+      // Non-fatal: if cooldown check fails, still proceed with sending
+      console.warn('[THWIP-POST] Cooldown check failed (non-fatal):', err.message);
+    }
+  }
+
+  // â”€â”€ Collect opted-in FCM tokens from every section â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   let snapshot;
   try {
     snapshot = await db.collection(SECTIONS_COL).get();
   } catch (err) {
-    return res.status(500).json({ ok: false, error: Firestore read failed:  });
+    return res.status(500).json({ ok: false, error: 'Firestore read failed: ' + err.message });
   }
 
   const allTokens = new Set();
   for (const sectionDoc of snapshot.docs) {
     const { tokens } = sectionDoc.data();
     if (!tokens || typeof tokens !== 'object') continue;
-    for (const token of Object.keys(tokens)) {
+    for (const [token, tokenData] of Object.entries(tokens)) {
       if (!token) continue;
-      if (posterToken && token === posterToken) continue; // skip poster's own device
+      // Skip the poster's own device
+      if (posterToken && token === posterToken) continue;
+      // Opt-out: skip tokens where user explicitly set communityNotifs = false
+      // Absent field = default opted IN
+      if (tokenData && tokenData.communityNotifs === false) continue;
       allTokens.add(token);
     }
   }
 
   if (allTokens.size === 0) {
-    return res.json({ ok: true, sent: 0, failed: 0, message: 'No other tokens found' });
+    return res.json({ ok: true, sent: 0, failed: 0, message: 'No opted-in tokens found' });
   }
 
-  const tagTitle   = TAG_TITLES[tag] || 'New Post 🕷️';
-  const rawBody    = ${heroAlias}: ;
-  const notifBody  = rawBody.length > 100 ? rawBody.slice(0, 97) + '...' : rawBody;
-  const deepLink   = ${PWA_URL}#community;
+  // â”€â”€ Build notification â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  const tagTitle  = TAG_TITLES[tag] || 'New Post \u{1F577}';
+  const rawBody   = heroAlias + ': ' + title;
+  const notifBody = rawBody.length > 100 ? rawBody.slice(0, 97) + '...' : rawBody;
+  const deepLink  = PWA_URL + '#community';
 
+  // â”€â”€ Fan-out in batches of 500 (FCM multicast limit) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const tokenArray = [...allTokens];
   let sent = 0, failed = 0;
 
@@ -97,7 +131,8 @@ module.exports = async (req, res) => {
           body:     notifBody,
           icon:     ICON_URL,
           badge:    ICON_URL,
-          tag:      	hwip-post-,
+          // FCM tag deduplicates: same postId can never fire twice on a device
+          tag:      'thwip-post-' + postId,
           renotify: false,
         },
         fcmOptions: { link: deepLink },
@@ -115,13 +150,26 @@ module.exports = async (req, res) => {
       const result = await messaging.sendEachForMulticast(multicastMsg);
       sent   += result.successCount;
       failed += result.failureCount;
-      console.log([THWIP-POST] Batch :  sent,  failed);
+      console.log('[THWIP-POST] Batch ' + (Math.floor(i / FCM_BATCH_SIZE) + 1) + ': ' + result.successCount + ' sent, ' + result.failureCount + ' failed');
     } catch (err) {
       console.error('[THWIP-POST] FCM batch error:', err.message);
       failed += batchTokens.length;
     }
   }
 
-  console.log([THWIP-POST] "" by  -> / delivered);
+  // â”€â”€ Write cooldown timestamp AFTER sending â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  if (uid) {
+    try {
+      await db.collection(COOLDOWNS_COL).doc(uid).set(
+        { uid, lastNotifAt: FieldValue.serverTimestamp() },
+        { merge: true }
+      );
+    } catch (err) {
+      console.warn('[THWIP-POST] Cooldown write failed (non-fatal):', err.message);
+    }
+  }
+
+  const preview = title.length > 40 ? title.slice(0, 37) + '...' : title;
+  console.log('[THWIP-POST] "' + preview + '" by ' + heroAlias + ' -> ' + sent + '/' + allTokens.size + ' delivered');
   return res.json({ ok: true, sent, failed, total: allTokens.size });
 };
