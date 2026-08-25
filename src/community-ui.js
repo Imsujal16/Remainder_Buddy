@@ -138,8 +138,8 @@ function _postCard(post, uid, email) {
 
   const bodyText  = post.body || '';
   const shortBody = bodyText.length > 250
-    ? linkify(escHtml(bodyText.slice(0,250))) + `<span class="cw-readmore" data-id="${post.id}" style="color:#1565C0;cursor:pointer;font-weight:700;">… read more</span>`
-    : linkify(escHtml(bodyText));
+    ? linkify(bodyText.slice(0,250)) + `<span class="cw-readmore" data-id="${post.id}" style="color:#1565C0;cursor:pointer;font-weight:700;">… read more</span>`
+    : linkify(bodyText);
 
   return `
     <div class="panel panel-paper cw-card" data-id="${post.id}" style="padding:0;overflow:hidden;${post.isPinned?'border-color:var(--yellow);border-width:3px;':''}">
@@ -293,7 +293,7 @@ function _wirePosts(container) {
       const post = _feedState.posts.find(p => p.id === id);
       if (!post) return;
       const parent = el.closest('.font-comic');
-      if (parent) parent.innerHTML = escHtml(post.body || '');
+      if (parent) parent.innerHTML = linkify(post.body || '');
     };
   });
 
@@ -1087,16 +1087,28 @@ function showSignInNudge() {
   setTimeout(() => { el.style.opacity='0'; setTimeout(()=>el.remove(),400); }, 2500);
 }
 
-// Converts http/https URLs in (already-escaped) HTML text into clickable <a> tags
-function linkify(html) {
-  // Regex matches http:// or https:// URLs (already escaped — no &lt; to worry about)
-  return html.replace(
-    /(https?:\/\/[^\s<"]+)/g,
-    '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#1565C0;text-decoration:underline;word-break:break-all;">$1</a>'
-  );
-}
-
 function escHtml(str) {
   if (!str) return '';
   return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+/**
+ * linkify(rawText)
+ * Takes RAW (un-escaped) text, escapes non-URL segments, wraps URLs in <a>.
+ * Safe from XSS — escapes everything that isn't a valid http/https URL.
+ */
+function linkify(rawText) {
+  if (!rawText) return '';
+  // Split on URLs, escape non-URL parts, wrap URLs in <a>
+  const urlRegex = /(https?:\/\/[^\s]+)/g;
+  const parts = String(rawText).split(urlRegex);
+  return parts.map((part, i) => {
+    if (i % 2 === 1) {
+      // This is a URL match — strip trailing punctuation that isn't part of the URL
+      const clean = part.replace(/[.,;:!?)]+$/, '');
+      const trail = part.slice(clean.length);
+      return `<a href="${escHtml(clean)}" target="_blank" rel="noopener noreferrer" style="color:#1565C0;text-decoration:underline;word-break:break-all;" onclick="event.stopPropagation()">${escHtml(clean)}</a>${escHtml(trail)}`;
+    }
+    return escHtml(part);
+  }).join('');
 }
