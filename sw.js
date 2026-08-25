@@ -18,7 +18,7 @@
  */
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v106';
+const CACHE_NAME   = 'thwip-v107';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -67,6 +67,8 @@ const ASSETS_CACHE = [
 /* ── 4. SW Lifecycle ── */
 
 self.addEventListener('install', (event) => {
+  // Cache all shell assets, then immediately take over —
+  // no user action needed. All users get the update on next visit.
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       Promise.all(
@@ -76,12 +78,8 @@ self.addEventListener('install', (event) => {
           })
         )
       )
-    )
+    ).then(() => self.skipWaiting())  // ← activate immediately, no waiting
   );
-  // ⚠️ Do NOT call self.skipWaiting() here!
-  // The new SW waits in the 'installed' state.
-  // app.js detects this and shows the comic update popup.
-  // The user clicks "🚀 UPDATE NOW" → the popup sends SKIP_WAITING → SW activates.
 });
 
 self.addEventListener('activate', (event) => {
@@ -139,7 +137,7 @@ self.addEventListener('fetch', (event) => {
    on iOS and will cause showNotification() to silently fail.
    Always use absolute URLs for icon/badge.
    ─────────────────────────────────────────────────────────────────────────── */
-const APP_VERSION = '4.5.5';
+const APP_VERSION = '4.5.6';
 const PWA_ORIGIN = 'https://remainder-buddy.vercel.app';
 
 function showThwipNotification(title, body, targetUrl) {
@@ -273,6 +271,7 @@ self.addEventListener('pushsubscriptionchange', (event) => {
 
   event.waitUntil(refresh());
 });
+
 
 
 

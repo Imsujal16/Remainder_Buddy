@@ -20,7 +20,7 @@
  */
 
 /** ⬆️ Bump this string every time you deploy an update ⬆️ */
-const APP_VERSION = '4.5.5';
+const APP_VERSION = '4.5.6';
 
 import { initOnboarding } from './onboarding.js';
 import { initDashboard }   from './dashboard.js';
@@ -190,7 +190,6 @@ async function registerSW() {
 
 /* ── Comic Update Modal ── */
 function showUpdateModal(registration) {
-  // Don't double-show
   if (document.getElementById('thwip-update-modal')) return;
 
   const modal = document.createElement('div');
@@ -218,7 +217,7 @@ function showUpdateModal(registration) {
       <div style="font-size:1.8rem;letter-spacing:0.08em;color:#111;line-height:1.1;">SUIT UPGRADE<br>AVAILABLE!</div>
       <div style="font-family:'Comic Neue',cursive;font-size:0.88rem;margin:14px 0 20px;color:#444;font-weight:700;line-height:1.5;">
         A fresh version of Spider-Sense has just landed!<br>
-        Tap below to reload and get the latest features. Your timetable and settings are safe. 🕸️
+        Reloading automatically in <span id="thwip-countdown">3</span>s… 🕸️
       </div>
       <button id="thwip-update-btn" style="
         width:100%;
@@ -232,7 +231,6 @@ function showUpdateModal(registration) {
         letter-spacing:0.1em;
         cursor:pointer;
         box-shadow:4px 4px 0 #111;
-        transition:transform 0.1s,box-shadow 0.1s;
       ">🚀 UPDATE NOW</button>
       <div style="font-family:'Comic Neue',cursive;font-size:0.7rem;color:#999;margin-top:10px;">v${APP_VERSION} ready to activate</div>
     </div>
@@ -240,26 +238,33 @@ function showUpdateModal(registration) {
 
   document.body.appendChild(modal);
 
+  // Auto-reload countdown
+  let secs = 3;
+  const countEl = modal.querySelector('#thwip-countdown');
+  const tick = setInterval(() => {
+    secs--;
+    if (countEl) countEl.textContent = secs;
+    if (secs <= 0) { clearInterval(tick); doReload(); }
+  }, 1000);
+
+  let reloaded = false;
+  function doReload() {
+    if (reloaded) return;
+    reloaded = true;
+    clearInterval(tick);
+    window.location.reload();
+  }
+
+  navigator.serviceWorker.addEventListener('controllerchange', doReload);
+
   modal.querySelector('#thwip-update-btn').addEventListener('click', () => {
-    let reloaded = false;
-    const doReload = () => {
-      if (!reloaded) {
-        reloaded = true;
-        window.location.reload();
-      }
-    };
-
-    navigator.serviceWorker.addEventListener('controllerchange', doReload);
-
-    // Tell waiting SW to skip waiting
     if (registration && registration.waiting) {
       registration.waiting.postMessage({ type: 'SKIP_WAITING' });
     }
-
-    // Fallback: force reload after 1.2s if controllerchange was already handled
-    setTimeout(doReload, 1200);
+    setTimeout(doReload, 400);
   });
 }
+
 
 /* ── Hero Name Modal (for existing users with no saved name) ── */
 export function showHeroNameModal(onSave) {
@@ -397,6 +402,7 @@ function restoreState() {
 }
 
 boot();
+
 
 
 
