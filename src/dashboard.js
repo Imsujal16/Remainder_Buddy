@@ -379,7 +379,7 @@ const WEEKEND_MESSAGES = [
             border:2px solid var(--ink);
             box-shadow:2px 2px 0 var(--ink);
           ">
-            ⚡ NEXT MISSION
+            NEXT MISSION ⚡
           </div>
         </div>
 
@@ -391,7 +391,7 @@ const WEEKEND_MESSAGES = [
               font-size: 2.6rem;
               letter-spacing: 0.05em;
               line-height: 1;
-              color: var(--yellow);
+              color: #ffffff;
               -webkit-text-stroke: 1.5px var(--ink);
               text-shadow: 3px 3px 0 var(--ink);
               word-break: break-word;
@@ -416,7 +416,7 @@ const WEEKEND_MESSAGES = [
                 📍 NB ${nextUp.room ? nextUp.room.replace(/^NB\s*/i, '') : 'TBA'}
               </span>
               <span style="
-                background: ${nextUp.isLab ? 'var(--blue-mid)' : 'var(--paper)'};
+                background: ${nextUp.isLab ? 'var(--blue-mid)' : 'var(--white)'};
                 color: ${nextUp.isLab ? '#fff' : 'var(--ink)'};
                 font-family: 'Bangers', cursive;
                 font-size: 0.82rem;
@@ -431,9 +431,9 @@ const WEEKEND_MESSAGES = [
             </div>
           </div>
 
-          <!-- Right: Comic Slanted Time Stamp Box -->
+          <!-- Right: Comic Slanted Time Stamp Box (White Paper Comic Style) -->
           <div style="
-            background: var(--yellow);
+            background: var(--white);
             border: 3px solid var(--ink);
             box-shadow: 4px 4px 0 var(--ink);
             transform: rotate(3deg);
