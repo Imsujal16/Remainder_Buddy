@@ -1,4 +1,4 @@
-﻿/**
+/**
  * community-ui.js - Spider-Web Community Feed UI (Phase 4)
  * Clean, simple design matching the original Spider-Web aesthetic.
  */
@@ -678,13 +678,14 @@ export async function showPublicProfileModal(targetUid) {
         <div style="font-size:3rem;margin-bottom:4px;">${ava}</div>
         <div class="font-bangers" style="font-size:1.4rem;letter-spacing:0.06em;line-height:1;">${escHtml(profile.heroAlias||'Unknown Hero')}</div>
         ${isAdminEmail(profile.email||'') ? `<div style="font-family:'Bangers',cursive;font-size:0.62rem;background:var(--yellow);color:var(--ink);display:inline-block;padding:2px 8px;border:2px solid var(--ink);border-radius:4px;margin-top:4px;">👑 PETER — ADMIN HQ</div>` : ''}
-        <div class="font-comic" style="font-size:0.68rem;font-weight:700;color:var(--ink-mid);margin-top:4px;">${profile.batch?'Batch '+profile.batch+' • ':''}${profile.branch||''}${(isAdm||isSelf)&&profile.email?' • '+profile.email:''}</div>
+        <div class="font-comic" style="font-size:0.68rem;font-weight:700;color:var(--ink-mid);margin-top:4px;">${profile.batch?'Batch '+profile.batch+' • ':''}${profile.branch||''}</div>
         <div class="font-comic" style="font-size:0.6rem;color:var(--ink-mid);">🕸️ Joined ${joinDate}</div>
         ${profile.statusText?`<div class="font-comic" style="font-size:0.68rem;color:var(--ink-mid);margin-top:3px;font-style:italic;">"${escHtml(profile.statusText)}"</div>`:''}
+        ${profile.bio?`<div class="font-comic" style="font-size:0.74rem;font-weight:700;color:var(--ink);margin-top:6px;line-height:1.5;padding:0 8px;">${escHtml(profile.bio)}</div>`:''}
 
         <div style="margin:12px auto;padding:8px 14px;background:var(--yellow);border:3px solid var(--ink);border-radius:6px;box-shadow:3px 3px 0 var(--ink);display:inline-block;">
-          <div class="font-bangers" style="font-size:1.3rem;letter-spacing:0.06em;">${rank.icon} ${profile.spiderRep||0} REP</div>
-          <div class="font-comic" style="font-size:0.65rem;font-weight:700;color:var(--ink-mid);">${rank.label}</div>
+          <div class="font-bangers" style="font-size:1.3rem;letter-spacing:0.06em;">${rank.icon} ${profile.spiderRep||0} THWIPS</div>
+          <div class="font-comic" style="font-size:0.6rem;font-weight:700;color:var(--ink-mid);">${rank.label} · likes received from the web</div>
         </div>
 
         ${badges.length?`<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:10px;">${badges.map(b=>`<span style="font-family:'Bangers',cursive;font-size:0.55rem;letter-spacing:0.06em;background:var(--ink);color:var(--yellow);padding:2px 7px;border-radius:4px;">${b}</span>`).join('')}</div>`:''}
