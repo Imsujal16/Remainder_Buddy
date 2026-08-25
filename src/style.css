@@ -761,6 +761,16 @@ h3, .h3 {
   opacity: 0.45;
   filter: grayscale(0.6);
 }
+.reminder-panel.ongoing {
+  border-color: var(--blue);
+  border-width: 3px;
+  background: #F0F8FF;
+}
+
+@keyframes pulse-op {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
 
 .subject-tag {
   font-family: 'Bangers', cursive;

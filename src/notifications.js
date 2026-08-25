@@ -1,12 +1,12 @@
 /**
  * Notification Engine
  * - Requests browser notification permission
- * - Schedules reminders 5 minutes before each class
+ * - Schedules reminders 10 minutes before each class
  * - Manages timers and deduplication
  * - In-app toast system for when the app is open
  */
 
-const REMINDER_OFFSET_MINUTES = 5; // Fire 5 minutes before class
+const REMINDER_OFFSET_MINUTES = 10; // Fire 10 minutes before class
 
 let scheduledTimers = []; // { id, timerId }
 let toastContainer = null;
@@ -150,6 +150,16 @@ function isPast(reminder) {
   return reminder.hour * 60 + reminder.minute + 55 < nowMinutes; // 55-min slot
 }
 
+/**
+ * Check if a class is currently ongoing (started but not yet ended).
+ */
+function isOngoing(reminder) {
+  const now = new Date();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const start = reminder.hour * 60 + reminder.minute;
+  return nowMinutes >= start && nowMinutes < start + 55;
+}
+
 export {
   renderToast,
   initToasts,
@@ -159,4 +169,6 @@ export {
   clearAllTimers,
   getNextReminder,
   isPast,
+  isOngoing,
 };
+

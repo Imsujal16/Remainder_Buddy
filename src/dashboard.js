@@ -6,7 +6,7 @@
 
 import { renderSprite, transitionSprite, ALL_SPRITES } from './sprite.js';
 import { getTodayReminders, getWeekReminders, detectSubjectsForSection } from './xlsx-parser.js';
-import { scheduleAll, getNextReminder, isPast, renderToast } from './notifications.js';
+import { scheduleAll, getNextReminder, isPast, isOngoing, renderToast } from './notifications.js';
 import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages, updateCommunityNotifsPreference, isCommunityNotifsEnabled } from './firebase-config.js';
 import { playNavigationSound, isNavSoundMuted } from './sound.js';
 import { renderVaultTab, wireVaultEvents, resetVaultState, inferBatchFromSection } from './vault.js';
@@ -362,15 +362,15 @@ const WEEKEND_MESSAGES = [
       <div class="panel" style="background:var(--red);padding:12px;position:relative;overflow:hidden;">
         <div class="action-lines" style="opacity:0.15"></div>
         <div class="caption-box" style="font-size:0.65rem;margin-bottom:8px">NEXT MISSION</div>
-        <div class="next-badge" style="margin-bottom:6px">⚡ ALERT AT ${formatReminderTime(nextUp)}</div>
         <div class="font-bangers text-white" style="font-size:2.2rem;letter-spacing:0.04em;line-height:1">
           ${resolveSubject(nextUp)}
         </div>
         <div class="font-comic text-white" style="font-size:0.82rem;opacity:0.9;margin-top:2px">
           ${nextUp.isLab ? '🧪 Lab • ' : '📚 Class • '} Room: ${nextUp.room || 'TBA'}
         </div>
-        <div class="speech-bubble right" style="position:absolute;bottom:10px;right:10px;font-size:0.75rem;max-width:160px;z-index:10">
-          Class at ${nextUp.timeLabel} · Alert fires at ${formatReminderTime(nextUp)}! 🔔
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <div style="background:rgba(0,0,0,0.3);border:2px solid rgba(255,255,255,0.4);border-radius:4px;padding:3px 10px;font-family:'Bangers',cursive;font-size:0.82rem;color:#fff;letter-spacing:0.05em">🕐 CLASS ${nextUp.timeLabel}</div>
+          <div style="background:var(--yellow);border:2px solid var(--ink);border-radius:4px;padding:3px 10px;font-family:'Bangers',cursive;font-size:0.82rem;color:var(--ink);letter-spacing:0.05em">⚡ ALERT ${formatReminderTime(nextUp)}</div>
         </div>
       </div>
     ` : `
@@ -401,12 +401,22 @@ const WEEKEND_MESSAGES = [
 }
 
 function renderReminderCard(r, isNext) {
-  const done = isPast(r);
-  // Use rawCell (full untruncated cell text) for display.
-  // r.subject is only the short label used for notification titles.
+  const done    = isPast(r);
+  const ongoing = !done && isOngoing(r);
+  // Compute progress through the 55-min slot (0–100)
+  const progressPct = ongoing ? (() => {
+    const now = new Date();
+    const elapsed = (now.getHours() * 60 + now.getMinutes()) - (r.hour * 60 + r.minute);
+    return Math.min(100, Math.max(0, Math.round((elapsed / 55) * 100)));
+  })() : 0;
+
   const displayText = resolveDisplayText(r);
   return `
-    <div class="reminder-panel ${isNext ? 'next-up' : ''} ${done ? 'done' : ''}" data-time="${r.timeLabel}">
+    <div class="reminder-panel ${isNext ? 'next-up' : ''} ${done ? 'done' : ''} ${ongoing ? 'ongoing' : ''}" data-time="${r.timeLabel}"
+         style="${ongoing ? 'border-color:var(--blue);border-width:3px;background:#F0F8FF;' : ''}">
+      ${ongoing ? `
+        <div style="position:absolute;bottom:0;left:0;height:3px;width:${progressPct}%;background:var(--blue);transition:width 1s linear;z-index:3;border-radius:0 2px 2px 0"></div>
+      ` : ''}
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
         <div style="flex:1;min-width:0;">
           <!-- Subject badge: short label for quick scan -->
@@ -428,12 +438,36 @@ function renderReminderCard(r, isNext) {
         </div>
         <div style="text-align:right;min-width:54px;flex-shrink:0;">
           ${isNext ? '<div class="next-badge" style="margin-bottom:4px">NEXT</div>' : ''}
-          ${done ? '<div style="font-size:0.7rem;color:var(--ink-mid);font-weight:700">DONE ✓</div>' : ''}
+          ${ongoing ? `<div style="
+            font-family:'Bangers',cursive;
+            font-size:0.68rem;
+            letter-spacing:0.05em;
+            color:var(--blue);
+            -webkit-text-stroke:0.5px var(--ink);
+            transform:rotate(-6deg);
+            display:inline-block;
+            margin-top:18px;
+            line-height:1.15;
+            animation:pulse-op 1.2s ease-in-out infinite;
+          ">MISSION<br>ONGOING<br>⚡</div>` : ''}
+          ${done ? `<div style="
+            font-family:'Bangers',cursive;
+            font-size:0.72rem;
+            letter-spacing:0.06em;
+            color:var(--yellow);
+            -webkit-text-stroke:1px var(--ink);
+            text-shadow:2px 2px 0 var(--red),3px 3px 0 var(--ink);
+            transform:rotate(-8deg);
+            display:inline-block;
+            margin-top:18px;
+            line-height:1.1;
+          ">MISSION<br>COMPLETE!<br>✅</div>` : ''}
         </div>
       </div>
     </div>
   `;
 }
+
 
 
 /* ── WEEK TAB ── */
@@ -761,11 +795,10 @@ function renderNav() {
 /* ── Helpers ── */
 function formatReminderTime(r) {
   const h = r.hour;
-  const m = r.minute - 5;
+  const m = r.minute - 10;
   const actualH = m < 0 ? h - 1 : h;
   const actualM = m < 0 ? 60 + m : m;
   const ampm = actualH >= 12 ? 'PM' : 'AM';
-  // Use >= 12 for the conversion so 12:xx PM shows as 12:xx PM, not 0:xx PM
   const displayH = actualH >= 12 ? (actualH === 12 ? 12 : actualH - 12) : (actualH || 12);
   return `${displayH}:${String(actualM).padStart(2, '0')} ${ampm}`;
 }
