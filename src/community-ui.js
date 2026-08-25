@@ -164,7 +164,12 @@ function _postCard(post, uid, email) {
 
         ${bodyText ? `<div class="font-comic" style="font-size:0.78rem;font-weight:700;color:var(--ink-mid);line-height:1.5;margin-bottom:8px;white-space:pre-line;">${shortBody}</div>` : ''}
 
-        ${thumb ? `<div style="margin-bottom:8px;border:2px solid var(--ink);border-radius:4px;overflow:hidden;max-height:180px;"><img src="${thumb}" alt="" style="width:100%;object-fit:cover;display:block;" loading="lazy" onerror="this.parentElement.style.display='none'"></div>` : ''}
+        ${thumb
+          ? `<div style="margin-bottom:8px;border:2px solid var(--ink);border-radius:4px;overflow:hidden;max-height:180px;"><img src="${thumb}" alt="" style="width:100%;object-fit:cover;display:block;" loading="lazy" onerror="this.parentElement.style.display='none'"></div>`
+          : post.imageUrl
+            ? `<a href="${escHtml(post.imageUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="display:flex;align-items:center;gap:6px;margin-bottom:8px;padding:8px 10px;border:2px solid var(--ink);border-radius:5px;background:var(--white);box-shadow:2px 2px 0 var(--ink);text-decoration:none;color:var(--ink);overflow:hidden;"><span style="font-size:1rem;flex-shrink:0;">🔗</span><span class="font-comic" style="font-size:0.7rem;font-weight:700;color:#1565C0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(post.imageUrl.length>60?post.imageUrl.slice(0,60)+'…':post.imageUrl)}</span></a>`
+            : ''
+        }
 
         <!-- ▲ THWIP + 💬 Comments only — no splat -->
         <div style="display:flex;align-items:center;gap:5px;">
@@ -428,7 +433,7 @@ async function _showComposeModal(container) {
 
         <textarea id="cw-body-inp" placeholder="What's your dispatch, hero?…" style="padding:9px 11px;resize:none;height:90px;border:2px solid var(--ink);border-radius:5px;font-family:'Comic Neue',cursive;font-weight:700;font-size:0.82rem;box-shadow:2px 2px 0 var(--ink);outline:none;"></textarea>
 
-        <input id="cw-img-inp" type="url" placeholder="🖼️ Image URL or Google Drive link (optional)" style="padding:8px 11px;border:2px solid var(--ink);border-radius:5px;font-family:'Comic Neue',cursive;font-weight:700;font-size:0.75rem;box-shadow:2px 2px 0 var(--ink);outline:none;">
+        <input id="cw-img-inp" type="text" placeholder="🔗 Attach a link — YouTube, Instagram, image, anything (optional)" style="padding:8px 11px;border:2px solid var(--ink);border-radius:5px;font-family:'Comic Neue',cursive;font-weight:700;font-size:0.75rem;box-shadow:2px 2px 0 var(--ink);outline:none;">
 
         <button id="cw-compose-sub" style="width:100%;padding:12px;font-family:'Bangers',cursive;font-size:1rem;letter-spacing:0.08em;background:var(--red);color:#fff;border:3px solid var(--ink);border-radius:6px;box-shadow:3px 3px 0 var(--ink);cursor:pointer;">🕸️ DISPATCH TO THE WEB!</button>
       </div>
