@@ -1,4 +1,4 @@
-/**
+﻿/**
  * auth-ui.js — Spider-Sense Phase 2
  *
  * Renders:
@@ -10,7 +10,9 @@
 import {
   signInWithBMU, signOut, onAuthChange,
   saveHeroAlias, isSignedIn, getCurrentProfile,
+  updateHeroProfile,
 } from './auth.js';
+import { submitModApplication } from './community.js';
 import { renderToast } from './notifications.js';
 import { renderSprite } from './sprite.js';
 
@@ -383,4 +385,211 @@ function showAccountMenu(user, profile) {
     await signOut();
     renderToast('Signed out! 🕸️', 'See you next mission, hero!', '👋', 3500);
   });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PHASE 4 ADDITIONS — Avatar Picker, Edit Dossier, Mod Application
+// ─────────────────────────────────────────────────────────────────────────────
+
+const AVATAR_PICKER_DATA = [
+  { id: 'peter',   emoji: '🕷️', label: 'Peter Parker'     },
+  { id: 'miles',   emoji: '🕸️', label: 'Miles Morales'    },
+  { id: 'gwen',    emoji: '🩷', label: 'Spider-Gwen'      },
+  { id: '2099',    emoji: '🔵', label: 'Spider-Man 2099'  },
+  { id: 'iron',    emoji: '🔴', label: 'Iron Spider'      },
+  { id: 'noir',    emoji: '🖤', label: 'Spider-Man Noir'  },
+  { id: 'venom',   emoji: '🩶', label: 'Venom'            },
+  { id: 'scarlet', emoji: '❤️', label: 'Scarlet Spider'   },
+  { id: 'ghost',   emoji: '👻', label: 'Ghost-Spider'     },
+  { id: 'peni',    emoji: '🤖', label: 'Peni Parker'      },
+  { id: 'ham',     emoji: '🐷', label: 'Spider-Ham'       },
+  { id: 'india',   emoji: '🧡', label: 'Spider-Man India' },
+];
+
+/**
+ * Show avatar gallery picker modal.
+ * @param {Object} user    — Firebase user
+ * @param {Object} profile — Firestore profile
+ */
+export function showAvatarPickerModal(user, profile) {
+  document.getElementById('avatar-picker-overlay')?.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'avatar-picker-overlay';
+  overlay.style.cssText = `position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:10000;display:flex;flex-direction:column;justify-content:flex-end;`;
+  overlay.innerHTML = `
+    <div style="
+      background:var(--paper);border-top:4px solid var(--ink);border-radius:12px 12px 0 0;
+      padding:16px 14px 24px;max-height:75vh;overflow-y:auto;">
+      <div style="display:flex;align-items:center;margin-bottom:14px;">
+        <div class="font-bangers" style="font-size:1.05rem;letter-spacing:0.06em;flex:1;">🕷️ CHOOSE YOUR SUIT</div>
+        <button id="avatar-picker-close" style="background:none;border:none;font-size:1.1rem;cursor:pointer;">✕</button>
+      </div>
+      <div class="font-comic" style="font-size:0.72rem;font-weight:700;color:var(--ink-mid);margin-bottom:12px;">Select your Spider-Man avatar for the community:</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;" id="avatar-grid"></div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  overlay.querySelector('#avatar-picker-close').onclick = () => overlay.remove();
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+
+  const grid = overlay.querySelector('#avatar-grid');
+  const currentId = profile?.avatarId || 'peter';
+
+  AVATAR_PICKER_DATA.forEach(av => {
+    const btn = document.createElement('button');
+    btn.style.cssText = `
+      padding:12px 8px;text-align:center;
+      border:${av.id === currentId ? '3px solid var(--red)' : '2px solid var(--ink)'};
+      border-radius:8px;background:${av.id === currentId ? '#fff0f0' : 'var(--white)'};
+      cursor:pointer;box-shadow:3px 3px 0 var(--ink);
+      font-family:'Comic Neue',cursive;font-weight:700;`;
+    btn.innerHTML = `
+      <div style="font-size:2rem;margin-bottom:5px;">${av.emoji}</div>
+      <div class="font-bangers" style="font-size:0.6rem;letter-spacing:0.05em;color:var(--ink);">${av.label}</div>`;
+    btn.onclick = async () => {
+      try {
+        await updateHeroProfile({ avatarId: av.id });
+        overlay.remove();
+        renderToast('Suit changed!', `You are now ${av.label}!`, av.emoji, 3000);
+      } catch (e) {
+        console.error('[SPIDER-WEB] Avatar update failed:', e);
+        renderToast('Oops!', 'Failed to update avatar.', '⚠️', 3000);
+      }
+    };
+    grid.appendChild(btn);
+  });
+}
+
+/**
+ * Show Edit Hero Dossier modal (bio + status).
+ */
+export function showEditDossierModal(user, profile) {
+  document.getElementById('dossier-edit-overlay')?.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'dossier-edit-overlay';
+  overlay.style.cssText = `position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:10000;display:flex;flex-direction:column;justify-content:flex-end;`;
+  overlay.innerHTML = `
+    <div style="
+      background:var(--paper);border-top:4px solid var(--ink);border-radius:12px 12px 0 0;
+      padding:16px 14px 24px;">
+      <div style="display:flex;align-items:center;margin-bottom:14px;">
+        <div class="font-bangers" style="font-size:1.05rem;letter-spacing:0.06em;flex:1;">📋 EDIT HERO DOSSIER</div>
+        <button id="dossier-close" style="background:none;border:none;font-size:1.1rem;cursor:pointer;">✕</button>
+      </div>
+
+      <div class="font-comic" style="font-size:0.72rem;font-weight:700;color:var(--ink-mid);margin-bottom:5px;">BIO (max 150 chars):</div>
+      <textarea id="dossier-bio" maxlength="150" placeholder="Tell the Spider-Web about yourself…" style="
+        width:100%;padding:9px 11px;resize:none;height:80px;
+        border:2px solid var(--ink);border-radius:5px;
+        font-family:'Comic Neue',cursive;font-weight:700;font-size:0.8rem;
+        box-shadow:2px 2px 0 var(--ink);outline:none;box-sizing:border-box;
+        margin-bottom:10px;">${(profile?.bio || '').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea>
+
+      <div class="font-comic" style="font-size:0.72rem;font-weight:700;color:var(--ink-mid);margin-bottom:5px;">HERO STATUS (max 50 chars):</div>
+      <input id="dossier-status" maxlength="50" type="text" placeholder="e.g. Swinging through finals week…" value="${(profile?.statusText || '').replace(/"/g,'&quot;')}" style="
+        width:100%;padding:9px 11px;
+        border:2px solid var(--ink);border-radius:5px;
+        font-family:'Comic Neue',cursive;font-weight:700;font-size:0.8rem;
+        box-shadow:2px 2px 0 var(--ink);outline:none;box-sizing:border-box;
+        margin-bottom:14px;">
+
+      <button id="dossier-save" style="
+        width:100%;padding:12px;
+        font-family:'Bangers',cursive;font-size:1rem;letter-spacing:0.08em;
+        background:var(--red);color:#fff;
+        border:3px solid var(--ink);border-radius:6px;
+        box-shadow:3px 3px 0 var(--ink);cursor:pointer;">💾 SAVE DOSSIER</button>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  overlay.querySelector('#dossier-close').onclick = () => overlay.remove();
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+
+  overlay.querySelector('#dossier-save').onclick = async () => {
+    const bio        = overlay.querySelector('#dossier-bio').value.trim();
+    const statusText = overlay.querySelector('#dossier-status').value.trim();
+    const btn        = overlay.querySelector('#dossier-save');
+    btn.disabled = true;
+    btn.textContent = '⏳ Saving…';
+    try {
+      await updateHeroProfile({ bio, statusText });
+      overlay.remove();
+      renderToast('Dossier Updated!', 'Your hero profile has been updated.', '📋', 3000);
+    } catch (e) {
+      console.error('[SPIDER-WEB] Dossier update failed:', e);
+      btn.textContent = '⚠️ Failed! Try Again';
+      btn.disabled = false;
+    }
+  };
+}
+
+/**
+ * Show Web-Guardian (Mod) Application modal.
+ */
+export function showModApplicationModal(user, profile) {
+  document.getElementById('modapp-overlay')?.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'modapp-overlay';
+  overlay.style.cssText = `position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:10000;display:flex;flex-direction:column;justify-content:flex-end;`;
+  overlay.innerHTML = `
+    <div style="
+      background:var(--paper);border-top:4px solid var(--ink);border-radius:12px 12px 0 0;
+      padding:16px 14px 24px;">
+      <div style="display:flex;align-items:center;margin-bottom:10px;">
+        <div class="font-bangers" style="font-size:1.05rem;letter-spacing:0.06em;flex:1;">🛡️ APPLY: WEB-GUARDIAN</div>
+        <button id="modapp-close" style="background:none;border:none;font-size:1.1rem;cursor:pointer;">✕</button>
+      </div>
+      <div class="font-comic" style="font-size:0.75rem;font-weight:700;color:var(--ink-mid);margin-bottom:12px;line-height:1.5;">
+        Web-Guardians help keep the Spider-Web safe and clean. Apply to Peter (Admin) and make your case!
+      </div>
+
+      <div class="font-comic" style="font-size:0.72rem;font-weight:700;color:var(--ink-mid);margin-bottom:5px;">WHY DO YOU WANT TO BE A WEB-GUARDIAN? (50–500 chars)</div>
+      <textarea id="modapp-reason" maxlength="500" placeholder="With great power comes great responsibility…" style="
+        width:100%;padding:9px 11px;resize:none;height:110px;
+        border:2px solid var(--ink);border-radius:5px;
+        font-family:'Comic Neue',cursive;font-weight:700;font-size:0.8rem;
+        box-shadow:2px 2px 0 var(--ink);outline:none;box-sizing:border-box;
+        margin-bottom:14px;"></textarea>
+
+      <button id="modapp-submit" style="
+        width:100%;padding:12px;
+        font-family:'Bangers',cursive;font-size:1rem;letter-spacing:0.08em;
+        background:var(--blue-mid);color:#fff;
+        border:3px solid var(--ink);border-radius:6px;
+        box-shadow:3px 3px 0 var(--ink);cursor:pointer;">🛡️ DISPATCH APPLICATION</button>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  overlay.querySelector('#modapp-close').onclick = () => overlay.remove();
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+
+  overlay.querySelector('#modapp-submit').onclick = async () => {
+    const reason = overlay.querySelector('#modapp-reason').value.trim();
+    if (reason.length < 50) {
+      const ta = overlay.querySelector('#modapp-reason');
+      ta.style.borderColor = 'var(--red)';
+      ta.placeholder = 'At least 50 characters required!';
+      return;
+    }
+    const btn = overlay.querySelector('#modapp-submit');
+    btn.disabled = true;
+    btn.textContent = '⏳ Dispatching…';
+    try {
+      await submitModApplication({
+        uid:       user.uid,
+        heroAlias: profile?.heroAlias || 'Unknown Hero',
+        email:     user.email || '',
+        reason,
+      });
+      overlay.remove();
+      renderToast('Application Dispatched!', 'Peter (Admin) will review your application.', '🛡️', 4000);
+    } catch (e) {
+      console.error('[SPIDER-WEB] Mod application failed:', e);
+      btn.textContent = '⚠️ Failed! Try Again';
+      btn.disabled = false;
+    }
+  };
 }

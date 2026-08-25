@@ -1,4 +1,4 @@
-/**
+﻿/**
  * auth.js — Spider-Sense Phase 2
  *
  * Google Sign-In locked to @bmu.edu.in domain.
@@ -217,6 +217,13 @@ async function _ensureProfile(fbUser) {
       branch:      parsed?.branch  || '',
       batchCode:   parsed?.batchCode || '',
       fcmToken:    localStorage.getItem('fcm_token') || '',
+      // Phase 4 — Community Social Profile Fields
+      avatarId:    'peter',
+      bio:         '',
+      statusText:  '',
+      spiderRep:   0,
+      isChatMuted: false,
+      isPostMuted: false,
       createdAt:   serverTimestamp(),
       updatedAt:   serverTimestamp(),
     };
@@ -237,4 +244,27 @@ function _notify() {
   for (const fn of _listeners) {
     try { fn({ user: _currentUser, profile: _userProfile }); } catch (e) { /* ignore */ }
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ADMIN and PROFILE HELPERS (Phase 4)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Returns true if the given Firebase user is Sujal Jaiswal (admin). */
+export function isAdmin(user) {
+  if (!user) return false;
+  const email = (user.email || '').toLowerCase().trim();
+  return email === 'sujal.jaiswal.24cse@bmu.edu.in' || email === 'jaiswalsujal51@gmail.com';
+}
+
+/**
+ * Update fields on the current user's Firestore profile.
+ */
+export async function updateHeroProfile(updates) {
+  if (!_currentUser) return;
+  const ref = doc(_db, USERS_COL, _currentUser.uid);
+  const payload = Object.assign({}, updates, { updatedAt: serverTimestamp() });
+  await updateDoc(ref, payload);
+  if (_userProfile) Object.assign(_userProfile, payload);
+  _notify();
 }

@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    Spider-Sense — Comic Design System
    ============================================================ */
 
@@ -1261,4 +1261,175 @@ h3, .h3 {
 #classroom-feed {
   scrollbar-width: thin;
   scrollbar-color: var(--ink-mid) transparent;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   SPIDER-WEB COMMUNITY PHASE 4 — Chat, Profiles, Spider-Comms, Admin HQ
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* --- THWIP / SPLAT vote buttons --- */
+.comm-thwip-btn,
+.comm-splat-btn {
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.comm-thwip-btn:active,
+.comm-splat-btn:active {
+  transform: translateY(2px) translateX(2px);
+  box-shadow: none !important;
+}
+
+/* --- Post cards --- */
+.comm-post-card {
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.comm-post-card:hover {
+  transform: translateY(-1px);
+}
+
+/* --- Sort / tag pill buttons --- */
+.comm-sort-btn:active,
+.comm-tag-btn:active {
+  transform: translateY(2px) translateX(2px);
+  box-shadow: none !important;
+}
+
+/* --- Comment items (threaded branch lines) --- */
+.comm-comment-item > div > div {
+  min-width: 0;
+}
+
+/* --- Chat bubbles scrollbar --- */
+#comm-chat-msgs,
+#comm-lounge-msgs {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-mid) transparent;
+}
+
+/* --- Spider-Comms drawer sheet --- */
+#comm-comms-sheet,
+#comm-profile-sheet,
+#comm-comment-sheet {
+  will-change: transform;
+}
+
+/* --- Admin HQ tab highlight --- */
+.comm-adminhq-tab:active {
+  opacity: 0.8;
+}
+
+/* --- Radar rows hover --- */
+.comm-radar-row:hover {
+  box-shadow: 4px 4px 0 var(--ink) !important;
+  transform: translateY(-1px);
+}
+
+/* --- DM rows hover --- */
+.comm-dm-row:hover {
+  box-shadow: 4px 4px 0 var(--ink) !important;
+  transform: translateY(-1px);
+}
+
+/* --- Hero Dossier sheet scrollbar --- */
+#comm-profile-body {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-mid) transparent;
+}
+
+/* --- Tag filter pill row hide scrollbar --- */
+#comm-tag-row::-webkit-scrollbar { display: none; }
+
+/* --- Feed list gap / background --- */
+#comm-feed-list {
+  min-height: 100px;
+}
+
+/* --- Unread badge pulse --- */
+#comm-unread-badge {
+  animation: badge-pulse 2s ease-in-out infinite;
+}
+@keyframes badge-pulse {
+  0%, 100% { transform: scale(1); }
+  50%       { transform: scale(1.18); }
+}
+
+/* --- Hero profile tab buttons --- */
+.comm-profile-tab:active {
+  opacity: 0.7;
+}
+
+/* --- Search input focus --- */
+#comm-search:focus {
+  border-color: var(--red);
+  box-shadow: 2px 2px 0 var(--red);
+}
+
+/* --- COMMS / Admin HQ header buttons active --- */
+#comm-comms-btn:active,
+#comm-admin-btn:active,
+#comm-compose-btn:active {
+  transform: translateY(2px) translateX(2px);
+  box-shadow: none !important;
+}
+
+/* --- Compose modal textarea/input focus --- */
+#comm-compose-body:focus,
+#comm-compose-title:focus,
+#comm-compose-image:focus,
+#comm-comment-input:focus,
+#comm-chat-input:focus,
+#comm-lounge-input:focus,
+#dossier-bio:focus,
+#dossier-status:focus,
+#modapp-reason:focus {
+  border-color: var(--red);
+  box-shadow: 2px 2px 0 var(--red);
+}
+
+/* --- Avatar picker grid buttons hover --- */
+#avatar-grid button:hover {
+  transform: translateY(-2px);
+  box-shadow: 4px 4px 0 var(--ink) !important;
+}
+
+/* --- Reply info banner --- */
+#comm-reply-info {
+  background: var(--yellow);
+  padding: 4px 12px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* --- Admin HQ content scrollbar --- */
+#comm-adminhq-content {
+  scrollbar-width: thin;
+  scrollbar-color: var(--yellow) var(--ink);
+}
+
+/* --- Transcript panel scrollbar --- */
+#comm-radar-transcript {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-mid) transparent;
+}
+
+/* --- Bottom sheet backdrop --- */
+#comm-comment-overlay,
+#comm-comms-overlay,
+#comm-profile-overlay,
+#comm-adminhq-overlay,
+#comm-compose-overlay,
+#comm-report-overlay,
+#avatar-picker-overlay,
+#dossier-edit-overlay,
+#modapp-overlay {
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+/* --- Responsive: max-width chat bubbles on wider screens --- */
+@media (min-width: 480px) {
+  #comm-chat-msgs > div,
+  #comm-lounge-msgs > div {
+    max-width: 320px !important;
+  }
 }
