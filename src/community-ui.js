@@ -127,32 +127,25 @@ function _postCard(post, uid, email) {
   const tc   = TAG_COLORS[post.tag] || { bg:'#111', text:'#fff' };
   const icon = TI[post.tag] || '📌';
   const lbl  = TL[post.tag] || (post.tag||'').toUpperCase();
-  // Support old schema (upvotes) and new (thwips)
-  const thwips    = (post.thwips || post.upvotes || 0);
-  const splats    = post.splats || 0;
-  const score     = thwips - splats;
+  const thwips     = (post.thwips || post.upvotes || 0);
   const thwippedBy = post.thwippedBy || post.upvotedBy || [];
-  const splattedBy = post.splattedBy || [];
-  const myThwip   = uid && thwippedBy.includes(uid);
-  const mySplat   = uid && splattedBy.includes(uid);
-  const isOwn     = uid && post.uid === uid;
-  const isAdm     = isAdmin({ email });
-  const thumb     = driveThumbUrl(post.imageUrl);
-  const scoreCol  = score > 0 ? '#1565C0' : score < 0 ? '#B52A1D' : 'var(--ink-mid)';
-  const ava       = av(post.avatarId);
-  const isPostAdm = isAdminEmail(post.email || '');
+  const myThwip    = uid && thwippedBy.includes(uid);
+  const isOwn      = uid && post.uid === uid;
+  const isAdm      = isAdmin({ email });
+  const thumb      = driveThumbUrl(post.imageUrl);
+  const ava        = av(post.avatarId);
+  const isPostAdm  = isAdminEmail(post.email || '');
 
   const bodyText  = post.body || '';
   const shortBody = bodyText.length > 250
-    ? escHtml(bodyText.slice(0,250)) + `<span class="cw-readmore" data-id="${post.id}" style="color:#1565C0;cursor:pointer;font-weight:700;">… read more</span>`
-    : escHtml(bodyText);
+    ? linkify(escHtml(bodyText.slice(0,250))) + `<span class="cw-readmore" data-id="${post.id}" style="color:#1565C0;cursor:pointer;font-weight:700;">… read more</span>`
+    : linkify(escHtml(bodyText));
 
   return `
     <div class="panel panel-paper cw-card" data-id="${post.id}" style="padding:0;overflow:hidden;${post.isPinned?'border-color:var(--yellow);border-width:3px;':''}">
       ${post.isPinned ? `<div style="background:var(--yellow);padding:3px 10px;font-family:'Bangers',cursive;font-size:0.6rem;letter-spacing:0.1em;color:var(--ink);">📌 PINNED BY ADMIN</div>` : ''}
       ${post.isLocked ? `<div style="background:#e8e8e8;padding:3px 10px;font-family:'Bangers',cursive;font-size:0.6rem;letter-spacing:0.1em;color:var(--ink-mid);">🔒 THREAD LOCKED</div>` : ''}
       <div style="padding:10px 12px;">
-        <!-- Top row -->
         <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
           <span class="cw-herolink" data-uid="${post.uid}" style="cursor:pointer;font-size:1rem;">${ava}</span>
           <span class="cw-herolink font-bangers" data-uid="${post.uid}" style="font-size:0.78rem;letter-spacing:0.04em;cursor:pointer;color:var(--ink);">${escHtml(post.heroAlias || 'Hero')}</span>
@@ -162,49 +155,27 @@ function _postCard(post, uid, email) {
           <span style="margin-left:auto;font-family:'Comic Neue',cursive;font-size:0.6rem;color:var(--ink-mid);font-weight:700;">${relativeTime(post.createdAt)}</span>
           ${isOwn||isAdm ? `<button class="cw-del" data-id="${post.id}" style="background:none;border:none;cursor:pointer;font-size:0.8rem;opacity:0.45;padding:1px;">🗑️</button>` : ''}
           ${isAdm ? `
-            <button class="cw-pin" data-id="${post.id}" data-v="${post.isPinned}" style="background:none;border:none;cursor:pointer;font-size:0.8rem;opacity:0.55;padding:1px;" title="${post.isPinned?'Unpin':'Pin'}">${post.isPinned?'📍':'📌'}</button>
-            <button class="cw-lock" data-id="${post.id}" data-v="${post.isLocked}" style="background:none;border:none;cursor:pointer;font-size:0.8rem;opacity:0.55;padding:1px;" title="${post.isLocked?'Unlock':'Lock'}">${post.isLocked?'🔓':'🔒'}</button>
+            <button class="cw-pin" data-id="${post.id}" data-v="${post.isPinned}" style="background:none;border:none;cursor:pointer;font-size:0.8rem;opacity:0.55;padding:1px;">${post.isPinned?'📍':'📌'}</button>
+            <button class="cw-lock" data-id="${post.id}" data-v="${post.isLocked}" style="background:none;border:none;cursor:pointer;font-size:0.8rem;opacity:0.55;padding:1px;">${post.isLocked?'🔓':'🔒'}</button>
           ` : ''}
         </div>
 
-        <!-- Title -->
         <div class="font-bangers" style="font-size:1.05rem;letter-spacing:0.04em;line-height:1.2;color:var(--ink);margin-bottom:5px;">${escHtml(post.title)}</div>
 
-        <!-- Body -->
         ${bodyText ? `<div class="font-comic" style="font-size:0.78rem;font-weight:700;color:var(--ink-mid);line-height:1.5;margin-bottom:8px;white-space:pre-line;">${shortBody}</div>` : ''}
 
-        <!-- Image -->
         ${thumb ? `<div style="margin-bottom:8px;border:2px solid var(--ink);border-radius:4px;overflow:hidden;max-height:180px;"><img src="${thumb}" alt="" style="width:100%;object-fit:cover;display:block;" loading="lazy" onerror="this.parentElement.style.display='none'"></div>` : ''}
 
-        <!-- Actions row — clean like old UI -->
-        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-          <button class="cw-thwip" data-id="${post.id}" style="
-            display:flex;align-items:center;gap:3px;
-            font-family:'Bangers',cursive;font-size:0.82rem;letter-spacing:0.05em;
-            padding:4px 9px;border:2px solid var(--ink);border-radius:4px;
-            background:${myThwip?'var(--red)':'var(--white)'};color:${myThwip?'#fff':'var(--ink)'};
-            box-shadow:2px 2px 0 var(--ink);cursor:pointer;">▲ ${thwips}</button>
-
-          ${splats > 0 || mySplat ? `<span class="font-bangers" style="font-size:0.8rem;color:${scoreCol};min-width:22px;text-align:center;">${score>0?'+':''}${score}</span>
-          <button class="cw-splat" data-id="${post.id}" style="
-            display:flex;align-items:center;gap:3px;
-            font-family:'Bangers',cursive;font-size:0.82rem;letter-spacing:0.05em;
-            padding:4px 9px;border:2px solid var(--ink);border-radius:4px;
-            background:${mySplat?'var(--ink)':'var(--white)'};color:${mySplat?'var(--yellow)':'var(--ink)'};
-            box-shadow:2px 2px 0 var(--ink);cursor:pointer;">▼</button>` : ''}
-
-          <button class="cw-cmt" data-id="${post.id}" style="
-            display:flex;align-items:center;gap:3px;
-            font-family:'Bangers',cursive;font-size:0.82rem;letter-spacing:0.05em;
-            padding:4px 9px;border:2px solid var(--ink);border-radius:4px;
-            background:var(--white);color:var(--ink);
-            box-shadow:2px 2px 0 var(--ink);cursor:pointer;">💬 ${post.commentCount || 0}</button>
-
+        <!-- ▲ THWIP + 💬 Comments only — no splat -->
+        <div style="display:flex;align-items:center;gap:5px;">
+          <button class="cw-thwip" data-id="${post.id}" style="display:flex;align-items:center;gap:3px;font-family:'Bangers',cursive;font-size:0.82rem;letter-spacing:0.05em;padding:4px 9px;border:2px solid var(--ink);border-radius:4px;background:${myThwip?'var(--red)':'var(--white)'};color:${myThwip?'#fff':'var(--ink)'};box-shadow:2px 2px 0 var(--ink);cursor:pointer;">▲ ${thwips}</button>
+          <button class="cw-cmt" data-id="${post.id}" style="display:flex;align-items:center;gap:3px;font-family:'Bangers',cursive;font-size:0.82rem;letter-spacing:0.05em;padding:4px 9px;border:2px solid var(--ink);border-radius:4px;background:var(--white);color:var(--ink);box-shadow:2px 2px 0 var(--ink);cursor:pointer;">💬 ${post.commentCount || 0}</button>
           <button class="cw-report" data-id="${post.id}" data-alias="${escHtml(post.heroAlias||'')}" style="background:none;border:none;cursor:pointer;font-size:0.7rem;color:var(--ink-mid);opacity:0.45;padding:2px;" title="Report">🚨</button>
         </div>
       </div>
     </div>`;
 }
+
 // ─────────────────────────────────────────────────────────────────────────────
 // FEED LOADING & RENDERING
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1114,6 +1085,15 @@ function showSignInNudge() {
   el.textContent = '🕷️ Sign in to engage with the Spider-Web!';
   document.body.appendChild(el);
   setTimeout(() => { el.style.opacity='0'; setTimeout(()=>el.remove(),400); }, 2500);
+}
+
+// Converts http/https URLs in (already-escaped) HTML text into clickable <a> tags
+function linkify(html) {
+  // Regex matches http:// or https:// URLs (already escaped — no &lt; to worry about)
+  return html.replace(
+    /(https?:\/\/[^\s<"]+)/g,
+    '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#1565C0;text-decoration:underline;word-break:break-all;">$1</a>'
+  );
 }
 
 function escHtml(str) {
