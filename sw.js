@@ -18,7 +18,7 @@
  */
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME   = 'thwip-v101';
+const CACHE_NAME   = 'thwip-v102';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -139,7 +139,7 @@ self.addEventListener('fetch', (event) => {
    on iOS and will cause showNotification() to silently fail.
    Always use absolute URLs for icon/badge.
    ─────────────────────────────────────────────────────────────────────────── */
-const APP_VERSION = '4.5.0';
+const APP_VERSION = '4.5.1';
 const PWA_ORIGIN = 'https://remainder-buddy.vercel.app';
 
 function showThwipNotification(title, body, targetUrl) {
