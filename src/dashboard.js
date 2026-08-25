@@ -357,20 +357,128 @@ const WEEKEND_MESSAGES = [
       </div>
     </div>
 
-    <!-- Next Up hero panel -->
+    <!-- Next Up hero panel (Full Comic Book Style) -->
     ${nextUp ? `
-      <div class="panel" style="background:var(--red);padding:12px;position:relative;overflow:hidden;">
-        <div class="action-lines" style="opacity:0.15"></div>
-        <div class="caption-box" style="font-size:0.65rem;margin-bottom:8px">NEXT MISSION</div>
-        <div class="font-bangers text-white" style="font-size:2.2rem;letter-spacing:0.04em;line-height:1">
-          ${resolveSubject(nextUp)}
+      <div class="panel" style="
+        background: var(--red);
+        border: 3.5px solid var(--ink);
+        box-shadow: 5px 5px 0 var(--ink);
+        padding: 12px 14px;
+        position: relative;
+        overflow: hidden;
+      ">
+        <div class="action-lines" style="opacity:0.25"></div>
+
+        <!-- Top Caption Strip -->
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative;z-index:2;margin-bottom:6px;">
+          <div class="caption-box" style="
+            font-size:0.65rem;
+            margin-bottom:0;
+            padding:3px 8px;
+            background:var(--yellow);
+            border:2px solid var(--ink);
+            box-shadow:2px 2px 0 var(--ink);
+          ">
+            ⚡ NEXT MISSION
+          </div>
         </div>
-        <div class="font-comic text-white" style="font-size:0.82rem;opacity:0.9;margin-top:2px">
-          ${nextUp.isLab ? '🧪 Lab • ' : '📚 Class • '} Room: ${nextUp.room || 'TBA'}
-        </div>
-        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-          <div style="background:rgba(0,0,0,0.3);border:2px solid rgba(255,255,255,0.4);border-radius:4px;padding:3px 10px;font-family:'Bangers',cursive;font-size:0.82rem;color:#fff;letter-spacing:0.05em">🕐 CLASS ${nextUp.timeLabel}</div>
-          <div style="background:var(--yellow);border:2px solid var(--ink);border-radius:4px;padding:3px 10px;font-family:'Bangers',cursive;font-size:0.82rem;color:var(--ink);letter-spacing:0.05em">⚡ ALERT ${formatReminderTime(nextUp)}</div>
+
+        <!-- Main Comic Layout -->
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:2;">
+          <!-- Left: Subject & Comic Badges -->
+          <div style="flex:1;min-width:0;">
+            <div class="font-bangers" style="
+              font-size: 2.6rem;
+              letter-spacing: 0.05em;
+              line-height: 1;
+              color: var(--yellow);
+              -webkit-text-stroke: 1.5px var(--ink);
+              text-shadow: 3px 3px 0 var(--ink);
+              word-break: break-word;
+              overflow-wrap: anywhere;
+            ">
+              ${resolveSubject(nextUp)}
+            </div>
+
+            <!-- Comic Badges: Room & Mode -->
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;">
+              <span style="
+                background: var(--white);
+                color: var(--ink);
+                font-family: 'Bangers', cursive;
+                font-size: 0.82rem;
+                letter-spacing: 0.05em;
+                padding: 3px 8px;
+                border: 2px solid var(--ink);
+                box-shadow: 2px 2px 0 var(--ink);
+                line-height: 1.1;
+              ">
+                📍 NB ${nextUp.room ? nextUp.room.replace(/^NB\s*/i, '') : 'TBA'}
+              </span>
+              <span style="
+                background: ${nextUp.isLab ? 'var(--blue-mid)' : 'var(--paper)'};
+                color: ${nextUp.isLab ? '#fff' : 'var(--ink)'};
+                font-family: 'Bangers', cursive;
+                font-size: 0.82rem;
+                letter-spacing: 0.05em;
+                padding: 3px 8px;
+                border: 2px solid var(--ink);
+                box-shadow: 2px 2px 0 var(--ink);
+                line-height: 1.1;
+              ">
+                ${nextUp.isLab ? '🧪 LAB MISSION' : '📚 THEORY CLASS'}
+              </span>
+            </div>
+          </div>
+
+          <!-- Right: Comic Slanted Time Stamp Box -->
+          <div style="
+            background: var(--yellow);
+            border: 3px solid var(--ink);
+            box-shadow: 4px 4px 0 var(--ink);
+            transform: rotate(3deg);
+            padding: 6px 10px;
+            text-align: center;
+            flex-shrink: 0;
+            min-width: 105px;
+          ">
+            <div style="
+              font-family: 'Bangers', cursive;
+              font-size: 0.72rem;
+              color: var(--ink);
+              letter-spacing: 0.08em;
+              line-height: 1;
+            ">
+              ⏰ STARTS AT
+            </div>
+            
+            <div class="font-bangers" style="
+              font-size: 1.45rem;
+              color: var(--red);
+              -webkit-text-stroke: 0.5px var(--ink);
+              text-shadow: 1px 1px 0 var(--ink);
+              letter-spacing: 0.04em;
+              line-height: 1.05;
+              margin: 2px 0;
+            ">
+              ${nextUp.timeLabel}
+            </div>
+
+            <div style="
+              background: var(--ink);
+              color: var(--yellow);
+              font-family: 'Bangers', cursive;
+              font-size: 0.72rem;
+              letter-spacing: 0.05em;
+              padding: 2px 6px;
+              border-radius: 2px;
+              line-height: 1.1;
+              margin-top: 3px;
+              white-space: nowrap;
+            ">
+              ⚡ ALERT ${formatReminderTime(nextUp)}
+            </div>
+          </div>
         </div>
       </div>
     ` : `
