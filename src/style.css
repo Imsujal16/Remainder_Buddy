@@ -758,19 +758,31 @@ h3, .h3 {
   background: #FFF5F5;
 }
 .reminder-panel.done {
-  opacity: 0.45;
-  filter: grayscale(0.6);
+  background: #F8F6F0;
+  border-color: #4A4A4A;
 }
+.reminder-panel.done .subject-tag {
+  color: #3A3A3A;
+  opacity: 0.82;
+}
+.reminder-panel.done .font-comic {
+  color: #555555;
+  opacity: 0.85;
+}
+
 .reminder-panel.ongoing {
   border-color: var(--blue);
   border-width: 3px;
   background: #F0F8FF;
 }
 
-@keyframes pulse-op {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.4; }
+@keyframes burst-pulse {
+  0%, 100% { transform: rotate(-7deg) scale(1); }
+  50%       { transform: rotate(-7deg) scale(1.08); }
 }
+
+
+
 
 .subject-tag {
   font-family: 'Bangers', cursive;

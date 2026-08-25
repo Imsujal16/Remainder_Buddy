@@ -544,32 +544,56 @@ function renderReminderCard(r, isNext) {
             padding-left:6px;
           ">${displayText}</div>
         </div>
-        <div style="text-align:right;min-width:54px;flex-shrink:0;">
-          ${isNext ? '<div class="next-badge" style="margin-bottom:4px">NEXT</div>' : ''}
-          ${ongoing ? `<div style="
-            font-family:'Bangers',cursive;
-            font-size:0.68rem;
-            letter-spacing:0.05em;
-            color:var(--blue);
-            -webkit-text-stroke:0.5px var(--ink);
-            transform:rotate(-6deg);
-            display:inline-block;
-            margin-top:18px;
-            line-height:1.15;
-            animation:pulse-op 1.2s ease-in-out infinite;
-          ">MISSION<br>ONGOING<br>⚡</div>` : ''}
-          ${done ? `<div style="
-            font-family:'Bangers',cursive;
-            font-size:0.72rem;
-            letter-spacing:0.06em;
-            color:var(--yellow);
-            -webkit-text-stroke:1px var(--ink);
-            text-shadow:2px 2px 0 var(--red),3px 3px 0 var(--ink);
-            transform:rotate(-8deg);
-            display:inline-block;
-            margin-top:18px;
-            line-height:1.1;
-          ">MISSION<br>COMPLETE!<br>✅</div>` : ''}
+        <div style="text-align:center;min-width:68px;flex-shrink:0;">
+          ${isNext ? `
+            <div class="next-badge" style="
+              background: var(--red);
+              color: #fff;
+              font-family: 'Bangers', cursive;
+              font-size: 0.8rem;
+              letter-spacing: 0.08em;
+              padding: 2px 8px;
+              border: 2px solid var(--ink);
+              box-shadow: 2px 2px 0 var(--ink);
+              display: inline-block;
+              margin-top: 14px;
+            ">
+              NEXT
+            </div>
+          ` : ''}
+          ${ongoing ? `
+            <div style="
+              font-family: 'Bangers', cursive;
+              font-size: 0.84rem;
+              letter-spacing: 0.06em;
+              color: #FFE600;
+              -webkit-text-stroke: 1.2px var(--ink);
+              text-shadow: 2px 2px 0 var(--blue), 3.5px 3.5px 0 var(--ink);
+              transform: rotate(-7deg);
+              display: inline-block;
+              margin-top: 16px;
+              line-height: 1.08;
+              animation: burst-pulse 1.4s ease-in-out infinite;
+            ">
+              MISSION<br>ONGOING<br><span style="font-size:1rem;">⚡</span>
+            </div>
+          ` : ''}
+          ${done ? `
+            <div style="
+              font-family: 'Bangers', cursive;
+              font-size: 0.84rem;
+              letter-spacing: 0.06em;
+              color: #FFE600;
+              -webkit-text-stroke: 1.2px var(--ink);
+              text-shadow: 2px 2px 0 var(--red), 3.5px 3.5px 0 var(--ink);
+              transform: rotate(-7deg);
+              display: inline-block;
+              margin-top: 16px;
+              line-height: 1.08;
+            ">
+              MISSION<br>COMPLETE!<br><span style="font-size:0.95rem;">✅</span>
+            </div>
+          ` : ''}
         </div>
       </div>
     </div>
