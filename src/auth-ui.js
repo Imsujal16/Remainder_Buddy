@@ -1,4 +1,4 @@
-﻿/**
+/**
  * auth-ui.js — Spider-Sense Phase 2
  *
  * Renders:
@@ -358,6 +358,20 @@ function showAccountMenu(user, profile) {
           cursor:pointer;box-shadow:3px 3px 0 #111;
         ">✏️ CHANGE HERO ALIAS</button>
 
+        <button id="menu-change-suit" style="
+          width:100%;padding:12px;background:#111;color:#fff;
+          border:3px solid #111;border-radius:6px;
+          font-family:'Bangers',cursive;font-size:1.05rem;letter-spacing:0.08em;
+          cursor:pointer;box-shadow:3px 3px 0 #666;
+        ">🕷️ CHANGE SUIT (AVATAR)</button>
+
+        <button id="menu-edit-dossier" style="
+          width:100%;padding:12px;background:#1565C0;color:#fff;
+          border:3px solid #111;border-radius:6px;
+          font-family:'Bangers',cursive;font-size:1.05rem;letter-spacing:0.08em;
+          cursor:pointer;box-shadow:3px 3px 0 #111;
+        ">📋 EDIT DOSSIER (BIO)</button>
+
         <button id="menu-signout" style="
           width:100%;padding:12px;background:#fff;color:#E8392A;
           border:3px solid #E8392A;border-radius:6px;
@@ -378,6 +392,16 @@ function showAccountMenu(user, profile) {
   sheet.querySelector('#menu-change-alias').addEventListener('click', () => {
     sheet.remove();
     showAliasModal(user, profile);
+  });
+
+  sheet.querySelector('#menu-change-suit').addEventListener('click', () => {
+    sheet.remove();
+    showAvatarPickerModal(user, profile);
+  });
+
+  sheet.querySelector('#menu-edit-dossier').addEventListener('click', () => {
+    sheet.remove();
+    showEditDossierModal(user, profile);
   });
 
   sheet.querySelector('#menu-signout').addEventListener('click', async () => {
