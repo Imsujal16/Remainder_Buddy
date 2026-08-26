@@ -605,7 +605,7 @@ function _renderComments(listEl, comments, postId, uid, isAdm, onReply) {
 // PUBLIC HERO DOSSIER
 // ─────────────────────────────────────────────────────────────────────────────
 
-const _profileCache = new Map(); // uid → profile cache, 5-min TTL
+const _profileCache = new Map(); // uid -> profile cache, 5-min TTL
 const _PROFILE_TTL  = 5 * 60 * 1000;
 
 export async function showPublicProfileModal(targetUid) {
