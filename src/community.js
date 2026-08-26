@@ -134,23 +134,14 @@ export async function fetchPosts({ sort = 'hot', tag = 'all', batch = 'all', las
     const snap = await getDocs(q);
     let   posts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
-    // Client-side filters (safe, no index needed)
+    // Only filter deleted — tag/batch/sort now handled client-side in _filterAndRender
     posts = posts.filter(p => p.isDeleted !== true);
+
+    // Legacy: if called directly with tag/batch (admin HQ etc.), still filter here
     if (tag   !== 'all') posts = posts.filter(p => p.tag   === tag);
     if (batch !== 'all') posts = posts.filter(p => p.batch === batch || p.batch === 'all');
 
-    const pinned = posts.filter(p => p.isPinned);
-    let   normal = posts.filter(p => !p.isPinned);
-
-    if (sort === 'hot') normal.sort((a, b) => hotScore(b) - hotScore(a));
-    if (sort === 'top') normal.sort((a, b) => {
-      const aScore = (a.thwips || 0) + (a.upvotes || 0) - (a.splats || 0);
-      const bScore = (b.thwips || 0) + (b.upvotes || 0) - (b.splats || 0);
-      return bScore - aScore;
-    });
-
-    const all = [...pinned, ...normal];
-    return { posts: all.slice(0, PAGE_SIZE), lastDoc: snap.docs[snap.docs.length - 1] || null, hasMore: false };
+    return { posts, lastDoc: snap.docs[snap.docs.length - 1] || null, hasMore: false };
   } catch (e) {
     console.error('[SPIDER-WEB] fetchPosts error:', e);
     return { posts: [], lastDoc: null, hasMore: false };
