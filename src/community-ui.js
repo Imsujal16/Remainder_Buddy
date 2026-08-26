@@ -1,4 +1,4 @@
-/**
+﻿/**
  * community-ui.js - Spider-Web Community Feed UI (Phase 4)
  * Clean, simple design matching the original Spider-Web aesthetic.
  */
@@ -605,6 +605,9 @@ function _renderComments(listEl, comments, postId, uid, isAdm, onReply) {
 // PUBLIC HERO DOSSIER
 // ─────────────────────────────────────────────────────────────────────────────
 
+const _profileCache = new Map(); // uid → profile cache, 5-min TTL
+const _PROFILE_TTL  = 5 * 60 * 1000;
+
 export async function showPublicProfileModal(targetUid) {
   if (!targetUid) return;
   const currentUser = getCurrentUser();
@@ -631,11 +634,12 @@ export async function showPublicProfileModal(targetUid) {
 
   const body = ov.querySelector('#cw-prof-body');
   try {
-    const [profile, posts, comments] = await Promise.all([
-      fetchPublicHeroProfile(targetUid),
-      fetchUserPosts(targetUid),
-      fetchUserComments(targetUid),
-    ]);
+    const _cached = _profileCache.get(targetUid);
+    const _fresh  = _cached && (Date.now() - _cached.fetchedAt < _PROFILE_TTL);
+    let profile  = _fresh ? _cached.profile  : await fetchPublicHeroProfile(targetUid);
+    let posts    = _fresh ? _cached.posts    : await fetchUserPosts(targetUid);
+    let comments = _fresh ? _cached.comments : await fetchUserComments(targetUid);
+    if (!_fresh && profile) _profileCache.set(targetUid, { profile, posts, comments, fetchedAt: Date.now() });
     if (!profile) { body.innerHTML='<div class="font-comic" style="text-align:center;padding:32px;color:var(--ink-mid);font-weight:700;">Hero not found!</div>'; return; }
 
     const rank     = getHeroRank(profile.spiderRep||0);
