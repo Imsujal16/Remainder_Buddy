@@ -187,15 +187,39 @@ function _postCard(post, uid, email) {
 
 async function _loadPosts(container, reset = false) {
   if (_feedState.loading) return;
+
+  // ── Feed cache: tag/batch switches reuse cached posts (0 Firestore reads) ──
+  // Only skip network when: reset=true, same sort as cache, cache < 3 min old
+  const FEED_TTL = 3 * 60 * 1000;
+  if (reset
+      && _feedState._allPosts
+      && _feedState._cachedSort === _feedState.sort
+      && (Date.now() - _feedState._fetchedAt) < FEED_TTL) {
+    let cached = _feedState._allPosts;
+    if (_feedState.tag   !== 'all') cached = cached.filter(p => p.tag   === _feedState.tag);
+    if (_feedState.batch !== 'all') cached = cached.filter(p => p.batch === _feedState.batch || p.batch === 'all');
+    _feedState.posts = cached;
+    _renderPosts(container);
+    return;
+  }
+
   _feedState.loading = true;
-
   try {
-    const { posts } = await fetchPosts({
-      sort: _feedState.sort, tag: _feedState.tag, batch: _feedState.batch,
-    });
+    // Always fetch with tag='all' so allPosts cache covers all tag filters
+    const { posts } = await fetchPosts({ sort: _feedState.sort, tag: 'all', batch: 'all' });
 
-    if (reset) _feedState.posts = posts;
-    else _feedState.posts = [..._feedState.posts, ...posts];
+    // Store unfiltered result as cache
+    _feedState._allPosts   = posts;
+    _feedState._cachedSort = _feedState.sort;
+    _feedState._fetchedAt  = Date.now();
+
+    // Apply tag/batch for display
+    let filtered = posts;
+    if (_feedState.tag   !== 'all') filtered = filtered.filter(p => p.tag   === _feedState.tag);
+    if (_feedState.batch !== 'all') filtered = filtered.filter(p => p.batch === _feedState.batch || p.batch === 'all');
+
+    if (reset) _feedState.posts = filtered;
+    else       _feedState.posts = [..._feedState.posts, ...filtered];
 
     _renderPosts(container);
   } catch (e) {
@@ -206,6 +230,7 @@ async function _loadPosts(container, reset = false) {
     _feedState.loading = false;
   }
 }
+
 
 function _renderPosts(container) {
   const list  = container.querySelector('#cw-list');
