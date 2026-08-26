@@ -1,17 +1,17 @@
-/**
- * App Orchestrator — main entry point
+﻿/**
+ * App Orchestrator ΓÇö main entry point
  *
  * State persistence keys (localStorage):
- *   hasCompletedOnboarding  → 'true' once timetable is uploaded + parsed
- *   pwa_onboarded           → 'true' once all 5 onboarding steps are finished
- *   timetable_data          → JSON string of all parsed Reminder objects
- *   timetable_sections      → JSON string of section names found in the file
- *   selected_section        → The user's chosen section name (e.g. '24-CSE III')
+ *   hasCompletedOnboarding  ΓåÆ 'true' once timetable is uploaded + parsed
+ *   pwa_onboarded           ΓåÆ 'true' once all 5 onboarding steps are finished
+ *   timetable_data          ΓåÆ JSON string of all parsed Reminder objects
+ *   timetable_sections      ΓåÆ JSON string of section names found in the file
+ *   selected_section        ΓåÆ The user's chosen section name (e.g. '24-CSE III')
  *
  * Routing logic on boot:
- *   1. hasCompletedOnboarding=true AND valid timetable data → Dashboard (skip everything)
- *   2. pwa_onboarded=false                                  → Full 5-step Onboarding
- *   3. pwa_onboarded=true  but no timetable data            → Dashboard (Upload tab)
+ *   1. hasCompletedOnboarding=true AND valid timetable data ΓåÆ Dashboard (skip everything)
+ *   2. pwa_onboarded=false                                  ΓåÆ Full 5-step Onboarding
+ *   3. pwa_onboarded=true  but no timetable data            ΓåÆ Dashboard (Upload tab)
  *
  * Update detection:
  *   - APP_VERSION is stamped into localStorage on every load.
@@ -19,8 +19,8 @@
  *   - Hero name modal is shown if user has timetable data but no saved name.
  */
 
-/** ⬆️ Bump this string every time you deploy an update ⬆️ */
-const APP_VERSION = '4.7.0';
+/** Γ¼å∩╕Å Bump this string every time you deploy an update Γ¼å∩╕Å */
+const APP_VERSION = '4.7.1';
 
 import { initOnboarding } from './onboarding.js';
 import { initDashboard }   from './dashboard.js';
@@ -30,11 +30,11 @@ import { saveTimetableToFirestore, requestFCMToken } from './firebase-config.js'
 
 const appRoot = document.getElementById('app-root');
 
-/* ── Boot ── */
+/* ΓöÇΓöÇ Boot ΓöÇΓöÇ */
 async function boot() {
   initToasts();
 
-  // ── Guard #1: Timetable data exists → go straight to dashboard, skip everything ──
+  // ΓöÇΓöÇ Guard #1: Timetable data exists ΓåÆ go straight to dashboard, skip everything ΓöÇΓöÇ
   // This is the primary fix for the refresh/state-reset bug.
   // hasCompletedOnboarding is written by processFile() in dashboard.js the moment
   // the XLSX is successfully parsed, ensuring this path is taken on every subsequent load.
@@ -44,11 +44,11 @@ async function boot() {
   if (hasData) {
     const savedState = restoreState();
     if (savedState && savedState.timetable.length > 0) {
-      // ✅ Happy path: user has data → go directly to dashboard
+      // Γ£à Happy path: user has data ΓåÆ go directly to dashboard
       initDashboard(appRoot, savedState);
       registerSW();
 
-      // ── Hero name check: if user has no saved name, show name modal ──
+      // ΓöÇΓöÇ Hero name check: if user has no saved name, show name modal ΓöÇΓöÇ
       // This catches old-version users who never went through the name step.
       const savedName = localStorage.getItem('user_name');
       if (!savedName || !savedName.trim()) {
@@ -59,17 +59,17 @@ async function boot() {
           });
         }, 1200);
       } else {
-        // ✨ Silently refresh & sync fresh FCM token in background on every app open!
+        // Γ£¿ Silently refresh & sync fresh FCM token in background on every app open!
         syncFreshFCMTokenSilently(savedState, savedName);
       }
 
       return;
     }
-    // Data flag was set but JSON is corrupt/missing — fall through to re-upload
+    // Data flag was set but JSON is corrupt/missing ΓÇö fall through to re-upload
     localStorage.removeItem('hasCompletedOnboarding');
   }
 
-  // ── Guard #2: First-time user → full onboarding ──
+  // ΓöÇΓöÇ Guard #2: First-time user ΓåÆ full onboarding ΓöÇΓöÇ
   if (!hasOnboarded) {
     initOnboarding(appRoot, async ({ selectedSection } = {}) => {
       const restored = restoreState();
@@ -77,7 +77,7 @@ async function boot() {
         restored.selectedSection = selectedSection || restored.selectedSection;
         initDashboard(appRoot, restored);
       } else {
-        // Finished onboarding but no XLSX yet — show Settings tab
+        // Finished onboarding but no XLSX yet ΓÇö show Settings tab
         initDashboard(appRoot, {
           timetable: [],
           sections:  KNOWN_SECTIONS.map(s => s.trim()),
@@ -85,16 +85,16 @@ async function boot() {
           activeTab: 'profile',
         });
         renderToast(
-          'One last thing! 📂',
+          'One last thing! ≡ƒôé',
           'Upload your timetable .xlsx in Settings to activate reminders.',
-          '🕷️',
+          '≡ƒò╖∩╕Å',
           7000
         );
       }
     });
 
   } else {
-    // ── Guard #3: Onboarded before, but timetable not found (cleared or never uploaded) ──
+    // ΓöÇΓöÇ Guard #3: Onboarded before, but timetable not found (cleared or never uploaded) ΓöÇΓöÇ
     const section = localStorage.getItem('selected_section');
     initDashboard(appRoot, {
       timetable: [],
@@ -103,9 +103,9 @@ async function boot() {
       activeTab: 'profile',
     });
     renderToast(
-      'Welcome back! 📂',
-      'Looks like your timetable needs reloading — drop the .xlsx in Settings.',
-      '🕷️',
+      'Welcome back! ≡ƒôé',
+      'Looks like your timetable needs reloading ΓÇö drop the .xlsx in Settings.',
+      '≡ƒò╖∩╕Å',
       6000
     );
   }
@@ -127,7 +127,7 @@ async function syncFreshFCMTokenSilently(savedState, savedName) {
         savedState.chosenSubjects,
         savedName || localStorage.getItem('user_name') || ''
       );
-      console.log('[THWIP] ⚡ Daily silent FCM token refresh complete!');
+      console.log('[THWIP] ΓÜí Daily silent FCM token refresh complete!');
     }
   } catch (err) {
     console.warn('[THWIP] Silent FCM token refresh error (non-fatal):', err);
@@ -140,7 +140,7 @@ async function registerSW() {
     const reg = await navigator.serviceWorker.register('./sw.js');
     console.log('[THWIP] SW registered:', reg.scope);
 
-    // ── Update detection: fires when browser finds a new SW waiting ──
+    // ΓöÇΓöÇ Update detection: fires when browser finds a new SW waiting ΓöÇΓöÇ
     const listenForUpdate = (registration) => {
       // 1. If an update is ALREADY waiting in background
       if (registration.waiting) {
@@ -163,7 +163,7 @@ async function registerSW() {
     // Check immediately (catches a waiting SW that was already there)
     listenForUpdate(reg);
 
-    // Also re-check after the update fetch resolves — fixes the race where
+    // Also re-check after the update fetch resolves ΓÇö fixes the race where
     // reg.update() hasn't finished by the time listenForUpdate runs above.
     reg.update().catch(() => {}).then(() => {
       if (!document.getElementById('thwip-update-modal')) {
@@ -188,9 +188,8 @@ async function registerSW() {
   }
 }
 
-/* ── Comic Update Modal ── */
+/* ΓöÇΓöÇ Comic Update Modal ΓöÇΓöÇ */
 function showUpdateModal(registration) {
-  // Don't double-show
   if (document.getElementById('thwip-update-modal')) return;
 
   const modal = document.createElement('div');
@@ -214,11 +213,11 @@ function showUpdateModal(registration) {
       text-align:center;
       position:relative;
     ">
-      <div style="font-size:3rem;margin-bottom:8px;">⚡</div>
+      <div style="font-size:3rem;margin-bottom:8px;">ΓÜí</div>
       <div style="font-size:1.8rem;letter-spacing:0.08em;color:#111;line-height:1.1;">SUIT UPGRADE<br>AVAILABLE!</div>
       <div style="font-family:'Comic Neue',cursive;font-size:0.88rem;margin:14px 0 20px;color:#444;font-weight:700;line-height:1.5;">
         A fresh version of Spider-Sense has just landed!<br>
-        Tap below to reload and get the latest features. Your timetable and settings are safe. 🕸️
+        Reloading automatically in <span id="thwip-countdown">3</span>sΓÇª ≡ƒò╕∩╕Å
       </div>
       <button id="thwip-update-btn" style="
         width:100%;
@@ -232,36 +231,42 @@ function showUpdateModal(registration) {
         letter-spacing:0.1em;
         cursor:pointer;
         box-shadow:4px 4px 0 #111;
-        transition:transform 0.1s,box-shadow 0.1s;
-      ">🚀 UPDATE NOW</button>
+      ">≡ƒÜÇ UPDATE NOW</button>
       <div style="font-family:'Comic Neue',cursive;font-size:0.7rem;color:#999;margin-top:10px;">v${APP_VERSION} ready to activate</div>
     </div>
   `;
 
   document.body.appendChild(modal);
 
+  // Auto-reload countdown
+  let secs = 3;
+  const countEl = modal.querySelector('#thwip-countdown');
+  const tick = setInterval(() => {
+    secs--;
+    if (countEl) countEl.textContent = secs;
+    if (secs <= 0) { clearInterval(tick); doReload(); }
+  }, 1000);
+
+  let reloaded = false;
+  function doReload() {
+    if (reloaded) return;
+    reloaded = true;
+    clearInterval(tick);
+    window.location.reload();
+  }
+
+  navigator.serviceWorker.addEventListener('controllerchange', doReload);
+
   modal.querySelector('#thwip-update-btn').addEventListener('click', () => {
-    let reloaded = false;
-    const doReload = () => {
-      if (!reloaded) {
-        reloaded = true;
-        window.location.reload();
-      }
-    };
-
-    navigator.serviceWorker.addEventListener('controllerchange', doReload);
-
-    // Tell waiting SW to skip waiting
     if (registration && registration.waiting) {
       registration.waiting.postMessage({ type: 'SKIP_WAITING' });
     }
-
-    // Fallback: force reload after 1.2s if controllerchange was already handled
-    setTimeout(doReload, 1200);
+    setTimeout(doReload, 400);
   });
 }
 
-/* ── Hero Name Modal (for existing users with no saved name) ── */
+
+/* ΓöÇΓöÇ Hero Name Modal (for existing users with no saved name) ΓöÇΓöÇ */
 export function showHeroNameModal(onSave) {
   if (document.getElementById('thwip-name-modal')) return;
 
@@ -286,10 +291,10 @@ export function showHeroNameModal(onSave) {
       text-align:center;
       position:relative;
     ">
-      <div style="font-size:3rem;margin-bottom:8px;">🦸</div>
+      <div style="font-size:3rem;margin-bottom:8px;">≡ƒª╕</div>
       <div style="font-size:1.7rem;letter-spacing:0.08em;color:#111;line-height:1.1;">WHAT'S YOUR<br>HERO ALIAS?</div>
       <div style="font-family:'Comic Neue',cursive;font-size:0.85rem;margin:12px 0 16px;color:#444;font-weight:700;line-height:1.5;">
-        Enter your name so we know who's getting the reminders! 🕷️
+        Enter your name so we know who's getting the reminders! ≡ƒò╖∩╕Å
       </div>
       <input id="thwip-name-input"
         type="text"
@@ -324,7 +329,7 @@ export function showHeroNameModal(onSave) {
         cursor:pointer;
         box-shadow:4px 4px 0 #111;
         transition:transform 0.1s,box-shadow 0.1s;
-      ">🕸️ LOCK IN ALIAS</button>
+      ">≡ƒò╕∩╕Å LOCK IN ALIAS</button>
     </div>
   `;
 
@@ -341,7 +346,7 @@ export function showHeroNameModal(onSave) {
   btn.addEventListener('click', () => {
     const name = input.value.trim();
     if (!name) {
-      errEl.textContent = '⚠️ Please enter your name to continue!';
+      errEl.textContent = 'ΓÜá∩╕Å Please enter your name to continue!';
       input.style.borderColor = '#E8392A';
       input.focus();
       return;
@@ -352,7 +357,7 @@ export function showHeroNameModal(onSave) {
   });
 }
 
-/* ── Restore persisted state from localStorage ── */
+/* ΓöÇΓöÇ Restore persisted state from localStorage ΓöÇΓöÇ */
 function restoreState() {
   try {
     const ttRaw  = localStorage.getItem('timetable_data') || localStorage.getItem('timetable');
@@ -373,7 +378,7 @@ function restoreState() {
 
     if (!Array.isArray(timetable) || timetable.length === 0) return null;
 
-    // Normalise section names — trim trailing spaces present in the raw XLSX data
+    // Normalise section names ΓÇö trim trailing spaces present in the raw XLSX data
     const normSections = sections.map(s => String(s).trim()).filter(Boolean);
     const normSel = selSec ? selSec.trim() : null;
 
@@ -397,6 +402,11 @@ function restoreState() {
 }
 
 boot();
+
+
+
+
+
 
 
 
