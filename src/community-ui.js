@@ -41,7 +41,8 @@ const TL = { all:'ALL', notice:'NOTICE', question:'QUESTION', notes:'NOTES', mem
 
 export async function mountCommunityFeed(container) {
   _feedContainer = container;
-  _feedState = { sort: 'hot', tag: 'all', batch: 'all', posts: [], loading: false, searchQuery: '' };
+  // Reset feed state — allPosts/fetchedAt start null so first load always hits Firestore
+  _feedState = { sort: 'hot', tag: 'all', batch: 'all', posts: [], allPosts: null, fetchedAt: 0, loading: false, searchQuery: '' };
 
   const user  = getCurrentUser();
   const isAdm = isAdmin(user);
@@ -91,9 +92,10 @@ export async function mountCommunityFeed(container) {
     </div>`;
 
   _wireEvents(container);
-  await _loadPosts(container, true);
+  await _loadPosts(container);  // ← no second arg = full Firestore fetch
   _startBadgeWatcher(container);
 }
+
 
 function _btnStyle(bg, color) {
   return `font-family:'Bangers',cursive;font-size:0.75rem;letter-spacing:0.06em;background:${bg};color:${color};border:2px solid var(--ink);border-radius:5px;padding:6px 10px;cursor:pointer;box-shadow:2px 2px 0 var(--ink)`;
