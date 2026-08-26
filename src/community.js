@@ -1,4 +1,4 @@
-/**
+ï»¿/**
  * community.js - Spider-Web Community (Phase 4: Full Social Upgrade)
  *
  * KEY DESIGN DECISIONS:
@@ -124,12 +124,12 @@ function hotScore(post) {
 }
 
 // -----------------------------------------------------------------------------
-// POSTS  (NO composite indexes needed — isDeleted filtered client-side)
+// POSTS  (NO composite indexes needed ï¿½ isDeleted filtered client-side)
 // -----------------------------------------------------------------------------
 
 export async function fetchPosts({ sort = 'hot', tag = 'all', batch = 'all', lastDoc = null } = {}) {
   try {
-    // Fetch recent posts — no where() + orderBy() combo to avoid composite index
+    // Fetch recent posts ï¿½ no where() + orderBy() combo to avoid composite index
     const q    = query(collection(_db, POSTS_COL), orderBy('createdAt', 'desc'), limit(PAGE_SIZE * 2));
     const snap = await getDocs(q);
     let   posts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -234,7 +234,7 @@ export async function deletePost(postId) {
 
 export async function fetchComments(postId) {
   try {
-    // Single orderBy — no composite index needed
+    // Single orderBy ï¿½ no composite index needed
     const q    = query(collection(_db, POSTS_COL, postId, 'comments'), orderBy('createdAt', 'asc'));
     const snap = await getDocs(q);
     return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(c => c.isDeleted !== true);
@@ -285,7 +285,7 @@ export async function deleteComment(postId, commentId) {
 }
 
 // -----------------------------------------------------------------------------
-// ADMIN — Post moderation
+// ADMIN ï¿½ Post moderation
 // -----------------------------------------------------------------------------
 
 export async function pinPost(postId, isPinned)   { await updateDoc(doc(_db, POSTS_COL, postId), { isPinned }); }
@@ -297,7 +297,7 @@ export async function adminDeleteComment(postId, commentId) {
 }
 
 // -----------------------------------------------------------------------------
-// REPORTS (no composite index — filtered client-side)
+// REPORTS (no composite index ï¿½ filtered client-side)
 // -----------------------------------------------------------------------------
 
 export async function reportContent({ reporterUid, targetType, targetId, postId = null, reason, targetAlias = '' }) {
@@ -308,7 +308,7 @@ export async function reportContent({ reporterUid, targetType, targetId, postId 
 }
 export async function fetchReports() {
   try {
-    // No where() + orderBy() combo — fetch all and filter client-side
+    // No where() + orderBy() combo ï¿½ fetch all and filter client-side
     const snap = await getDocs(query(collection(_db, REPORTS_COL), orderBy('createdAt', 'desc'), limit(50)));
     return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.status === 'pending');
   } catch (e) { console.error('[SPIDER-WEB] fetchReports error:', e); return []; }
@@ -326,7 +326,7 @@ export async function submitModApplication({ uid, heroAlias, email, reason }) {
 }
 export async function fetchModApplications() {
   try {
-    const snap = await getDocs(query(collection(_db, MOD_APPS_COL), orderBy('createdAt', 'desc')));
+    const snap = await getDocs(query(collection(_db, MOD_APPS_COL), orderBy('createdAt', 'desc'), limit(20)));
     return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.status === 'pending');
   } catch (e) { console.error('[SPIDER-WEB] fetchModApplications error:', e); return []; }
 }
@@ -335,7 +335,7 @@ export async function respondModApplication(uid, status) {
 }
 
 // -----------------------------------------------------------------------------
-// HERO PROFILES (no composite index — filter client-side)
+// HERO PROFILES (no composite index ï¿½ filter client-side)
 // -----------------------------------------------------------------------------
 
 export async function fetchPublicHeroProfile(uid) {
@@ -346,9 +346,8 @@ export async function fetchPublicHeroProfile(uid) {
 }
 export async function fetchUserPosts(uid) {
   try {
-    // Only orderBy — no composite index needed
-    const snap = await getDocs(query(collection(_db, POSTS_COL), orderBy('createdAt', 'desc'), limit(50)));
-    return snap.docs
+    // Only orderBy ï¿½ no composite index needed
+    const snap = await getDocs(query(collection(_db, POSTS_COL), orderBy('createdAt', 'desc'), limit(20)));\r\n    return snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(p => p.uid === uid && p.isDeleted !== true)
       .slice(0, 20);
@@ -356,7 +355,7 @@ export async function fetchUserPosts(uid) {
 }
 export async function fetchUserComments(uid) {
   try {
-    const snap = await getDocs(query(collection(_db, 'user_comments'), orderBy('createdAt', 'desc'), limit(50)));
+    const snap = await getDocs(query(collection(_db, 'user_comments'), orderBy('createdAt', 'desc'), limit(20)));
     return snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(c => c.uid === uid && c.isDeleted !== true)
@@ -365,14 +364,14 @@ export async function fetchUserComments(uid) {
 }
 
 // -----------------------------------------------------------------------------
-// SPIDER-COMMS — 1-on-1 DMs  (no composite index — sort client-side)
+// SPIDER-COMMS ï¿½ 1-on-1 DMs  (no composite index ï¿½ sort client-side)
 // -----------------------------------------------------------------------------
 
 export function buildChatId(uidA, uidB) { return [uidA, uidB].sort().join('_'); }
 
 export async function fetchUserChats(uid) {
   try {
-    // No orderBy here — avoids composite index with where()
+    // No orderBy here ï¿½ avoids composite index with where()
     const snap = await getDocs(query(collection(_db, CHATS_COL), where('participants', 'array-contains', uid), limit(30)));
     const chats = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     // Sort client-side by lastMessageAt desc
@@ -429,7 +428,7 @@ export function listenToChatMessages(chatId, callback) {
 }
 
 export function listenToUserChats(uid, callback) {
-  // No orderBy — avoids composite index requirement
+  // No orderBy ï¿½ avoids composite index requirement
   const q = query(collection(_db, CHATS_COL), where('participants', 'array-contains', uid), limit(30));
   return onSnapshot(q, snap => {
     const chats = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -447,7 +446,7 @@ export async function markChatRead(chatId, uid) {
 }
 
 // -----------------------------------------------------------------------------
-// THE WEB-LOUNGE — Campus Live Chat
+// THE WEB-LOUNGE ï¿½ Campus Live Chat
 // -----------------------------------------------------------------------------
 
 export async function sendLoungeMessage({ uid, heroAlias, avatarId = 'peter', text }) {
@@ -464,7 +463,7 @@ export function listenToLounge(callback) {
 }
 
 // -----------------------------------------------------------------------------
-// SPIDER-RADAR — Admin Chat Tracking
+// SPIDER-RADAR ï¿½ Admin Chat Tracking
 // -----------------------------------------------------------------------------
 
 export async function fetchAllChatsAdmin() {
