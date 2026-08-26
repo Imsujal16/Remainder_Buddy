@@ -1,4 +1,4 @@
-﻿/**
+/**
  * community.js - Spider-Web Community (Phase 4: Full Social Upgrade)
  *
  * KEY DESIGN DECISIONS:
@@ -130,7 +130,7 @@ function hotScore(post) {
 export async function fetchPosts({ sort = 'hot', tag = 'all', batch = 'all', lastDoc = null } = {}) {
   try {
     // Fetch recent posts — no where() + orderBy() combo to avoid composite index
-    const q    = query(collection(_db, POSTS_COL), orderBy('createdAt', 'desc'), limit(PAGE_SIZE * 4));
+    const q    = query(collection(_db, POSTS_COL), orderBy('createdAt', 'desc'), limit(PAGE_SIZE * 2)); // 30 reads max
     const snap = await getDocs(q);
     let   posts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
@@ -347,7 +347,7 @@ export async function fetchPublicHeroProfile(uid) {
 export async function fetchUserPosts(uid) {
   try {
     // Only orderBy — no composite index needed
-    const snap = await getDocs(query(collection(_db, POSTS_COL), orderBy('createdAt', 'desc'), limit(50)));
+    const snap = await getDocs(query(collection(_db, POSTS_COL), orderBy('createdAt', 'desc'), limit(20)));
     return snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(p => p.uid === uid && p.isDeleted !== true)
@@ -356,7 +356,7 @@ export async function fetchUserPosts(uid) {
 }
 export async function fetchUserComments(uid) {
   try {
-    const snap = await getDocs(query(collection(_db, 'user_comments'), orderBy('createdAt', 'desc'), limit(50)));
+    const snap = await getDocs(query(collection(_db, 'user_comments'), orderBy('createdAt', 'desc'), limit(20)));
     return snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(c => c.uid === uid && c.isDeleted !== true)
