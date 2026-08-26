@@ -37,7 +37,7 @@ const REPORTS_COL  = 'reports';
 const MOD_APPS_COL = 'mod_applications';
 const PAGE_SIZE    = 15;
 
-// ── Admin emails ──────────────────────────────────────────────────────────────
+// -- Admin emails --------------------------------------------------------------
 export const ADMIN_EMAILS = [
   'sujal.jaiswal.24cse@bmu.edu.in',
   'jaiswalsujal51@gmail.com',
@@ -46,28 +46,28 @@ export function isAdminEmail(email) {
   return ADMIN_EMAILS.includes((email || '').toLowerCase().trim());
 }
 
-// ── Tag config ────────────────────────────────────────────────────────────────
+// -- Tag config ----------------------------------------------------------------
 export const TAG_DISPLAY = {
-  notice:       { icon: '📌', label: 'NOTICE'         },
-  question:     { icon: '❓', label: 'QUESTION'        },
-  notes:        { icon: '📝', label: 'NOTES'           },
-  meme:         { icon: '😂', label: 'MEME'            },
-  tip:          { icon: '💡', label: 'TIP'             },
-  vent:         { icon: '🗣️', label: 'VENT'           },
-  announcement: { icon: '📢', label: 'ANNOUNCE'        },
-  studygroup:   { icon: '👥', label: 'STUDY GROUP'     },
+  notice:       { icon: '??', label: 'NOTICE'         },
+  question:     { icon: '?', label: 'QUESTION'        },
+  notes:        { icon: '??', label: 'NOTES'           },
+  meme:         { icon: '??', label: 'MEME'            },
+  tip:          { icon: '??', label: 'TIP'             },
+  vent:         { icon: '???', label: 'VENT'           },
+  announcement: { icon: '??', label: 'ANNOUNCE'        },
+  studygroup:   { icon: '??', label: 'STUDY GROUP'     },
 };
 
 export const TAGS = [
-  { id: 'all',          icon: '📋', label: 'ALL'          },
-  { id: 'notice',       icon: '📌', label: 'NOTICE'       },
-  { id: 'question',     icon: '❓', label: 'QUESTION'      },
-  { id: 'notes',        icon: '📝', label: 'NOTES'         },
-  { id: 'meme',         icon: '😂', label: 'MEME'          },
-  { id: 'tip',          icon: '💡', label: 'TIP'           },
-  { id: 'vent',         icon: '🗣️', label: 'VENT'         },
-  { id: 'announcement', icon: '📢', label: 'ANNOUNCE'      },
-  { id: 'studygroup',   icon: '👥', label: 'STUDY GROUP'   },
+  { id: 'all',          icon: '??', label: 'ALL'          },
+  { id: 'notice',       icon: '??', label: 'NOTICE'       },
+  { id: 'question',     icon: '?', label: 'QUESTION'      },
+  { id: 'notes',        icon: '??', label: 'NOTES'         },
+  { id: 'meme',         icon: '??', label: 'MEME'          },
+  { id: 'tip',          icon: '??', label: 'TIP'           },
+  { id: 'vent',         icon: '???', label: 'VENT'         },
+  { id: 'announcement', icon: '??', label: 'ANNOUNCE'      },
+  { id: 'studygroup',   icon: '??', label: 'STUDY GROUP'   },
 ];
 
 export const TAG_COLORS = {
@@ -81,36 +81,36 @@ export const TAG_COLORS = {
   studygroup:   { bg: '#00695C', text: '#fff' },
 };
 
-// ── Hero Avatars ──────────────────────────────────────────────────────────────
+// -- Hero Avatars --------------------------------------------------------------
 export const HERO_AVATARS = [
-  { id: 'peter',   emoji: '🕷️', label: 'Peter Parker'     },
-  { id: 'miles',   emoji: '🕸️', label: 'Miles Morales'    },
-  { id: 'gwen',    emoji: '🩷', label: 'Spider-Gwen'      },
-  { id: '2099',    emoji: '🔵', label: 'Spider-Man 2099'  },
-  { id: 'iron',    emoji: '🔴', label: 'Iron Spider'      },
-  { id: 'noir',    emoji: '🖤', label: 'Spider-Man Noir'  },
-  { id: 'venom',   emoji: '🩶', label: 'Venom'            },
-  { id: 'scarlet', emoji: '❤️', label: 'Scarlet Spider'   },
-  { id: 'ghost',   emoji: '👻', label: 'Ghost-Spider'     },
-  { id: 'peni',    emoji: '🤖', label: 'Peni Parker'      },
-  { id: 'ham',     emoji: '🐷', label: 'Spider-Ham'       },
-  { id: 'india',   emoji: '🧡', label: 'Spider-Man India' },
+  { id: 'peter',   emoji: '???', label: 'Peter Parker'     },
+  { id: 'miles',   emoji: '???', label: 'Miles Morales'    },
+  { id: 'gwen',    emoji: '??', label: 'Spider-Gwen'      },
+  { id: '2099',    emoji: '??', label: 'Spider-Man 2099'  },
+  { id: 'iron',    emoji: '??', label: 'Iron Spider'      },
+  { id: 'noir',    emoji: '??', label: 'Spider-Man Noir'  },
+  { id: 'venom',   emoji: '??', label: 'Venom'            },
+  { id: 'scarlet', emoji: '??', label: 'Scarlet Spider'   },
+  { id: 'ghost',   emoji: '??', label: 'Ghost-Spider'     },
+  { id: 'peni',    emoji: '??', label: 'Peni Parker'      },
+  { id: 'ham',     emoji: '??', label: 'Spider-Ham'       },
+  { id: 'india',   emoji: '??', label: 'Spider-Man India' },
 ];
 
 export function getAvatarEmoji(avatarId) {
   const found = HERO_AVATARS.find(a => a.id === avatarId);
-  return found ? found.emoji : '🕷️';
+  return found ? found.emoji : '???';
 }
 
 export function getHeroRank(spiderRep) {
   const r = spiderRep || 0;
-  if (r >= 100) return { label: 'Spider-Verse Legend', icon: '🌟' };
-  if (r >= 25)  return { label: 'Web Warrior',         icon: '⚡'  };
-  if (r >= 5)   return { label: 'Neighborhood Hero',   icon: '🦸' };
-  return               { label: 'Rookie Web-Slinger',  icon: '🕷️' };
+  if (r >= 100) return { label: 'Spider-Verse Legend', icon: '??' };
+  if (r >= 25)  return { label: 'Web Warrior',         icon: '?'  };
+  if (r >= 5)   return { label: 'Neighborhood Hero',   icon: '??' };
+  return               { label: 'Rookie Web-Slinger',  icon: '???' };
 }
 
-// ── Hot Score ─────────────────────────────────────────────────────────────────
+// -- Hot Score -----------------------------------------------------------------
 // Supports both old (upvotes) and new (thwips/splats) post schema
 function hotScore(post) {
   const ups   = (post.thwips || 0) + (post.upvotes || 0);
@@ -123,25 +123,34 @@ function hotScore(post) {
   return Math.log10(Math.max(Math.abs(score), 1)) * sign + ts / 45000;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// POSTS  (NO composite indexes needed — isDeleted filtered client-side)
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
+// POSTS  (NO composite indexes needed � isDeleted filtered client-side)
+// -----------------------------------------------------------------------------
 
 export async function fetchPosts({ sort = 'hot', tag = 'all', batch = 'all', lastDoc = null } = {}) {
   try {
-    // Fetch recent posts — no where() + orderBy() combo to avoid composite index
-    const q    = query(collection(_db, POSTS_COL), orderBy('createdAt', 'desc'), limit(PAGE_SIZE * 2)); // 30 reads max
+    // Fetch recent posts � no where() + orderBy() combo to avoid composite index
+    const q    = query(collection(_db, POSTS_COL), orderBy('createdAt', 'desc'), limit(PAGE_SIZE * 2));
     const snap = await getDocs(q);
     let   posts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
-    // Only filter deleted — tag/batch/sort now handled client-side in _filterAndRender
+    // Client-side filters (safe, no index needed)
     posts = posts.filter(p => p.isDeleted !== true);
-
-    // Legacy: if called directly with tag/batch (admin HQ etc.), still filter here
     if (tag   !== 'all') posts = posts.filter(p => p.tag   === tag);
     if (batch !== 'all') posts = posts.filter(p => p.batch === batch || p.batch === 'all');
 
-    return { posts, lastDoc: snap.docs[snap.docs.length - 1] || null, hasMore: false };
+    const pinned = posts.filter(p => p.isPinned);
+    let   normal = posts.filter(p => !p.isPinned);
+
+    if (sort === 'hot') normal.sort((a, b) => hotScore(b) - hotScore(a));
+    if (sort === 'top') normal.sort((a, b) => {
+      const aScore = (a.thwips || 0) + (a.upvotes || 0) - (a.splats || 0);
+      const bScore = (b.thwips || 0) + (b.upvotes || 0) - (b.splats || 0);
+      return bScore - aScore;
+    });
+
+    const all = [...pinned, ...normal];
+    return { posts: all.slice(0, PAGE_SIZE), lastDoc: snap.docs[snap.docs.length - 1] || null, hasMore: false };
   } catch (e) {
     console.error('[SPIDER-WEB] fetchPosts error:', e);
     return { posts: [], lastDoc: null, hasMore: false };
@@ -219,13 +228,13 @@ export async function deletePost(postId) {
   await updateDoc(doc(_db, POSTS_COL, postId), { isDeleted: true });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // COMMENTS (threaded)
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 
 export async function fetchComments(postId) {
   try {
-    // Single orderBy — no composite index needed
+    // Single orderBy � no composite index needed
     const q    = query(collection(_db, POSTS_COL, postId, 'comments'), orderBy('createdAt', 'asc'));
     const snap = await getDocs(q);
     return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(c => c.isDeleted !== true);
@@ -275,9 +284,9 @@ export async function deleteComment(postId, commentId) {
   await updateDoc(doc(_db, POSTS_COL, postId), { commentCount: increment(-1) });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ADMIN — Post moderation
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
+// ADMIN � Post moderation
+// -----------------------------------------------------------------------------
 
 export async function pinPost(postId, isPinned)   { await updateDoc(doc(_db, POSTS_COL, postId), { isPinned }); }
 export async function lockPost(postId, isLocked)  { await updateDoc(doc(_db, POSTS_COL, postId), { isLocked }); }
@@ -287,9 +296,9 @@ export async function adminDeleteComment(postId, commentId) {
   await updateDoc(doc(_db, POSTS_COL, postId), { commentCount: increment(-1) });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// REPORTS (no composite index — filtered client-side)
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
+// REPORTS (no composite index � filtered client-side)
+// -----------------------------------------------------------------------------
 
 export async function reportContent({ reporterUid, targetType, targetId, postId = null, reason, targetAlias = '' }) {
   await addDoc(collection(_db, REPORTS_COL), {
@@ -299,7 +308,7 @@ export async function reportContent({ reporterUid, targetType, targetId, postId 
 }
 export async function fetchReports() {
   try {
-    // No where() + orderBy() combo — fetch all and filter client-side
+    // No where() + orderBy() combo � fetch all and filter client-side
     const snap = await getDocs(query(collection(_db, REPORTS_COL), orderBy('createdAt', 'desc'), limit(50)));
     return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.status === 'pending');
   } catch (e) { console.error('[SPIDER-WEB] fetchReports error:', e); return []; }
@@ -308,9 +317,9 @@ export async function resolveReport(reportId, status = 'resolved') {
   await updateDoc(doc(_db, REPORTS_COL, reportId), { status });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // MOD APPLICATIONS
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 
 export async function submitModApplication({ uid, heroAlias, email, reason }) {
   await setDoc(doc(_db, MOD_APPS_COL, uid), { uid, heroAlias, email, reason: reason.trim(), status: 'pending', createdAt: serverTimestamp() });
@@ -325,9 +334,9 @@ export async function respondModApplication(uid, status) {
   await updateDoc(doc(_db, MOD_APPS_COL, uid), { status });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// HERO PROFILES (no composite index — filter client-side)
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
+// HERO PROFILES (no composite index � filter client-side)
+// -----------------------------------------------------------------------------
 
 export async function fetchPublicHeroProfile(uid) {
   try {
@@ -337,8 +346,8 @@ export async function fetchPublicHeroProfile(uid) {
 }
 export async function fetchUserPosts(uid) {
   try {
-    // Only orderBy — no composite index needed
-    const snap = await getDocs(query(collection(_db, POSTS_COL), orderBy('createdAt', 'desc'), limit(20)));
+    // Only orderBy � no composite index needed
+    const snap = await getDocs(query(collection(_db, POSTS_COL), orderBy('createdAt', 'desc'), limit(50)));
     return snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(p => p.uid === uid && p.isDeleted !== true)
@@ -347,7 +356,7 @@ export async function fetchUserPosts(uid) {
 }
 export async function fetchUserComments(uid) {
   try {
-    const snap = await getDocs(query(collection(_db, 'user_comments'), orderBy('createdAt', 'desc'), limit(20)));
+    const snap = await getDocs(query(collection(_db, 'user_comments'), orderBy('createdAt', 'desc'), limit(50)));
     return snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(c => c.uid === uid && c.isDeleted !== true)
@@ -355,15 +364,15 @@ export async function fetchUserComments(uid) {
   } catch (e) { return []; }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SPIDER-COMMS — 1-on-1 DMs  (no composite index — sort client-side)
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
+// SPIDER-COMMS � 1-on-1 DMs  (no composite index � sort client-side)
+// -----------------------------------------------------------------------------
 
 export function buildChatId(uidA, uidB) { return [uidA, uidB].sort().join('_'); }
 
 export async function fetchUserChats(uid) {
   try {
-    // No orderBy here — avoids composite index with where()
+    // No orderBy here � avoids composite index with where()
     const snap = await getDocs(query(collection(_db, CHATS_COL), where('participants', 'array-contains', uid), limit(30)));
     const chats = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     // Sort client-side by lastMessageAt desc
@@ -420,7 +429,7 @@ export function listenToChatMessages(chatId, callback) {
 }
 
 export function listenToUserChats(uid, callback) {
-  // No orderBy — avoids composite index requirement
+  // No orderBy � avoids composite index requirement
   const q = query(collection(_db, CHATS_COL), where('participants', 'array-contains', uid), limit(30));
   return onSnapshot(q, snap => {
     const chats = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -437,9 +446,9 @@ export async function markChatRead(chatId, uid) {
   await updateDoc(doc(_db, CHATS_COL, chatId), { [`unread.${uid}`]: 0 });
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// THE WEB-LOUNGE — Campus Live Chat
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
+// THE WEB-LOUNGE � Campus Live Chat
+// -----------------------------------------------------------------------------
 
 export async function sendLoungeMessage({ uid, heroAlias, avatarId = 'peter', text }) {
   const trimmed = (text || '').trim();
@@ -454,9 +463,9 @@ export function listenToLounge(callback) {
   return onSnapshot(q, snap => callback(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(m => !m.isDeleted)));
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SPIDER-RADAR — Admin Chat Tracking
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
+// SPIDER-RADAR � Admin Chat Tracking
+// -----------------------------------------------------------------------------
 
 export async function fetchAllChatsAdmin() {
   const snap = await getDocs(query(collection(_db, CHATS_COL), limit(100)));
@@ -491,9 +500,9 @@ export async function muteUserAdmin(uid, { chat = null, post = null } = {}) {
   await updateDoc(doc(_db, USERS_COL, uid), updates);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // HELPERS
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 
 async function _updateSpiderRep(uid, delta) {
   if (!uid || delta === 0) return;

@@ -41,8 +41,7 @@ const TL = { all:'ALL', notice:'NOTICE', question:'QUESTION', notes:'NOTES', mem
 
 export async function mountCommunityFeed(container) {
   _feedContainer = container;
-  // Reset feed state — allPosts/fetchedAt start null so first load always hits Firestore
-  _feedState = { sort: 'hot', tag: 'all', batch: 'all', posts: [], allPosts: null, fetchedAt: 0, loading: false, searchQuery: '' };
+  _feedState = { sort: 'hot', tag: 'all', batch: 'all', posts: [], loading: false, searchQuery: '' };
 
   const user  = getCurrentUser();
   const isAdm = isAdmin(user);
@@ -92,10 +91,9 @@ export async function mountCommunityFeed(container) {
     </div>`;
 
   _wireEvents(container);
-  await _loadPosts(container);  // ← no second arg = full Firestore fetch
+  await _loadPosts(container, true);
   _startBadgeWatcher(container);
 }
-
 
 function _btnStyle(bg, color) {
   return `font-family:'Bangers',cursive;font-size:0.75rem;letter-spacing:0.06em;background:${bg};color:${color};border:2px solid var(--ink);border-radius:5px;padding:6px 10px;cursor:pointer;box-shadow:2px 2px 0 var(--ink)`;
@@ -187,62 +185,27 @@ function _postCard(post, uid, email) {
 // FEED LOADING & RENDERING
 // ─────────────────────────────────────────────────────────────────────────────
 
-// ─── Client-side filter + sort from the cached allPosts ───────────────────────
-function _filterAndRender(container) {
-  const { sort, tag, batch, allPosts } = _feedState;
-
-  let posts = (allPosts || []).filter(p => p.isDeleted !== true);
-  if (tag   !== 'all') posts = posts.filter(p => p.tag   === tag);
-  if (batch !== 'all') posts = posts.filter(p => p.batch === batch || p.batch === 'all');
-
-  const pinned = posts.filter(p => p.isPinned);
-  let   normal = posts.filter(p => !p.isPinned);
-
-  if (sort === 'hot') {
-    normal.sort((a, b) => {
-      const score = p => {
-        const ups = (p.thwips||0)+(p.upvotes||0), ts = p.createdAt?.toDate ? p.createdAt.toDate().getTime()/1000 : Date.now()/1000;
-        return Math.log10(Math.max(ups,1)) + ts/45000;
-      };
-      return score(b) - score(a);
-    });
-  } else if (sort === 'top') {
-    normal.sort((a,b) => ((b.thwips||0)+(b.upvotes||0)) - ((a.thwips||0)+(a.upvotes||0)));
-  }
-  // 'new' = already in createdAt desc order from Firestore
-
-  _feedState.posts = [...pinned, ...normal].slice(0, 15);
-  _renderPosts(container);
-}
-
-async function _loadPosts(container, filterOnly = false) {
-  // If filterOnly=true (sort/tag/batch changed), just re-filter from cache — 0 reads
-  if (filterOnly) { _filterAndRender(container); return; }
-
-  // If cache is fresh (< 3 min old), re-filter from it — 0 reads
-  const AGE_MS = 3 * 60 * 1000;
-  if (_feedState.allPosts?.length && _feedState.fetchedAt && Date.now() - _feedState.fetchedAt < AGE_MS) {
-    _filterAndRender(container);
-    return;
-  }
-
+async function _loadPosts(container, reset = false) {
   if (_feedState.loading) return;
   _feedState.loading = true;
 
   try {
-    const { posts } = await fetchPosts({ sort: 'new' }); // always fetch 'new' — sort client-side
-    _feedState.allPosts  = posts;   // cache ALL fetched posts
-    _feedState.fetchedAt = Date.now();
-    _filterAndRender(container);
+    const { posts } = await fetchPosts({
+      sort: _feedState.sort, tag: _feedState.tag, batch: _feedState.batch,
+    });
+
+    if (reset) _feedState.posts = posts;
+    else _feedState.posts = [..._feedState.posts, ...posts];
+
+    _renderPosts(container);
   } catch (e) {
     console.error('[SPIDER-WEB] Load error:', e);
     const list = container.querySelector('#cw-list');
-    if (list) list.innerHTML = `<div class="panel panel-paper" style="padding:20px;text-align:center;"><div class="font-bangers" style="font-size:0.9rem;color:var(--red);">⚠️ FAILED TO LOAD</div></div>`;
+    if (list) list.innerHTML = `<div class="panel panel-paper" style="padding:20px;text-align:center;"><div class="font-bangers" style="font-size:0.9rem;color:var(--red);">⚠️ FAILED TO LOAD — CHECK CONSOLE</div><div class="font-comic" style="font-size:0.7rem;margin-top:4px;color:var(--ink-mid);font-weight:700;">${escHtml(String(e))}</div></div>`;
   } finally {
     _feedState.loading = false;
   }
 }
-
 
 function _renderPosts(container) {
   const list  = container.querySelector('#cw-list');
@@ -278,29 +241,29 @@ function _renderPosts(container) {
 }
 
 function _wireEvents(container) {
-  // Sort — client-side only, 0 Firestore reads
+  // Sort
   container.querySelectorAll('.cw-sort').forEach(btn => {
-    btn.onclick = () => {
+    btn.onclick = async () => {
       _feedState.sort = btn.dataset.sort;
       container.querySelectorAll('.cw-sort').forEach(b => {
         const a = b.dataset.sort === btn.dataset.sort;
         b.style.background = a ? 'var(--ink)' : 'var(--paper)';
         b.style.color      = a ? 'var(--yellow)' : 'var(--ink)';
       });
-      _loadPosts(container, true); // filterOnly — no network call
+      await _loadPosts(container, true);
     };
   });
 
-  // Tags — client-side only, 0 Firestore reads
+  // Tags
   container.querySelectorAll('.cw-tag').forEach(btn => {
-    btn.onclick = () => {
+    btn.onclick = async () => {
       _feedState.tag = btn.dataset.tag;
       container.querySelectorAll('.cw-tag').forEach(b => {
         const a = b.dataset.tag === btn.dataset.tag;
         b.style.background = a ? 'var(--ink)' : 'var(--white)';
         b.style.color      = a ? 'var(--white)' : 'var(--ink)';
       });
-      _loadPosts(container, true); // filterOnly — no network call
+      await _loadPosts(container, true);
     };
   });
 
@@ -642,9 +605,6 @@ function _renderComments(listEl, comments, postId, uid, isAdm, onReply) {
 // PUBLIC HERO DOSSIER
 // ─────────────────────────────────────────────────────────────────────────────
 
-// ─── Profile cache — 5 min TTL, keyed by uid ──────────────────────────────────
-const _profileCache = new Map(); // uid → { profile, posts, comments, fetchedAt }
-
 export async function showPublicProfileModal(targetUid) {
   if (!targetUid) return;
   const currentUser = getCurrentUser();
@@ -671,38 +631,21 @@ export async function showPublicProfileModal(targetUid) {
 
   const body = ov.querySelector('#cw-prof-body');
   try {
-    // ── Check cache (5 min TTL) ──────────────────────────────────────────────
-    const CACHE_TTL = 5 * 60 * 1000;
-    const cached = _profileCache.get(targetUid);
-    let profile, cachedPosts, cachedComments;
-
-    if (cached && Date.now() - cached.fetchedAt < CACHE_TTL) {
-      profile = cached.profile;
-      cachedPosts = cached.posts;
-      cachedComments = cached.comments;
-    } else {
-      // Only fetch profile on modal open — 1 read instead of 41
-      profile = await fetchPublicHeroProfile(targetUid);
-      cachedPosts = null; cachedComments = null;
-      if (profile) {
-        _profileCache.set(targetUid, { profile, posts: null, comments: null, fetchedAt: Date.now() });
-      }
-    }
-
+    const [profile, posts, comments] = await Promise.all([
+      fetchPublicHeroProfile(targetUid),
+      fetchUserPosts(targetUid),
+      fetchUserComments(targetUid),
+    ]);
     if (!profile) { body.innerHTML='<div class="font-comic" style="text-align:center;padding:32px;color:var(--ink-mid);font-weight:700;">Hero not found!</div>'; return; }
 
     const rank     = getHeroRank(profile.spiderRep||0);
     const ava      = av(profile.avatarId||'peter');
     const joinDate = profile.createdAt?.toDate
       ? profile.createdAt.toDate().toLocaleDateString('en-IN',{month:'short',year:'numeric'}) : '?';
-
-    // Badges: use cached post/comment counts if available, else estimate from profile
-    const postCount    = cachedPosts?.length ?? 0;
-    const commentCount = cachedComments?.length ?? 0;
-    const badges = [];
+    const badges   = [];
     if ((profile.spiderRep||0)>=25) badges.push('⚡ Web Warrior');
-    if (postCount>=5 || (profile.postCount||0)>=5) badges.push('📜 Master Weaver');
-    if (commentCount>=10) badges.push('💬 Web-Line Pro');
+    if (posts.length>=5) badges.push('📜 Master Weaver');
+    if (comments.length>=10) badges.push('💬 Web-Line Pro');
     if (isAdminEmail(profile.email||'')) badges.push('👑 Peter-Admin');
     if (profile.email?.endsWith('@bmu.edu.in')) badges.push('🎓 BMU Verified');
 
@@ -732,44 +675,20 @@ export async function showPublicProfileModal(targetUid) {
       </div>
 
       <div id="cw-ptab-content">
-        <div class="font-comic" style="text-align:center;padding:16px;color:var(--ink-mid);font-weight:700;">Tap a tab to load…</div>
+        ${_profileTabContent('dispatches',posts,comments,profile)}
       </div>`;
 
-    // ── Lazy-load tab content (0 reads until tab is tapped) ─────────────────
-    const tabContent = body.querySelector('#cw-ptab-content');
-    const getOrFetchPosts = async () => {
-      const c = _profileCache.get(targetUid);
-      if (c?.posts) return c.posts;
-      const p = await fetchUserPosts(targetUid);
-      _profileCache.set(targetUid, { ...(_profileCache.get(targetUid)||{}), posts: p, fetchedAt: Date.now() });
-      return p;
-    };
-    const getOrFetchComments = async () => {
-      const c = _profileCache.get(targetUid);
-      if (c?.comments) return c.comments;
-      const cm = await fetchUserComments(targetUid);
-      _profileCache.set(targetUid, { ...(_profileCache.get(targetUid)||{}), comments: cm, fetchedAt: Date.now() });
-      return cm;
-    };
-
+    // Tab wiring
     body.querySelectorAll('.cw-ptab').forEach(tab => {
-      tab.onclick = async () => {
+      tab.onclick = () => {
         body.querySelectorAll('.cw-ptab').forEach(t => {
           const a = t.dataset.tab===tab.dataset.tab;
           t.style.background = a?'var(--ink)':'var(--paper)';
           t.style.color      = a?'var(--yellow)':'var(--ink)';
         });
-        tabContent.innerHTML = `<div class="font-comic" style="text-align:center;padding:16px;color:var(--ink-mid);font-weight:700;">Loading…</div>`;
-        const t = tab.dataset.tab;
-        const posts    = (t === 'dispatches' || t === 'replies') ? await getOrFetchPosts() : null;
-        const comments = t === 'replies' ? await getOrFetchComments() : null;
-        tabContent.innerHTML = _profileTabContent(t, posts||[], comments||[], profile);
+        body.querySelector('#cw-ptab-content').innerHTML = _profileTabContent(tab.dataset.tab,posts,comments,profile);
       };
     });
-
-    // Auto-load POSTS tab on open
-    const firstTab = body.querySelector('.cw-ptab[data-tab="dispatches"]');
-    if (firstTab) firstTab.click();
 
     // Web-Signal button
     const wsBtn = body.querySelector('#cw-websignal');
@@ -789,7 +708,6 @@ export async function showPublicProfileModal(targetUid) {
     body.innerHTML = `<div class="font-comic" style="text-align:center;padding:32px;color:var(--red);font-weight:700;">Failed to load dossier. Try again!</div>`;
   }
 }
-
 
 function _profileTabContent(tab, posts, comments, profile) {
   if (tab === 'dispatches') {
