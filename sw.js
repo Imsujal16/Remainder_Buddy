@@ -1,5 +1,5 @@
 ﻿/**
- * sw.js ΓÇö Spider-Sense Service Worker
+ * sw.js â€” Spider-Sense Service Worker
  *
  * Dual responsibility:
  *   1. Cache-first app-shell caching (offline PWA support)
@@ -8,17 +8,17 @@
  * Firebase Messaging uses the compat SDK (importScripts) because ES Modules
  * are not yet universally supported inside Service Workers.
  *
- * ΓÜá∩╕Å  IMPORTANT: The Firebase config below MUST exactly match the config in
+ * âš ï¸  IMPORTANT: The Firebase config below MUST exactly match the config in
  *     src/firebase-config.js. The SW runs in a separate context and cannot
  *     import from the main app's modules.
  *
- * ΓöîΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÉ
- * Γöé  PASTE YOUR FIREBASE CONFIG IN THE SECTION MARKED BELOW     Γöé
- * ΓööΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÿ
+ * â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+ * â”‚  PASTE YOUR FIREBASE CONFIG IN THE SECTION MARKED BELOW     â”‚
+ * â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
  */
 
-/* ΓöÇΓöÇ 3. App Shell Cache ΓöÇΓöÇ */
-const CACHE_NAME   = 'thwip-v130';
+/* â”€â”€ 3. App Shell Cache â”€â”€ */
+const CACHE_NAME   = 'thwip-v131';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -64,10 +64,10 @@ const ASSETS_CACHE = [
   'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js',
 ];
 
-/* ΓöÇΓöÇ 4. SW Lifecycle ΓöÇΓöÇ */
+/* â”€â”€ 4. SW Lifecycle â”€â”€ */
 
 self.addEventListener('install', (event) => {
-  // Cache all shell assets, then immediately take over ΓÇö
+  // Cache all shell assets, then immediately take over â€”
   // no user action needed. All users get the update on next visit.
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
@@ -78,7 +78,7 @@ self.addEventListener('install', (event) => {
           })
         )
       )
-    ).then(() => self.skipWaiting())  // ΓåÉ activate immediately, no waiting
+    ).then(() => self.skipWaiting())  // â† activate immediately, no waiting
   );
 });
 
@@ -94,16 +94,16 @@ self.addEventListener('activate', (event) => {
   self.clients.claim(); // Take control of all open tabs immediately
 });
 
-/* ΓöÇΓöÇ Handle SKIP_WAITING message from the update modal in app.js ΓöÇΓöÇ */
+/* â”€â”€ Handle SKIP_WAITING message from the update modal in app.js â”€â”€ */
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
 });
 
-/* ΓöÇΓöÇ 5. Cache-first Fetch Strategy ΓöÇΓöÇ */
+/* â”€â”€ 5. Cache-first Fetch Strategy â”€â”€ */
 self.addEventListener('fetch', (event) => {
-  // Only handle GET ΓÇö FCM uses POST internally
+  // Only handle GET â€” FCM uses POST internally
   if (event.request.method !== 'GET') return;
 
   // Skip chrome-extension and non-http requests
@@ -131,35 +131,35 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-/* ΓöÇΓöÇ 6. FCM Background Message Handler ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+/* â”€â”€ 6. FCM Background Message Handler â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    Called when a push arrives and the app is NOT in the foreground.
    iOS IMPORTANT: actions[], vibrate[], and requireInteraction are NOT supported
    on iOS and will cause showNotification() to silently fail.
    Always use absolute URLs for icon/badge.
-   ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
-const APP_VERSION = '4.7.1';
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+const APP_VERSION = '4.7.2';
 const PWA_ORIGIN = 'https://remainder-buddy.vercel.app';
 
 function showThwipNotification(title, body, targetUrl) {
   return self.registration.showNotification(title, {
     body,
-    icon:  PWA_ORIGIN + '/app-icon.jpg',  // absolute URL ΓÇö required for iOS
+    icon:  PWA_ORIGIN + '/app-icon.jpg',  // absolute URL â€” required for iOS
     badge: PWA_ORIGIN + '/crouch.png',  // must be transparent PNG for Android/iOS badge
     tag:   'thwip-reminder',
     data:  { url: targetUrl || PWA_ORIGIN },
-    // NOTE: actions[], vibrate[], requireInteraction omitted ΓÇö iOS drops the
+    // NOTE: actions[], vibrate[], requireInteraction omitted â€” iOS drops the
     // entire notification silently if any unsupported option is present.
   });
 }
 
-// Single unified handler ΓÇö works on iOS, Chrome, and Android.
+// Single unified handler â€” works on iOS, Chrome, and Android.
 // onBackgroundMessage was removed because:
 //   1. iOS restarts the SW between onBackgroundMessage and push, making
 //      the _shownMessages dedup Set useless (it's empty on restart).
 //   2. The raw push event fires exactly once on ALL platforms.
 self.addEventListener('push', (event) => {
   if (!event.data) return;
-  let title = 'THWIP! ≡ƒò╖∩╕Å';
+  let title = 'THWIP! ðŸ•·ï¸';
   let body  = 'Class starting soon!';
   let url   = PWA_ORIGIN;
   try {
@@ -175,14 +175,14 @@ self.addEventListener('push', (event) => {
   event.waitUntil(showThwipNotification(title, body, url));
 });
 
-/* ΓöÇΓöÇ 7. Notification Click Handler ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+/* â”€â”€ 7. Notification Click Handler â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    Routes user back into the PWA when they tap a THWIP notification.
    Focuses an existing open tab if available; otherwise opens a new window.
-   ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
-  // 'dismiss' action ΓÇö just close, do nothing else
+  // 'dismiss' action â€” just close, do nothing else
   if (event.action === 'dismiss') return;
 
   const targetUrl = (event.notification.data && event.notification.data.url)
@@ -199,7 +199,7 @@ self.addEventListener('notificationclick', (event) => {
             return client.focus();
           }
         }
-        // No open tab ΓåÆ open a new one
+        // No open tab â†’ open a new one
         if (clients.openWindow) {
           return clients.openWindow(targetUrl);
         }
@@ -207,10 +207,10 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-/* ΓöÇΓöÇ 8. Auto Token Refresh ΓÇö THE GLOBAL FIX ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+/* â”€â”€ 8. Auto Token Refresh â€” THE GLOBAL FIX â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    Fires automatically when iOS or Chrome rotates the push subscription.
-   Swaps old expired token ΓåÆ new token in Firestore with zero user action.
-   ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */
+   Swaps old expired token â†’ new token in Firestore with zero user action.
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 function readThwipMeta() {
   return new Promise((resolve) => {
@@ -254,7 +254,7 @@ self.addEventListener('pushsubscriptionchange', (event) => {
   // The Firebase Messaging SDK has been removed from this SW to prevent
   // duplicate notifications. Token refresh is handled by messaging open
   // app tabs to call requestFCMToken() themselves.
-  console.log('[SW] pushsubscriptionchange ΓÇö notifying open clients to refresh token');
+  console.log('[SW] pushsubscriptionchange â€” notifying open clients to refresh token');
 
   const refresh = async () => {
     try {

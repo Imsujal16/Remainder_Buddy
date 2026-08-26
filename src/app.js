@@ -1,17 +1,17 @@
 ﻿/**
- * App Orchestrator ΓÇö main entry point
+ * App Orchestrator â€” main entry point
  *
  * State persistence keys (localStorage):
- *   hasCompletedOnboarding  ΓåÆ 'true' once timetable is uploaded + parsed
- *   pwa_onboarded           ΓåÆ 'true' once all 5 onboarding steps are finished
- *   timetable_data          ΓåÆ JSON string of all parsed Reminder objects
- *   timetable_sections      ΓåÆ JSON string of section names found in the file
- *   selected_section        ΓåÆ The user's chosen section name (e.g. '24-CSE III')
+ *   hasCompletedOnboarding  â†’ 'true' once timetable is uploaded + parsed
+ *   pwa_onboarded           â†’ 'true' once all 5 onboarding steps are finished
+ *   timetable_data          â†’ JSON string of all parsed Reminder objects
+ *   timetable_sections      â†’ JSON string of section names found in the file
+ *   selected_section        â†’ The user's chosen section name (e.g. '24-CSE III')
  *
  * Routing logic on boot:
- *   1. hasCompletedOnboarding=true AND valid timetable data ΓåÆ Dashboard (skip everything)
- *   2. pwa_onboarded=false                                  ΓåÆ Full 5-step Onboarding
- *   3. pwa_onboarded=true  but no timetable data            ΓåÆ Dashboard (Upload tab)
+ *   1. hasCompletedOnboarding=true AND valid timetable data â†’ Dashboard (skip everything)
+ *   2. pwa_onboarded=false                                  â†’ Full 5-step Onboarding
+ *   3. pwa_onboarded=true  but no timetable data            â†’ Dashboard (Upload tab)
  *
  * Update detection:
  *   - APP_VERSION is stamped into localStorage on every load.
@@ -19,8 +19,8 @@
  *   - Hero name modal is shown if user has timetable data but no saved name.
  */
 
-/** Γ¼å∩╕Å Bump this string every time you deploy an update Γ¼å∩╕Å */
-const APP_VERSION = '4.7.1';
+/** â¬†ï¸ Bump this string every time you deploy an update â¬†ï¸ */
+const APP_VERSION = '4.7.2';
 
 import { initOnboarding } from './onboarding.js';
 import { initDashboard }   from './dashboard.js';
@@ -30,11 +30,11 @@ import { saveTimetableToFirestore, requestFCMToken } from './firebase-config.js'
 
 const appRoot = document.getElementById('app-root');
 
-/* ΓöÇΓöÇ Boot ΓöÇΓöÇ */
+/* â”€â”€ Boot â”€â”€ */
 async function boot() {
   initToasts();
 
-  // ΓöÇΓöÇ Guard #1: Timetable data exists ΓåÆ go straight to dashboard, skip everything ΓöÇΓöÇ
+  // â”€â”€ Guard #1: Timetable data exists â†’ go straight to dashboard, skip everything â”€â”€
   // This is the primary fix for the refresh/state-reset bug.
   // hasCompletedOnboarding is written by processFile() in dashboard.js the moment
   // the XLSX is successfully parsed, ensuring this path is taken on every subsequent load.
@@ -44,11 +44,11 @@ async function boot() {
   if (hasData) {
     const savedState = restoreState();
     if (savedState && savedState.timetable.length > 0) {
-      // Γ£à Happy path: user has data ΓåÆ go directly to dashboard
+      // âœ… Happy path: user has data â†’ go directly to dashboard
       initDashboard(appRoot, savedState);
       registerSW();
 
-      // ΓöÇΓöÇ Hero name check: if user has no saved name, show name modal ΓöÇΓöÇ
+      // â”€â”€ Hero name check: if user has no saved name, show name modal â”€â”€
       // This catches old-version users who never went through the name step.
       const savedName = localStorage.getItem('user_name');
       if (!savedName || !savedName.trim()) {
@@ -59,17 +59,17 @@ async function boot() {
           });
         }, 1200);
       } else {
-        // Γ£¿ Silently refresh & sync fresh FCM token in background on every app open!
+        // âœ¨ Silently refresh & sync fresh FCM token in background on every app open!
         syncFreshFCMTokenSilently(savedState, savedName);
       }
 
       return;
     }
-    // Data flag was set but JSON is corrupt/missing ΓÇö fall through to re-upload
+    // Data flag was set but JSON is corrupt/missing â€” fall through to re-upload
     localStorage.removeItem('hasCompletedOnboarding');
   }
 
-  // ΓöÇΓöÇ Guard #2: First-time user ΓåÆ full onboarding ΓöÇΓöÇ
+  // â”€â”€ Guard #2: First-time user â†’ full onboarding â”€â”€
   if (!hasOnboarded) {
     initOnboarding(appRoot, async ({ selectedSection } = {}) => {
       const restored = restoreState();
@@ -77,7 +77,7 @@ async function boot() {
         restored.selectedSection = selectedSection || restored.selectedSection;
         initDashboard(appRoot, restored);
       } else {
-        // Finished onboarding but no XLSX yet ΓÇö show Settings tab
+        // Finished onboarding but no XLSX yet â€” show Settings tab
         initDashboard(appRoot, {
           timetable: [],
           sections:  KNOWN_SECTIONS.map(s => s.trim()),
@@ -85,16 +85,16 @@ async function boot() {
           activeTab: 'profile',
         });
         renderToast(
-          'One last thing! ≡ƒôé',
+          'One last thing! ðŸ“‚',
           'Upload your timetable .xlsx in Settings to activate reminders.',
-          '≡ƒò╖∩╕Å',
+          'ðŸ•·ï¸',
           7000
         );
       }
     });
 
   } else {
-    // ΓöÇΓöÇ Guard #3: Onboarded before, but timetable not found (cleared or never uploaded) ΓöÇΓöÇ
+    // â”€â”€ Guard #3: Onboarded before, but timetable not found (cleared or never uploaded) â”€â”€
     const section = localStorage.getItem('selected_section');
     initDashboard(appRoot, {
       timetable: [],
@@ -103,9 +103,9 @@ async function boot() {
       activeTab: 'profile',
     });
     renderToast(
-      'Welcome back! ≡ƒôé',
-      'Looks like your timetable needs reloading ΓÇö drop the .xlsx in Settings.',
-      '≡ƒò╖∩╕Å',
+      'Welcome back! ðŸ“‚',
+      'Looks like your timetable needs reloading â€” drop the .xlsx in Settings.',
+      'ðŸ•·ï¸',
       6000
     );
   }
@@ -127,7 +127,7 @@ async function syncFreshFCMTokenSilently(savedState, savedName) {
         savedState.chosenSubjects,
         savedName || localStorage.getItem('user_name') || ''
       );
-      console.log('[THWIP] ΓÜí Daily silent FCM token refresh complete!');
+      console.log('[THWIP] âš¡ Daily silent FCM token refresh complete!');
     }
   } catch (err) {
     console.warn('[THWIP] Silent FCM token refresh error (non-fatal):', err);
@@ -140,7 +140,7 @@ async function registerSW() {
     const reg = await navigator.serviceWorker.register('./sw.js');
     console.log('[THWIP] SW registered:', reg.scope);
 
-    // ΓöÇΓöÇ Update detection: fires when browser finds a new SW waiting ΓöÇΓöÇ
+    // â”€â”€ Update detection: fires when browser finds a new SW waiting â”€â”€
     const listenForUpdate = (registration) => {
       // 1. If an update is ALREADY waiting in background
       if (registration.waiting) {
@@ -163,7 +163,7 @@ async function registerSW() {
     // Check immediately (catches a waiting SW that was already there)
     listenForUpdate(reg);
 
-    // Also re-check after the update fetch resolves ΓÇö fixes the race where
+    // Also re-check after the update fetch resolves â€” fixes the race where
     // reg.update() hasn't finished by the time listenForUpdate runs above.
     reg.update().catch(() => {}).then(() => {
       if (!document.getElementById('thwip-update-modal')) {
@@ -188,7 +188,7 @@ async function registerSW() {
   }
 }
 
-/* ΓöÇΓöÇ Comic Update Modal ΓöÇΓöÇ */
+/* â”€â”€ Comic Update Modal â”€â”€ */
 function showUpdateModal(registration) {
   if (document.getElementById('thwip-update-modal')) return;
 
@@ -213,11 +213,11 @@ function showUpdateModal(registration) {
       text-align:center;
       position:relative;
     ">
-      <div style="font-size:3rem;margin-bottom:8px;">ΓÜí</div>
+      <div style="font-size:3rem;margin-bottom:8px;">âš¡</div>
       <div style="font-size:1.8rem;letter-spacing:0.08em;color:#111;line-height:1.1;">SUIT UPGRADE<br>AVAILABLE!</div>
       <div style="font-family:'Comic Neue',cursive;font-size:0.88rem;margin:14px 0 20px;color:#444;font-weight:700;line-height:1.5;">
         A fresh version of Spider-Sense has just landed!<br>
-        Reloading automatically in <span id="thwip-countdown">3</span>sΓÇª ≡ƒò╕∩╕Å
+        Reloading automatically in <span id="thwip-countdown">3</span>sâ€¦ ðŸ•¸ï¸
       </div>
       <button id="thwip-update-btn" style="
         width:100%;
@@ -231,7 +231,7 @@ function showUpdateModal(registration) {
         letter-spacing:0.1em;
         cursor:pointer;
         box-shadow:4px 4px 0 #111;
-      ">≡ƒÜÇ UPDATE NOW</button>
+      ">ðŸš€ UPDATE NOW</button>
       <div style="font-family:'Comic Neue',cursive;font-size:0.7rem;color:#999;margin-top:10px;">v${APP_VERSION} ready to activate</div>
     </div>
   `;
@@ -266,7 +266,7 @@ function showUpdateModal(registration) {
 }
 
 
-/* ΓöÇΓöÇ Hero Name Modal (for existing users with no saved name) ΓöÇΓöÇ */
+/* â”€â”€ Hero Name Modal (for existing users with no saved name) â”€â”€ */
 export function showHeroNameModal(onSave) {
   if (document.getElementById('thwip-name-modal')) return;
 
@@ -291,10 +291,10 @@ export function showHeroNameModal(onSave) {
       text-align:center;
       position:relative;
     ">
-      <div style="font-size:3rem;margin-bottom:8px;">≡ƒª╕</div>
+      <div style="font-size:3rem;margin-bottom:8px;">ðŸ¦¸</div>
       <div style="font-size:1.7rem;letter-spacing:0.08em;color:#111;line-height:1.1;">WHAT'S YOUR<br>HERO ALIAS?</div>
       <div style="font-family:'Comic Neue',cursive;font-size:0.85rem;margin:12px 0 16px;color:#444;font-weight:700;line-height:1.5;">
-        Enter your name so we know who's getting the reminders! ≡ƒò╖∩╕Å
+        Enter your name so we know who's getting the reminders! ðŸ•·ï¸
       </div>
       <input id="thwip-name-input"
         type="text"
@@ -329,7 +329,7 @@ export function showHeroNameModal(onSave) {
         cursor:pointer;
         box-shadow:4px 4px 0 #111;
         transition:transform 0.1s,box-shadow 0.1s;
-      ">≡ƒò╕∩╕Å LOCK IN ALIAS</button>
+      ">ðŸ•¸ï¸ LOCK IN ALIAS</button>
     </div>
   `;
 
@@ -346,7 +346,7 @@ export function showHeroNameModal(onSave) {
   btn.addEventListener('click', () => {
     const name = input.value.trim();
     if (!name) {
-      errEl.textContent = 'ΓÜá∩╕Å Please enter your name to continue!';
+      errEl.textContent = 'âš ï¸ Please enter your name to continue!';
       input.style.borderColor = '#E8392A';
       input.focus();
       return;
@@ -357,7 +357,7 @@ export function showHeroNameModal(onSave) {
   });
 }
 
-/* ΓöÇΓöÇ Restore persisted state from localStorage ΓöÇΓöÇ */
+/* â”€â”€ Restore persisted state from localStorage â”€â”€ */
 function restoreState() {
   try {
     const ttRaw  = localStorage.getItem('timetable_data') || localStorage.getItem('timetable');
@@ -378,7 +378,7 @@ function restoreState() {
 
     if (!Array.isArray(timetable) || timetable.length === 0) return null;
 
-    // Normalise section names ΓÇö trim trailing spaces present in the raw XLSX data
+    // Normalise section names â€” trim trailing spaces present in the raw XLSX data
     const normSections = sections.map(s => String(s).trim()).filter(Boolean);
     const normSel = selSec ? selSec.trim() : null;
 
