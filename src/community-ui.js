@@ -631,16 +631,11 @@ export async function showPublicProfileModal(targetUid) {
 
   const body = ov.querySelector('#cw-prof-body');
   try {
-    // 5-min profile cache — saves 41 reads on repeat opens
-    if (!showPublicProfileModal._cache) showPublicProfileModal._cache = new Map();
-    const _cache  = showPublicProfileModal._cache;
-    const _TTL    = 5 * 60 * 1000;
-    const _cached = _cache.get(targetUid);
-    const _fresh  = _cached && (Date.now() - _cached.t < _TTL);
-    const [profile, posts, comments] = _fresh
-      ? [_cached.profile, _cached.posts, _cached.comments]
-      : await Promise.all([fetchPublicHeroProfile(targetUid), fetchUserPosts(targetUid), fetchUserComments(targetUid)]);
-    if (!_fresh && profile) _cache.set(targetUid, { profile, posts, comments, t: Date.now() });
+    const [profile, posts, comments] = await Promise.all([
+      fetchPublicHeroProfile(targetUid),
+      fetchUserPosts(targetUid),
+      fetchUserComments(targetUid),
+    ]);
     if (!profile) { body.innerHTML='<div class="font-comic" style="text-align:center;padding:32px;color:var(--ink-mid);font-weight:700;">Hero not found!</div>'; return; }
 
     const rank     = getHeroRank(profile.spiderRep||0);
