@@ -1,4 +1,4 @@
-﻿/**
+/**
  * sw.js â€” Spider-Sense Service Worker
  *
  * Dual responsibility:
@@ -18,7 +18,7 @@
  */
 
 /* â”€â”€ 3. App Shell Cache â”€â”€ */
-const CACHE_NAME   = 'thwip-v131';
+const CACHE_NAME   = 'thwip-v132';
 const ASSETS_CACHE = [
   './',
   './index.html',
@@ -137,7 +137,7 @@ self.addEventListener('fetch', (event) => {
    on iOS and will cause showNotification() to silently fail.
    Always use absolute URLs for icon/badge.
    â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-const APP_VERSION = '4.7.2';
+const APP_VERSION = '4.7.3';
 const PWA_ORIGIN = 'https://remainder-buddy.vercel.app';
 
 function showThwipNotification(title, body, targetUrl) {
