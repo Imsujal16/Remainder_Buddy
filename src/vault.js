@@ -38,7 +38,7 @@ export const VAULT_DATA = [
     batch: '2026', branch: 'CSE', semester: '1',
     subject: 'Calculus for Engineers', category: 'book',
     title: 'Calculus for Engineers — Reference Book Solution',
-    url: 'https://drive.google.com/file/d/1w7a37E8dZ_aaupn8JC36hx8flEw1erA_/view?usp=drive_link',
+    url: 'https://drive.google.com/file/d/1uEiUJP5zEAYy-dtMMjpACvxtSMSWAaS4/view?usp=drive_link',
     size: 'PDF',
   },
   {
