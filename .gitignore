@@ -25,6 +25,8 @@ serviceAccountKey.json.json
 # ─────────────────────────────────────────────
 fix_thwips.js
 stats_signed_unsigned.js
+capture_preview.py
+preview_*
 active_users*.js
 send_update_notification.js
 notifier.js
