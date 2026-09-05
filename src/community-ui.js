@@ -311,27 +311,34 @@ function _wirePosts(container) {
   container.querySelectorAll('.cw-thwip').forEach(btn => {
     btn.onclick = async () => {
       if (!uid) return showSignInNudge();
+      if (btn.disabled) return;
       const post = _feedState.posts.find(p => p.id === btn.dataset.id);
       if (!post) return;
-      const result = await toggleVote(post.id, uid, 'up');
-      if (result) {
-        post.thwips = result.thwips; post.splats = result.splats;
-        // Normalise: always work off thwippedBy in local state (migrate upvotedBy across)
-        const tw = [...(post.thwippedBy || []), ...(post.upvotedBy || [])].filter((x,i,a)=>a.indexOf(x)===i);
-        const sp = post.splattedBy || [];
-        if (result.thwipped) {
-          post.thwippedBy  = [...tw.filter(x=>x!==uid), uid];
-          post.upvotedBy   = (post.upvotedBy || []).filter(x=>x!==uid);
-          post.splattedBy  = sp.filter(x=>x!==uid);
-        } else {
-          // Un-voted — remove from BOTH thwippedBy and upvotedBy in local state
-          post.thwippedBy  = tw.filter(x=>x!==uid);
-          post.upvotedBy   = (post.upvotedBy || []).filter(x=>x!==uid);
+      btn.disabled = true;
+      try {
+        const result = await toggleVote(post.id, uid, 'up');
+        if (result) {
+          post.thwips = result.thwips; post.splats = result.splats;
+          // Normalise: always work off thwippedBy in local state (migrate upvotedBy across)
+          const tw = [...(post.thwippedBy || []), ...(post.upvotedBy || [])].filter((x,i,a)=>a.indexOf(x)===i);
+          const sp = post.splattedBy || [];
+          if (result.thwipped) {
+            post.thwippedBy  = [...tw.filter(x=>x!==uid), uid];
+            post.upvotedBy   = (post.upvotedBy || []).filter(x=>x!==uid);
+            post.splattedBy  = sp.filter(x=>x!==uid);
+          } else {
+            // Un-voted — remove from BOTH thwippedBy and upvotedBy in local state
+            post.thwippedBy  = tw.filter(x=>x!==uid);
+            post.upvotedBy   = (post.upvotedBy || []).filter(x=>x!==uid);
+          }
+          _renderPosts(container);
         }
-        _renderPosts(container);
+      } finally {
+        btn.disabled = false;
       }
     };
   });
+
 
 
   // SPLAT (downvote)
@@ -611,10 +618,22 @@ function _renderComments(listEl, comments, postId, uid, isAdm, onReply) {
   listEl.querySelectorAll('.cw-cthwip').forEach(btn => {
     btn.onclick = async () => {
       if (!uid) return;
-      await toggleCommentVote(btn.dataset.pid, btn.dataset.cid, uid, 'up');
-      btn.style.background='var(--red)'; btn.style.color='#fff';
+      if (btn.disabled) return;
+      btn.disabled = true;
+      try {
+        const result = await toggleCommentVote(btn.dataset.pid, btn.dataset.cid, uid, 'up');
+        if (result) {
+          const isNowThwipped = result.thwipped;
+          btn.style.background = isNowThwipped ? 'var(--red)' : 'var(--white)';
+          btn.style.color      = isNowThwipped ? '#fff' : 'var(--ink)';
+          btn.textContent      = `▲ ${result.thwips}`;
+        }
+      } finally {
+        btn.disabled = false;
+      }
     };
   });
+
 }
 // ─────────────────────────────────────────────────────────────────────────────
 // PUBLIC HERO DOSSIER
