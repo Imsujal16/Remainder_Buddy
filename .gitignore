@@ -23,6 +23,8 @@ serviceAccountKey.json.json
 # ─────────────────────────────────────────────
 # 🛠️ Dev / Admin / Debug scripts — local only
 # ─────────────────────────────────────────────
+fix_thwips.js
+stats_signed_unsigned.js
 active_users*.js
 send_update_notification.js
 notifier.js
