@@ -1,4 +1,4 @@
-﻿/**
+/**
  * community.js - Spider-Web Community (Phase 4: Full Social Upgrade)
  *
  * KEY DESIGN DECISIONS:
@@ -11,7 +11,7 @@ import { initializeApp, getApps }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
-  collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc,
+  collection, doc, getDoc, getDocs, addDoc, updateDoc,
   query, orderBy, limit, where,
   arrayUnion, arrayRemove,
   serverTimestamp, increment,
@@ -31,7 +31,6 @@ const _app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
 const _db  = getFirestore(_app);
 
 const POSTS_COL    = 'posts';
-const CHATS_COL    = 'chats';
 const USERS_COL    = 'users';
 const REPORTS_COL  = 'reports';
 const MOD_APPS_COL = 'mod_applications';
@@ -216,7 +215,17 @@ export async function toggleVote(postId, uid, direction) {
       }
     }
   }
-  if (td !== 0) updates.thwips = increment(td);
+  if (td !== 0) {
+    // Legacy posts have `upvotes` but no `thwips` yet.
+    // Firestore's increment() on a missing field starts from 0, which would
+    // silently discard the old vote count.  Seed `thwips` from `upvotes`
+    // first so we preserve the original count.
+    if (data.thwips === undefined && data.upvotes) {
+      updates.thwips = (data.upvotes || 0) + td;
+    } else {
+      updates.thwips = increment(td);
+    }
+  }
   if (sd !== 0) updates.splats = increment(sd);
   await updateDoc(ref, updates);
   if (data.uid && uid !== data.uid) _updateSpiderRep(data.uid, td - sd).catch(() => {});
@@ -365,89 +374,7 @@ export async function fetchUserComments(uid) {
 }
 
 // -----------------------------------------------------------------------------
-// SPIDER-COMMS � 1-on-1 DMs  (no composite index � sort client-side)
-// -----------------------------------------------------------------------------
-
-export function buildChatId(uidA, uidB) { return [uidA, uidB].sort().join('_'); }
-
-export async function fetchUserChats(uid) {
-  try {
-    // No orderBy here � avoids composite index with where()
-    const snap = await getDocs(query(collection(_db, CHATS_COL), where('participants', 'array-contains', uid), limit(30)));
-    const chats = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    // Sort client-side by lastMessageAt desc
-    chats.sort((a, b) => {
-      const aT = a.lastMessageAt?.toDate ? a.lastMessageAt.toDate().getTime() : 0;
-      const bT = b.lastMessageAt?.toDate ? b.lastMessageAt.toDate().getTime() : 0;
-      return bT - aT;
-    });
-    return chats;
-  } catch (e) { return []; }
-}
-
-export async function getOrCreateChat(userA, userB) {
-  const chatId  = buildChatId(userA.uid, userB.uid);
-  const chatRef = doc(_db, CHATS_COL, chatId);
-  const snap    = await getDoc(chatRef);
-  if (!snap.exists()) {
-    await setDoc(chatRef, {
-      chatId,
-      participants: [userA.uid, userB.uid],
-      participantInfo: {
-        [userA.uid]: { heroAlias: userA.heroAlias || 'Hero', avatarId: userA.avatarId || 'peter' },
-        [userB.uid]: { heroAlias: userB.heroAlias || 'Hero', avatarId: userB.avatarId || 'peter' },
-      },
-      lastMessage: '', lastMessageAt: serverTimestamp(), lastSenderUid: '',
-      unread: { [userA.uid]: 0, [userB.uid]: 0 }, createdAt: serverTimestamp(),
-    });
-  }
-  return chatId;
-}
-
-export async function sendChatMessage(chatId, { senderUid, senderAlias, senderAvatarId = 'peter', text }) {
-  const trimmed = (text || '').trim();
-  if (!trimmed) return null;
-  const chatRef = doc(_db, CHATS_COL, chatId);
-  const msgRef  = await addDoc(collection(_db, CHATS_COL, chatId, 'messages'), {
-    senderUid, senderAlias, senderAvatarId, text: trimmed, isDeleted: false, createdAt: serverTimestamp(),
-  });
-  const chatSnap = await getDoc(chatRef);
-  const chatData = chatSnap.data() || {};
-  const otherUid = (chatData.participants || []).find(p => p !== senderUid);
-  await updateDoc(chatRef, {
-    lastMessage:   trimmed.length > 60 ? trimmed.slice(0, 57) + '...' : trimmed,
-    lastMessageAt: serverTimestamp(),
-    lastSenderUid: senderUid,
-    ...(otherUid ? { [`unread.${otherUid}`]: increment(1), [`unread.${senderUid}`]: 0 } : {}),
-  });
-  return msgRef.id;
-}
-
-export function listenToChatMessages(chatId, callback) {
-  const q = query(collection(_db, CHATS_COL, chatId, 'messages'), orderBy('createdAt', 'asc'), limit(40));
-  return onSnapshot(q, snap => callback(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(m => !m.isDeleted)));
-}
-
-export function listenToUserChats(uid, callback) {
-  // No orderBy � avoids composite index requirement
-  const q = query(collection(_db, CHATS_COL), where('participants', 'array-contains', uid), limit(30));
-  return onSnapshot(q, snap => {
-    const chats = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    chats.sort((a, b) => {
-      const aT = a.lastMessageAt?.toDate ? a.lastMessageAt.toDate().getTime() : 0;
-      const bT = b.lastMessageAt?.toDate ? b.lastMessageAt.toDate().getTime() : 0;
-      return bT - aT;
-    });
-    callback(chats);
-  });
-}
-
-export async function markChatRead(chatId, uid) {
-  await updateDoc(doc(_db, CHATS_COL, chatId), { [`unread.${uid}`]: 0 });
-}
-
-// -----------------------------------------------------------------------------
-// THE WEB-LOUNGE � Campus Live Chat
+// THE WEB-LOUNGE  Campus Live Chat
 // -----------------------------------------------------------------------------
 
 export async function sendLoungeMessage({ uid, heroAlias, avatarId = 'peter', text }) {
@@ -463,27 +390,6 @@ export function listenToLounge(callback) {
   return onSnapshot(q, snap => callback(snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(m => !m.isDeleted)));
 }
 
-// -----------------------------------------------------------------------------
-// SPIDER-RADAR � Admin Chat Tracking
-// -----------------------------------------------------------------------------
-
-export async function fetchAllChatsAdmin() {
-  const snap = await getDocs(query(collection(_db, CHATS_COL), limit(50)));
-  const chats = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-  chats.sort((a, b) => {
-    const aT = a.lastMessageAt?.toDate ? a.lastMessageAt.toDate().getTime() : 0;
-    const bT = b.lastMessageAt?.toDate ? b.lastMessageAt.toDate().getTime() : 0;
-    return bT - aT;
-  });
-  return chats;
-}
-export async function fetchChatTranscriptAdmin(chatId) {
-  const snap = await getDocs(query(collection(_db, CHATS_COL, chatId, 'messages'), orderBy('createdAt', 'asc')));
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
-}
-export async function deleteMessageAdmin(chatId, messageId) {
-  await updateDoc(doc(_db, CHATS_COL, chatId, 'messages', messageId), { isDeleted: true, deletedByAdmin: true });
-}
 export async function deleteLoungeMessageAdmin(messageId) {
   await updateDoc(doc(_db, 'live_lounge', 'main', 'messages', messageId), { isDeleted: true, deletedByAdmin: true });
 }

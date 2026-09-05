@@ -10,11 +10,9 @@ import {
   reportContent, fetchReports, resolveReport,
   fetchModApplications, respondModApplication,
   fetchPublicHeroProfile, fetchUserPosts, fetchUserComments,
-  getOrCreateChat, sendChatMessage, listenToChatMessages, listenToUserChats,
-  sendLoungeMessage, listenToLounge, markChatRead, fetchUserChats,
-  fetchAllChatsAdmin, fetchChatTranscriptAdmin, deleteMessageAdmin,
+  sendLoungeMessage, listenToLounge,
   fetchLoungeAuditAdmin, deleteLoungeMessageAdmin, muteUserAdmin,
-  buildChatId, TAGS, TAG_COLORS, HERO_AVATARS, getAvatarEmoji, getHeroRank,
+  TAGS, TAG_COLORS, HERO_AVATARS, getAvatarEmoji, getHeroRank,
   driveThumbUrl, relativeTime, isAdminEmail,
 } from './community.js';
 import { getCurrentUser, getCurrentProfile, isSignedIn, isAdmin } from './auth.js';
@@ -22,9 +20,7 @@ import { renderToast } from './notifications.js';
 
 // Feed state
 let _feedState = { sort: 'hot', tag: 'all', batch: 'all', posts: [], loading: false, searchQuery: '' };
-let _chatUnsubMap = {};
 let _loungeUnsub  = null;
-let _chatListUnsub = null;
 let _feedContainer = null;
 
 // Avatar emoji map (actual emoji, not unicode codes)
@@ -58,10 +54,7 @@ export async function mountCommunityFeed(container) {
           </div>
           <div style="display:flex;gap:5px;align-items:center;">
             ${isAdm ? `<button id="cw-admin" style="${_btnStyle('var(--yellow)','var(--ink)')}">👑 ADMIN</button>` : ''}
-            <button id="cw-comms" style="${_btnStyle('#1565C0','#fff')};position:relative;">
-              💬 COMMS
-              <span id="cw-badge" style="position:absolute;top:-5px;right:-5px;background:var(--red);color:#fff;font-family:'Bangers',cursive;font-size:0.52rem;border-radius:50%;width:16px;height:16px;display:none;align-items:center;justify-content:center;border:2px solid var(--ink);">0</span>
-            </button>
+            <button id="cw-comms" style="${_btnStyle('#1565C0','#fff')}">🕸️ LOUNGE</button>
             <button id="cw-post" style="${_btnStyle('var(--red)','#fff')}">✏️ POST</button>
           </div>
         </div>
@@ -92,8 +85,9 @@ export async function mountCommunityFeed(container) {
 
   _wireEvents(container);
   await _loadPosts(container, true);
-  _startBadgeWatcher(container);
 }
+
+
 
 function _btnStyle(bg, color) {
   return `font-family:'Bangers',cursive;font-size:0.75rem;letter-spacing:0.06em;background:${bg};color:${color};border:2px solid var(--ink);border-radius:5px;padding:6px 10px;cursor:pointer;box-shadow:2px 2px 0 var(--ink)`;
@@ -103,20 +97,6 @@ function _sortStyle(active) {
 }
 function _tagStyle(active) {
   return `font-family:'Bangers',cursive;font-size:0.58rem;letter-spacing:0.06em;padding:4px 7px;border:2px solid var(--ink);border-radius:4px;cursor:pointer;white-space:nowrap;box-shadow:2px 2px 0 var(--ink);background:${active?'var(--ink)':'var(--white)'};color:${active?'var(--white)':'var(--ink)'}`;
-}
-
-function _startBadgeWatcher(container) {
-  const user = getCurrentUser();
-  if (!user) return;
-  if (_chatListUnsub) { _chatListUnsub(); _chatListUnsub = null; }
-  _chatListUnsub = listenToUserChats(user.uid, (chats) => {
-    const total  = chats.reduce((s, c) => s + ((c.unread || {})[user.uid] || 0), 0);
-    const badge  = container.querySelector('#cw-badge');
-    if (badge) {
-      badge.textContent    = String(Math.min(total, 99));
-      badge.style.display  = total > 0 ? 'flex' : 'none';
-    }
-  });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -693,8 +673,6 @@ export async function showPublicProfileModal(targetUid) {
         </div>
 
         ${badges.length?`<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:10px;">${badges.map(b=>`<span style="font-family:'Bangers',cursive;font-size:0.55rem;letter-spacing:0.06em;background:var(--ink);color:var(--yellow);padding:2px 7px;border-radius:4px;">${b}</span>`).join('')}</div>`:''}
-
-        ${!isSelf && currentUser ? `<button id="cw-websignal" data-uid="${targetUid}" data-alias="${escHtml(profile.heroAlias||'Hero')}" data-avid="${profile.avatarId||'peter'}" style="font-family:'Bangers',cursive;font-size:0.82rem;letter-spacing:0.06em;background:#1565C0;color:#fff;border:2px solid var(--ink);border-radius:5px;padding:7px 14px;cursor:pointer;box-shadow:2px 2px 0 var(--ink);">💬 SEND WEB-SIGNAL</button>` : ''}
       </div>
 
       <!-- Tabs -->
@@ -717,20 +695,6 @@ export async function showPublicProfileModal(targetUid) {
         body.querySelector('#cw-ptab-content').innerHTML = _profileTabContent(tab.dataset.tab,posts,comments,profile);
       };
     });
-
-    // Web-Signal button
-    const wsBtn = body.querySelector('#cw-websignal');
-    if (wsBtn) {
-      wsBtn.onclick = async () => {
-        const cp    = getCurrentProfile();
-        const chatId = await getOrCreateChat(
-          { uid: currentUser.uid, heroAlias: cp?.heroAlias||'Hero', avatarId: cp?.avatarId||'peter' },
-          { uid: wsBtn.dataset.uid, heroAlias: wsBtn.dataset.alias, avatarId: wsBtn.dataset.avid }
-        );
-        ov.remove();
-        showSpiderCommsDrawer(chatId);
-      };
-    }
   } catch (e) {
     console.error('[SPIDER-WEB] profile error:', e);
     body.innerHTML = `<div class="font-comic" style="text-align:center;padding:32px;color:var(--red);font-weight:700;">Failed to load dossier. Try again!</div>`;
@@ -759,7 +723,7 @@ function _profileTabContent(tab, posts, comments, profile) {
 // SPIDER-COMMS DRAWER
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function showSpiderCommsDrawer(openChatId = null) {
+export function showSpiderCommsDrawer() {
   const user = getCurrentUser();
   if (!user) return showSignInNudge();
   const profile = getCurrentProfile();
@@ -771,124 +735,21 @@ export function showSpiderCommsDrawer(openChatId = null) {
   ov.innerHTML = `
     <div style="background:var(--paper);border-top:4px solid var(--ink);border-radius:12px 12px 0 0;max-height:90vh;height:90vh;display:flex;flex-direction:column;overflow:hidden;">
       <div style="padding:10px 14px;border-bottom:2px solid var(--ink);display:flex;align-items:center;flex-shrink:0;">
-        <div class="font-bangers" id="cw-comms-title" style="font-size:1rem;letter-spacing:0.06em;flex:1;">💬 SPIDER-COMMS</div>
+        <div class="font-bangers" style="font-size:1rem;letter-spacing:0.06em;flex:1;">🕸️ WEB-LOUNGE</div>
         <button id="cw-comms-close" style="background:none;border:none;font-size:1.1rem;cursor:pointer;">✕</button>
-      </div>
-      <div style="display:flex;border-bottom:2px solid var(--ink);flex-shrink:0;">
-        <button class="cw-ctab" data-tab="dms" style="flex:1;padding:8px;font-family:'Bangers',cursive;font-size:0.78rem;letter-spacing:0.06em;background:var(--ink);color:var(--yellow);border:none;border-right:2px solid var(--ink);cursor:pointer;">💬 DMs</button>
-        <button class="cw-ctab" data-tab="lounge" style="flex:1;padding:8px;font-family:'Bangers',cursive;font-size:0.78rem;letter-spacing:0.06em;background:var(--paper);color:var(--ink);border:none;cursor:pointer;">🕸️ WEB-LOUNGE</button>
       </div>
       <div id="cw-comms-body" style="flex:1;display:flex;flex-direction:column;overflow:hidden;"></div>
     </div>`;
   document.body.appendChild(ov);
 
-  const cleanup = () => {
-    Object.values(_chatUnsubMap).forEach(fn => fn&&fn()); _chatUnsubMap = {};
-    if (_loungeUnsub) { _loungeUnsub(); _loungeUnsub=null; }
-  };
+  const cleanup = () => { if (_loungeUnsub) { _loungeUnsub(); _loungeUnsub = null; } };
   ov.querySelector('#cw-comms-close').onclick = () => { cleanup(); ov.remove(); };
-  ov.addEventListener('click', e => { if (e.target===ov) { cleanup(); ov.remove(); } });
+  ov.addEventListener('click', e => { if (e.target === ov) { cleanup(); ov.remove(); } });
 
-  ov.querySelectorAll('.cw-ctab').forEach(tab => {
-    tab.onclick = () => {
-      ov.querySelectorAll('.cw-ctab').forEach(t => {
-        const a = t.dataset.tab===tab.dataset.tab;
-        t.style.background = a?'var(--ink)':'var(--paper)';
-        t.style.color      = a?'var(--yellow)':'var(--ink)';
-      });
-      if (tab.dataset.tab==='dms') {
-        if (_loungeUnsub) { _loungeUnsub(); _loungeUnsub=null; }
-        _showDMsTab(ov, user, profile);
-      } else {
-        _showLoungeTab(ov, user, profile);
-      }
-    };
-  });
-
-  openChatId ? _showDMsTab(ov, user, profile, openChatId) : _showDMsTab(ov, user, profile);
+  _showLoungeTab(ov, user, profile);
 }
 
-function _showDMsTab(ov, user, profile, autoOpen=null) {
-  const body = ov.querySelector('#cw-comms-body');
-  body.innerHTML = `<div style="flex:1;overflow-y:auto;padding:10px;" id="cw-dms-list"><div class="font-comic" style="text-align:center;padding:20px;color:var(--ink-mid);font-weight:700;">Loading…</div></div>`;
 
-  fetchUserChats(user.uid).then(chats => {
-    const listEl = body.querySelector('#cw-dms-list');
-    if (!chats.length) {
-      listEl.innerHTML = `<div style="text-align:center;padding:32px;"><div style="font-size:2rem;margin-bottom:8px;">💬</div><div class="font-bangers" style="font-size:0.9rem;letter-spacing:0.06em;color:var(--ink-mid);">NO WEB-SIGNALS YET</div><div class="font-comic" style="font-size:0.7rem;color:var(--ink-mid);margin-top:4px;font-weight:700;">Tap a hero's name in any post to DM them!</div></div>`;
-      return;
-    }
-    listEl.innerHTML = chats.map(chat => {
-      const otherUid  = (chat.participants||[]).find(p=>p!==user.uid);
-      const info      = (chat.participantInfo||{})[otherUid]||{};
-      const unread    = (chat.unread||{})[user.uid]||0;
-      return `<div class="cw-dm" data-cid="${chat.id}" data-uid="${otherUid}" data-alias="${escHtml(info.heroAlias||'Hero')}" data-avid="${info.avatarId||'peter'}" style="display:flex;align-items:center;gap:9px;padding:9px;border:2px solid var(--ink);border-radius:5px;margin-bottom:7px;background:var(--white);cursor:pointer;box-shadow:2px 2px 0 var(--ink);">
-        <span style="font-size:1.3rem;">${av(info.avatarId)}</span>
-        <div style="flex:1;min-width:0;">
-          <div style="display:flex;align-items:center;gap:5px;">
-            <span class="font-bangers" style="font-size:0.8rem;letter-spacing:0.04em;">${escHtml(info.heroAlias||'Hero')}</span>
-            ${unread>0?`<span style="background:var(--red);color:#fff;font-family:'Bangers',cursive;font-size:0.5rem;padding:1px 5px;border-radius:10px;border:1px solid var(--ink);">${unread}</span>`:''}
-          </div>
-          <div class="font-comic" style="font-size:0.62rem;font-weight:700;color:var(--ink-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml((chat.lastMessage||'').slice(0,45)||'Start the conversation!')}</div>
-        </div>
-        <div class="font-comic" style="font-size:0.55rem;color:var(--ink-mid);flex-shrink:0;">${relativeTime(chat.lastMessageAt)}</div>
-      </div>`;
-    }).join('');
-
-    listEl.querySelectorAll('.cw-dm').forEach(row => {
-      row.onclick = () => _showChatScreen(ov, row.dataset.cid, { uid: row.dataset.uid, heroAlias: row.dataset.alias, avatarId: row.dataset.avid }, user, profile);
-    });
-    if (autoOpen) _showChatScreen(ov, autoOpen, {}, user, profile);
-  }).catch(e => console.error(e));
-}
-
-function _showChatScreen(ov, chatId, otherUser, currentUser, currentProfile) {
-  const body    = ov.querySelector('#cw-comms-body');
-  const titleEl = ov.querySelector('#cw-comms-title');
-  titleEl.innerHTML = `<button id="cw-chat-back" style="background:none;border:none;cursor:pointer;font-size:1rem;margin-right:6px;">←</button>${av(otherUser.avatarId)} ${escHtml(otherUser.heroAlias||'Hero')}`;
-  ov.querySelector('#cw-chat-back').onclick = () => {
-    if (_chatUnsubMap[chatId]) { _chatUnsubMap[chatId](); delete _chatUnsubMap[chatId]; }
-    titleEl.innerHTML = '💬 SPIDER-COMMS';
-    _showDMsTab(ov, currentUser, currentProfile);
-  };
-
-  body.innerHTML = `
-    <div id="cw-chat-msgs" style="flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:5px;background:var(--white);"></div>
-    <div style="padding:8px 12px;border-top:2px solid var(--ink);display:flex;gap:6px;flex-shrink:0;background:var(--paper);">
-      <textarea id="cw-chat-inp" placeholder="Send a Web-Signal…" style="flex:1;padding:7px 10px;resize:none;height:44px;border:2px solid var(--ink);border-radius:5px;font-family:'Comic Neue',cursive;font-weight:700;font-size:0.8rem;box-shadow:2px 2px 0 var(--ink);outline:none;"></textarea>
-      <button id="cw-chat-send" style="font-family:'Bangers',cursive;font-size:0.8rem;letter-spacing:0.06em;background:var(--red);color:#fff;border:2px solid var(--ink);border-radius:5px;padding:8px 12px;cursor:pointer;box-shadow:2px 2px 0 var(--ink);">SEND</button>
-    </div>`;
-
-  const msgsEl = body.querySelector('#cw-chat-msgs');
-  markChatRead(chatId, currentUser.uid).catch(()=>{});
-
-  if (_chatUnsubMap[chatId]) _chatUnsubMap[chatId]();
-  _chatUnsubMap[chatId] = listenToChatMessages(chatId, msgs => {
-    msgsEl.innerHTML = msgs.map(m => {
-      const isOwn = m.senderUid===currentUser.uid;
-      return `<div style="display:flex;flex-direction:${isOwn?'row-reverse':'row'};align-items:flex-end;gap:4px;max-width:85%;align-self:${isOwn?'flex-end':'flex-start'};">
-        ${!isOwn?`<span style="font-size:0.85rem;flex-shrink:0;">${av(m.senderAvatarId)}</span>`:''}
-        <div>
-          <div style="padding:7px 11px;border:2px solid var(--ink);border-radius:${isOwn?'12px 12px 3px 12px':'12px 12px 12px 3px'};background:${isOwn?'var(--red)':'var(--paper)'};color:${isOwn?'#fff':'var(--ink)'};box-shadow:2px 2px 0 var(--ink);font-family:'Comic Neue',cursive;font-weight:700;font-size:0.8rem;word-break:break-word;max-width:220px;">${escHtml(m.text)}</div>
-          <div class="font-comic" style="font-size:0.52rem;color:var(--ink-mid);margin-top:2px;text-align:${isOwn?'right':'left'};">${relativeTime(m.createdAt)}</div>
-        </div>
-      </div>`;
-    }).join('');
-    msgsEl.scrollTop = msgsEl.scrollHeight;
-    markChatRead(chatId, currentUser.uid).catch(()=>{});
-  });
-
-  const sendBtn = body.querySelector('#cw-chat-send');
-  const inp     = body.querySelector('#cw-chat-inp');
-  sendBtn.onclick = async () => {
-    const text = inp.value.trim(); if (!text) return;
-    inp.value=''; sendBtn.disabled=true;
-    try { await sendChatMessage(chatId, { senderUid: currentUser.uid, senderAlias: currentProfile?.heroAlias||'Hero', senderAvatarId: currentProfile?.avatarId||'peter', text }); }
-    catch(e) { console.error(e); }
-    finally { sendBtn.disabled=false; }
-  };
-  inp.addEventListener('keydown', e => { if (e.key==='Enter'&&!e.shiftKey) { e.preventDefault(); sendBtn.click(); } });
-}
 
 function _showLoungeTab(ov, user, profile) {
   const body = ov.querySelector('#cw-comms-body');
@@ -981,23 +842,9 @@ async function _loadHQTab(tabId, bodyEl) {
 }
 
 async function _hqRadar(bodyEl) {
-  const [chats, lounge] = await Promise.all([fetchAllChatsAdmin(), fetchLoungeAuditAdmin()]);
+  const lounge = await fetchLoungeAuditAdmin();
   bodyEl.innerHTML = `
-    <div class="font-bangers" style="font-size:0.95rem;letter-spacing:0.06em;margin-bottom:8px;">📡 ALL CONVERSATIONS (${chats.length})</div>
-    <div id="cw-transcript" style="display:none;margin-bottom:10px;border:2px solid var(--ink);border-radius:5px;background:var(--white);padding:8px;max-height:240px;overflow-y:auto;"></div>
-    ${chats.length ? chats.map(chat => {
-      const [uA,uB] = chat.participants||[];
-      const iA = (chat.participantInfo||{})[uA]||{}; const iB = (chat.participantInfo||{})[uB]||{};
-      return `<div style="display:flex;align-items:center;gap:7px;padding:8px;border:2px solid var(--ink);border-radius:5px;margin-bottom:6px;background:var(--white);box-shadow:2px 2px 0 var(--ink);">
-        <div style="flex:1;min-width:0;">
-          <div class="font-bangers" style="font-size:0.75rem;letter-spacing:0.04em;">${av(iA.avatarId)} ${escHtml(iA.heroAlias||'?')} ↔️ ${av(iB.avatarId)} ${escHtml(iB.heroAlias||'?')}</div>
-          <div class="font-comic" style="font-size:0.6rem;font-weight:700;color:var(--ink-mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml((chat.lastMessage||'(no messages)').slice(0,50))}</div>
-        </div>
-        <button class="cw-view-t" data-cid="${chat.id}" style="font-family:'Bangers',cursive;font-size:0.62rem;letter-spacing:0.05em;background:#1565C0;color:#fff;border:1.5px solid var(--ink);border-radius:4px;padding:4px 8px;cursor:pointer;flex-shrink:0;">VIEW</button>
-      </div>`;
-    }).join('') : '<div class="font-comic" style="text-align:center;padding:16px;color:var(--ink-mid);font-weight:700;">No conversations yet.</div>'}
-
-    <div class="font-bangers" style="font-size:0.9rem;letter-spacing:0.06em;margin-top:14px;margin-bottom:6px;">🕸️ WEB-LOUNGE (Last 30)</div>
+    <div class="font-bangers" style="font-size:0.95rem;letter-spacing:0.06em;margin-bottom:8px;">🕸️ WEB-LOUNGE AUDIT (Last 30)</div>
     <div style="border:2px solid var(--ink);border-radius:5px;overflow:hidden;">
       ${lounge.slice(0,30).map(m=>`<div style="display:flex;align-items:flex-start;gap:5px;padding:6px 9px;border-bottom:1px solid var(--ink);">
         <span style="font-size:0.8rem;flex-shrink:0;">${av(m.avatarId)}</span>
@@ -1006,25 +853,11 @@ async function _hqRadar(bodyEl) {
       </div>`).join('') || '<div class="font-comic" style="padding:12px;text-align:center;color:var(--ink-mid);font-weight:700;">Lounge is empty.</div>'}
     </div>`;
 
-  bodyEl.querySelectorAll('.cw-view-t').forEach(btn => {
-    btn.onclick = async () => {
-      const tEl = bodyEl.querySelector('#cw-transcript');
-      tEl.style.display='block'; tEl.innerHTML='<div class="font-comic" style="padding:8px;color:var(--ink-mid);font-weight:700;">Loading…</div>';
-      const msgs = await fetchChatTranscriptAdmin(btn.dataset.cid);
-      tEl.innerHTML = msgs.length ? msgs.map(m=>`<div style="display:flex;align-items:flex-start;gap:4px;padding:5px 0;border-bottom:1px solid #eee;">
-        <span style="font-size:0.75rem;">${av(m.senderAvatarId)}</span>
-        <div style="flex:1;"><span class="font-bangers" style="font-size:0.65rem;">${escHtml(m.senderAlias||'?')}</span> <span class="font-comic" style="font-size:0.52rem;color:var(--ink-mid);font-weight:700;">${relativeTime(m.createdAt)}</span><div class="font-comic" style="font-size:0.7rem;font-weight:700;margin-top:1px;${m.isDeleted?'text-decoration:line-through;opacity:0.5;':''}">${escHtml(m.text)}</div></div>
-        ${!m.isDeleted?`<button class="cw-del-msg" data-cid="${btn.dataset.cid}" data-mid="${m.id}" style="background:none;border:none;cursor:pointer;font-size:0.7rem;opacity:0.4;">🗑️</button>`:''}
-      </div>`).join('') : '<div class="font-comic" style="padding:8px;color:var(--ink-mid);font-weight:700;">No messages.</div>';
-      tEl.querySelectorAll('.cw-del-msg').forEach(b => {
-        b.onclick = async () => { if (!confirm('Delete?')) return; await deleteMessageAdmin(b.dataset.cid, b.dataset.mid); b.closest('div[style*="border-bottom"]').style.opacity='0.3'; };
-      });
-    };
-  });
   bodyEl.querySelectorAll('.cw-del-lounge').forEach(btn => {
     btn.onclick = async () => { if (!confirm('Delete?')) return; await deleteLoungeMessageAdmin(btn.dataset.mid); btn.closest('div[style*="border-bottom"]').style.opacity='0.3'; };
   });
 }
+
 
 async function _hqAlerts(bodyEl) {
   const reports = await fetchReports();
