@@ -316,13 +316,23 @@ function _wirePosts(container) {
       const result = await toggleVote(post.id, uid, 'up');
       if (result) {
         post.thwips = result.thwips; post.splats = result.splats;
-        const tw = post.thwippedBy || []; const sp = post.splattedBy || [];
-        if (result.thwipped) { post.thwippedBy = [...tw.filter(x=>x!==uid), uid]; post.splattedBy = sp.filter(x=>x!==uid); }
-        else { post.thwippedBy = tw.filter(x=>x!==uid); }
+        // Normalise: always work off thwippedBy in local state (migrate upvotedBy across)
+        const tw = [...(post.thwippedBy || []), ...(post.upvotedBy || [])].filter((x,i,a)=>a.indexOf(x)===i);
+        const sp = post.splattedBy || [];
+        if (result.thwipped) {
+          post.thwippedBy  = [...tw.filter(x=>x!==uid), uid];
+          post.upvotedBy   = (post.upvotedBy || []).filter(x=>x!==uid);
+          post.splattedBy  = sp.filter(x=>x!==uid);
+        } else {
+          // Un-voted — remove from BOTH thwippedBy and upvotedBy in local state
+          post.thwippedBy  = tw.filter(x=>x!==uid);
+          post.upvotedBy   = (post.upvotedBy || []).filter(x=>x!==uid);
+        }
         _renderPosts(container);
       }
     };
   });
+
 
   // SPLAT (downvote)
   container.querySelectorAll('.cw-splat').forEach(btn => {
