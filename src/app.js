@@ -213,11 +213,11 @@ function showUpdateModal(registration) {
       text-align:center;
       position:relative;
     ">
-      <div style="font-size:3rem;margin-bottom:8px;">âš¡</div>
+      <div style="font-size:3rem;margin-bottom:8px;">⚡</div>
       <div style="font-size:1.8rem;letter-spacing:0.08em;color:#111;line-height:1.1;">SUIT UPGRADE<br>AVAILABLE!</div>
       <div style="font-family:'Comic Neue',cursive;font-size:0.88rem;margin:14px 0 20px;color:#444;font-weight:700;line-height:1.5;">
         A fresh version of Spider-Sense has just landed!<br>
-        Reloading automatically in <span id="thwip-countdown">3</span>sâ€¦ ðŸ•¸ï¸
+        Reloading automatically in <span id="thwip-countdown">3</span>s… 🕸️
       </div>
       <button id="thwip-update-btn" style="
         width:100%;
@@ -231,7 +231,7 @@ function showUpdateModal(registration) {
         letter-spacing:0.1em;
         cursor:pointer;
         box-shadow:4px 4px 0 #111;
-      ">ðŸš€ UPDATE NOW</button>
+      ">🚀 UPDATE NOW</button>
       <div style="font-family:'Comic Neue',cursive;font-size:0.7rem;color:#999;margin-top:10px;">v${APP_VERSION} ready to activate</div>
     </div>
   `;

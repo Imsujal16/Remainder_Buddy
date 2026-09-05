@@ -399,12 +399,10 @@ export async function fetchLoungeAuditAdmin() {
     return snap.docs.map(d => ({ id: d.id, ...d.data() }));
   } catch (e) { return []; }
 }
-export async function muteUserAdmin(uid, { chat = null, post = null } = {}) {
-  const updates = {};
-  if (chat !== null) updates.isChatMuted = chat;
-  if (post !== null) updates.isPostMuted = post;
-  await updateDoc(doc(_db, USERS_COL, uid), updates);
+export async function muteUserAdmin(uid, muted) {
+  await updateDoc(doc(_db, USERS_COL, uid), { isPostMuted: muted });
 }
+
 
 // -----------------------------------------------------------------------------
 // HELPERS

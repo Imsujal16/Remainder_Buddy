@@ -614,7 +614,6 @@ export async function showPublicProfileModal(targetUid) {
   if (!targetUid) return;
   const currentUser = getCurrentUser();
   const isSelf      = currentUser?.uid === targetUid;
-  const isAdm       = isAdmin(currentUser);
 
   document.getElementById('cw-profile-ov')?.remove();
   const ov = document.createElement('div');
@@ -627,7 +626,7 @@ export async function showPublicProfileModal(targetUid) {
         <button id="cw-prof-close" style="background:none;border:none;font-size:1.1rem;cursor:pointer;">✕</button>
       </div>
       <div id="cw-prof-body" style="flex:1;overflow-y:auto;padding:14px 12px;">
-        <div class="font-comic" style="text-align:center;padding:32px;color:var(--ink-mid);font-weight:700;">Loading dossier…</div>
+        <div class="font-comic" style="text-align:center;padding:32px;color:var(--ink-mid);font-weight:700;">⏳ Loading…</div>
       </div>
     </div>`;
   document.body.appendChild(ov);
@@ -635,92 +634,129 @@ export async function showPublicProfileModal(targetUid) {
   ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
 
   const body = ov.querySelector('#cw-prof-body');
+
+  // Fetch — works for both signed-in and anonymous users.
+  // fetchPublicHeroProfile only reads a single users doc (should be public-readable).
+  // fetchUserPosts reads posts (should be public-readable).
+  // fetchUserComments reads user_comments — may be auth-gated; gracefully falls back to [].
+  let profile, posts, comments;
   try {
     if (!showPublicProfileModal._c) showPublicProfileModal._c = new Map();
     const _pc  = showPublicProfileModal._c;
     const _hit = _pc.get(targetUid);
     const _ok  = _hit && (Date.now() - _hit.t < 300000); // 5 min TTL
-    const [profile, posts, comments] = _ok
-      ? [_hit.profile, _hit.posts, _hit.comments]
-      : await Promise.all([fetchPublicHeroProfile(targetUid), fetchUserPosts(targetUid), fetchUserComments(targetUid)]);
-    if (!_ok && profile) _pc.set(targetUid, { profile, posts, comments, t: Date.now() });
-    if (!profile) { body.innerHTML='<div class="font-comic" style="text-align:center;padding:32px;color:var(--ink-mid);font-weight:700;">Hero not found!</div>'; return; }
-
-    const rank     = getHeroRank(profile.spiderRep||0);
-    const ava      = av(profile.avatarId||'peter');
-    const joinDate = profile.createdAt?.toDate
-      ? profile.createdAt.toDate().toLocaleDateString('en-IN',{month:'short',year:'numeric'}) : '?';
-    const badges   = [];
-    if ((profile.spiderRep||0)>=25) badges.push('⚡ Web Warrior');
-    if (posts.length>=5) badges.push('📜 Master Weaver');
-    if (comments.length>=10) badges.push('💬 Web-Line Pro');
-    if (isAdminEmail(profile.email||'')) badges.push('👑 Peter-Admin');
-    if (profile.email?.endsWith('@bmu.edu.in')) badges.push('🎓 BMU Verified');
-
-    body.innerHTML = `
-      <div style="text-align:center;margin-bottom:14px;">
-        <div style="font-size:3rem;margin-bottom:4px;">${ava}</div>
-        <div class="font-bangers" style="font-size:1.4rem;letter-spacing:0.06em;line-height:1;">${escHtml(profile.heroAlias||'Unknown Hero')}</div>
-        ${isAdminEmail(profile.email||'') ? `<div style="font-family:'Bangers',cursive;font-size:0.62rem;background:var(--yellow);color:var(--ink);display:inline-block;padding:2px 8px;border:2px solid var(--ink);border-radius:4px;margin-top:4px;">👑 PETER — ADMIN HQ</div>` : ''}
-        <div class="font-comic" style="font-size:0.68rem;font-weight:700;color:var(--ink-mid);margin-top:4px;">${profile.batch?'Batch '+profile.batch+' • ':''}${profile.branch||''}</div>
-        <div class="font-comic" style="font-size:0.6rem;color:var(--ink-mid);">🕸️ Joined ${joinDate}</div>
-        ${profile.statusText?`<div class="font-comic" style="font-size:0.68rem;color:var(--ink-mid);margin-top:3px;font-style:italic;">"${escHtml(profile.statusText)}"</div>`:''}
-        ${profile.bio?`<div class="font-comic" style="font-size:0.74rem;font-weight:700;color:var(--ink);margin-top:6px;line-height:1.5;padding:0 8px;">${escHtml(profile.bio)}</div>`:''}
-
-        <div style="margin:12px auto;padding:8px 14px;background:var(--yellow);border:3px solid var(--ink);border-radius:6px;box-shadow:3px 3px 0 var(--ink);display:inline-block;">
-          <div class="font-bangers" style="font-size:1.3rem;letter-spacing:0.06em;">${rank.icon} ${profile.spiderRep||0} THWIPS</div>
-          <div class="font-comic" style="font-size:0.6rem;font-weight:700;color:var(--ink-mid);">${rank.label} · likes received from the web</div>
-        </div>
-
-        ${badges.length?`<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:10px;">${badges.map(b=>`<span style="font-family:'Bangers',cursive;font-size:0.55rem;letter-spacing:0.06em;background:var(--ink);color:var(--yellow);padding:2px 7px;border-radius:4px;">${b}</span>`).join('')}</div>`:''}
-      </div>
-
-      <!-- Tabs -->
-      <div style="display:flex;border-bottom:2px solid var(--ink);margin-bottom:10px;">
-        ${['dispatches','replies','about'].map((t,i)=>`<button class="cw-ptab" data-tab="${t}" style="flex:1;padding:7px;font-family:'Bangers',cursive;font-size:0.72rem;letter-spacing:0.06em;background:${i===0?'var(--ink)':'var(--paper)'};color:${i===0?'var(--yellow)':'var(--ink)'};border:none;${i<2?'border-right:2px solid var(--ink);':''}cursor:pointer;">${['📜 POSTS','💬 REPLIES','ℹ️ ABOUT'][i]}</button>`).join('')}
-      </div>
-
-      <div id="cw-ptab-content">
-        ${_profileTabContent('dispatches',posts,comments,profile)}
-      </div>`;
-
-    // Tab wiring
-    body.querySelectorAll('.cw-ptab').forEach(tab => {
-      tab.onclick = () => {
-        body.querySelectorAll('.cw-ptab').forEach(t => {
-          const a = t.dataset.tab===tab.dataset.tab;
-          t.style.background = a?'var(--ink)':'var(--paper)';
-          t.style.color      = a?'var(--yellow)':'var(--ink)';
-        });
-        body.querySelector('#cw-ptab-content').innerHTML = _profileTabContent(tab.dataset.tab,posts,comments,profile);
-      };
-    });
+    if (_ok) {
+      ({ profile, posts, comments } = _hit);
+    } else {
+      [profile, posts] = await Promise.all([
+        fetchPublicHeroProfile(targetUid),
+        fetchUserPosts(targetUid),
+      ]);
+      // Comments may fail for unsigned users — degrade gracefully
+      try { comments = await fetchUserComments(targetUid); } catch (_) { comments = []; }
+      if (profile) _pc.set(targetUid, { profile, posts, comments, t: Date.now() });
+    }
   } catch (e) {
     console.error('[SPIDER-WEB] profile error:', e);
-    body.innerHTML = `<div class="font-comic" style="text-align:center;padding:32px;color:var(--red);font-weight:700;">Failed to load dossier. Try again!</div>`;
+    body.innerHTML = `<div class="font-comic" style="text-align:center;padding:32px;color:var(--red);font-weight:700;">⚠️ Couldn't load this hero's data.<br><span style="font-size:0.7rem;color:var(--ink-mid);">Try again or sign in.</span></div>`;
+    return;
   }
+
+  if (!profile) {
+    body.innerHTML = `<div class="font-comic" style="text-align:center;padding:32px;color:var(--ink-mid);font-weight:700;">Hero not found!</div>`;
+    return;
+  }
+
+  // ── Smart badges ──
+  // Based on actual contribution behavior, not just raw counts
+  const rep      = profile.spiderRep || 0;
+  const tipPosts = posts.filter(p => p.tag === 'tip').length;
+  const notePosts = posts.filter(p => p.tag === 'notes').length;
+  const maxVotes = posts.reduce((m, p) => Math.max(m, (p.thwips || p.upvotes || 0)), 0);
+
+  const badges = [];
+  if (isAdminEmail(profile.email || ''))              badges.push('👑 Peter-Admin');
+  if (profile.email?.endsWith('@bmu.edu.in'))         badges.push('🎓 BMU Verified');
+  if (rep >= 50)                                       badges.push('🏆 Spider-Verse Legend');
+  else if (rep >= 10)                                  badges.push('⚡ Web Warrior');
+  if (maxVotes >= 10)                                  badges.push('🔥 Hot Shot');
+  if (tipPosts >= 3)                                   badges.push('💡 Tip-Slinger');
+  if (notePosts >= 3 || (posts.length >= 5 && (tipPosts + notePosts) >= 2)) badges.push('📜 Master Weaver');
+  if (comments.length >= 10)                           badges.push('💬 Web-Line Pro');
+
+  const ava      = av(profile.avatarId || 'peter');
+  const joinDate = profile.createdAt?.toDate
+    ? profile.createdAt.toDate().toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : '';
+
+  body.innerHTML = `
+    <!-- Hero header — compact -->
+    <div style="display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:2px solid var(--ink);margin-bottom:12px;">
+      <div style="font-size:2.6rem;flex-shrink:0;">${ava}</div>
+      <div style="flex:1;min-width:0;">
+        <div class="font-bangers" style="font-size:1.15rem;letter-spacing:0.05em;line-height:1.1;">${escHtml(profile.heroAlias || 'Unknown Hero')}</div>
+        <div class="font-comic" style="font-size:0.62rem;font-weight:700;color:var(--ink-mid);margin-top:2px;">
+          ${profile.batch ? 'Batch ' + profile.batch + (profile.branch ? ' · ' + profile.branch : '') : (profile.branch || '')}
+          ${joinDate ? ' · Joined ' + joinDate : ''}
+        </div>
+        ${profile.statusText ? `<div class="font-comic" style="font-size:0.62rem;color:var(--ink-mid);font-style:italic;margin-top:2px;">"${escHtml(profile.statusText)}"</div>` : ''}
+      </div>
+      <!-- Thwips score — small pill -->
+      <div style="flex-shrink:0;text-align:center;background:var(--yellow);border:2px solid var(--ink);border-radius:6px;padding:4px 10px;box-shadow:2px 2px 0 var(--ink);">
+        <div class="font-bangers" style="font-size:0.95rem;letter-spacing:0.05em;">▲ ${rep}</div>
+        <div class="font-comic" style="font-size:0.48rem;font-weight:700;color:var(--ink-mid);">THWIPS</div>
+      </div>
+    </div>
+
+    <!-- Badges row -->
+    ${badges.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px;">${badges.map(b => `<span style="font-family:'Bangers',cursive;font-size:0.55rem;letter-spacing:0.06em;background:var(--ink);color:var(--yellow);padding:2px 8px;border-radius:4px;">${b}</span>`).join('')}</div>` : ''}
+
+    <!-- Tabs -->
+    <div style="display:flex;border-bottom:2px solid var(--ink);margin-bottom:10px;">
+      ${['dispatches','replies','about'].map((t,i) => `<button class="cw-ptab" data-tab="${t}" style="flex:1;padding:7px 4px;font-family:'Bangers',cursive;font-size:0.7rem;letter-spacing:0.06em;background:${i===0?'var(--ink)':'var(--paper)'};color:${i===0?'var(--yellow)':'var(--ink)'};border:none;${i<2?'border-right:2px solid var(--ink);':''}cursor:pointer;">${['📜 POSTS','💬 REPLIES','ℹ️ ABOUT'][i]}</button>`).join('')}
+    </div>
+    <div id="cw-ptab-content">${_profileTabContent('dispatches', posts, comments, profile)}</div>`;
+
+  body.querySelectorAll('.cw-ptab').forEach(tab => {
+    tab.onclick = () => {
+      body.querySelectorAll('.cw-ptab').forEach(t => {
+        const a = t.dataset.tab === tab.dataset.tab;
+        t.style.background = a ? 'var(--ink)' : 'var(--paper)';
+        t.style.color      = a ? 'var(--yellow)' : 'var(--ink)';
+      });
+      body.querySelector('#cw-ptab-content').innerHTML = _profileTabContent(tab.dataset.tab, posts, comments, profile);
+    };
+  });
 }
 
 function _profileTabContent(tab, posts, comments, profile) {
   if (tab === 'dispatches') {
     if (!posts.length) return `<div class="font-comic" style="text-align:center;padding:16px;color:var(--ink-mid);font-weight:700;">No posts yet!</div>`;
-    return posts.map(p=>`<div class="panel panel-paper" style="padding:9px 11px;margin-bottom:7px;"><div class="font-bangers" style="font-size:0.88rem;letter-spacing:0.04em;">${escHtml(p.title)}</div><div class="font-comic" style="font-size:0.62rem;color:var(--ink-mid);font-weight:700;margin-top:2px;">▲ ${(p.thwips||p.upvotes||0)} • 💬 ${p.commentCount||0} • ${relativeTime(p.createdAt)}</div></div>`).join('');
+    return posts.map(p => `<div class="panel panel-paper" style="padding:9px 11px;margin-bottom:7px;">
+      <div class="font-bangers" style="font-size:0.88rem;letter-spacing:0.04em;">${escHtml(p.title)}</div>
+      <div class="font-comic" style="font-size:0.62rem;color:var(--ink-mid);font-weight:700;margin-top:2px;">▲ ${(p.thwips||p.upvotes||0)} • 💬 ${p.commentCount||0} • ${relativeTime(p.createdAt)}</div>
+    </div>`).join('');
   }
   if (tab === 'replies') {
     if (!comments.length) return `<div class="font-comic" style="text-align:center;padding:16px;color:var(--ink-mid);font-weight:700;">No replies yet!</div>`;
-    return comments.map(c=>`<div class="panel panel-paper" style="padding:9px 11px;margin-bottom:7px;"><div class="font-comic" style="font-size:0.76rem;font-weight:700;">${escHtml((c.body||'').slice(0,120))}${(c.body||'').length>120?'…':''}</div><div class="font-comic" style="font-size:0.58rem;color:var(--ink-mid);font-weight:700;margin-top:2px;">${relativeTime(c.createdAt)}</div></div>`).join('');
+    return comments.map(c => `<div class="panel panel-paper" style="padding:9px 11px;margin-bottom:7px;">
+      <div class="font-comic" style="font-size:0.76rem;font-weight:700;">${escHtml((c.body||'').slice(0,120))}${(c.body||'').length>120?'…':''}</div>
+      <div class="font-comic" style="font-size:0.58rem;color:var(--ink-mid);font-weight:700;margin-top:2px;">${relativeTime(c.createdAt)}</div>
+    </div>`).join('');
   }
-  // about
-  return `<div style="padding:8px 0;">
-    ${profile.bio?`<div class="font-comic" style="font-size:0.8rem;font-weight:700;line-height:1.5;margin-bottom:8px;">${escHtml(profile.bio)}</div>`:''}
-    <div class="font-comic" style="font-size:0.72rem;color:var(--ink-mid);font-weight:700;">
-      ${profile.batch?`<div>🎓 Batch ${profile.batch} — ${profile.branch||''}</div>`:''}
-      ${profile.statusText?`<div>💬 "${escHtml(profile.statusText)}"</div>`:''}
+  // About tab — bio + details
+  return `<div style="padding:4px 0;">
+    ${profile.bio ? `<div class="font-comic" style="font-size:0.78rem;font-weight:700;line-height:1.6;margin-bottom:10px;padding:10px;background:var(--white);border:2px solid var(--ink);border-radius:5px;">${escHtml(profile.bio)}</div>` : ''}
+    <div class="font-comic" style="font-size:0.72rem;color:var(--ink-mid);font-weight:700;display:flex;flex-direction:column;gap:5px;">
+      ${profile.batch ? `<div>🎓 Batch ${escHtml(profile.batch)}${profile.branch ? ' — ' + escHtml(profile.branch) : ''}</div>` : ''}
+      ${profile.statusText ? `<div>💬 "${escHtml(profile.statusText)}"</div>` : ''}
+      <div>📜 ${posts.length} post${posts.length!==1?'s':''} · 💬 ${comments.length} repl${comments.length!==1?'ies':'y'}</div>
     </div>
   </div>`;
 }
+
 // ─────────────────────────────────────────────────────────────────────────────
 // SPIDER-COMMS DRAWER
+
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function showSpiderCommsDrawer() {
