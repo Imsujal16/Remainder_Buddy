@@ -91,7 +91,7 @@ const STEPS = [
     caption: 'HOW IT WORKS',
     actionWord: 'POW!',
     actionClass: 'red',
-    bubbleText: 'I parse every subject, room & time slot from your batch timetable → and fire a reminder 5 minutes before each class. No more lates!',
+    bubbleText: 'I parse every subject, room & time slot from your batch timetable → and fire a reminder 10 minutes before each class. No more lates!',
     nextLabel: 'NICE! LOAD MY TT →',
   },
   {
@@ -142,7 +142,7 @@ const STEPS = [
     caption: 'FINAL STEP!',
     actionWord: 'ZAP!',
     actionClass: '',
-    bubbleText: 'Allow notifications so I can ping you 5 minutes before every class — even when you\'re busy doom-scrolling!',
+    bubbleText: 'Allow notifications so I can ping you 10 minutes before every class — even when you\'re busy doom-scrolling!',
     nextLabel: '🔔 ALLOW NOTIFICATIONS',
     isNotifStep: true,
   },
@@ -824,7 +824,7 @@ function renderStep(container, stepIndex) {
               await saveTimetableToFirestore(saveKey, chosenSection, _parsedTimetable, _chosenSubjects, _userName);
 
               if (fcmToken && result === 'granted') {
-                renderToast('🔔 ALL SYSTEMS GO!', "Push reminders armed! You'll get a ping 5 min before every class.", '✅', 5000);
+                renderToast('🔔 ALL SYSTEMS GO!', "Push reminders armed! You'll get a ping 10 min before every class.", '✅', 5000);
               }
             } catch (fcmErr) {
               console.warn('[THWIP] Firestore save during onboarding failed:', fcmErr);

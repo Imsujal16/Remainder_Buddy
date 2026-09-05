@@ -26,6 +26,8 @@ latest_activity_report.js
 fix_thwips.js
 stats_signed_unsigned.js
 capture_preview.py
+*.bak
+onboarding screenupdate dialouge.wav
 preview_*
 active_users*.js
 send_update_notification.js

@@ -100,7 +100,7 @@ function scheduleReminder(reminder) {
 
   const timerId = setTimeout(() => {
     const labTag = reminder.isLab ? '🧪 Lab' : '📚 Class';
-    const title = `⏰ ${reminder.subject} in 5 min!`;
+    const title = `⏰ ${reminder.subject} in 10 min!`;
     const body  = `${labTag} @ ${reminder.room} — ${reminder.timeLabel}`;
 
     // Only show the in-app toast here.
