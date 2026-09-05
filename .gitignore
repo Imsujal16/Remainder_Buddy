@@ -22,7 +22,7 @@ serviceAccountKey.json.json
 
 # ─────────────────────────────────────────────
 # 🛠️ Dev / Admin / Debug scripts — local only
-# ─────────────────────────────────────────────
+latest_activity_report.js
 fix_thwips.js
 stats_signed_unsigned.js
 capture_preview.py

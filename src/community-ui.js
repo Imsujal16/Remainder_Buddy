@@ -331,6 +331,7 @@ function _wirePosts(container) {
             post.thwippedBy  = tw.filter(x=>x!==uid);
             post.upvotedBy   = (post.upvotedBy || []).filter(x=>x!==uid);
           }
+          if (showPublicProfileModal._c) showPublicProfileModal._c.delete(post.uid);
           _renderPosts(container);
         }
       } finally {

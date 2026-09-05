@@ -228,7 +228,8 @@ export async function toggleVote(postId, uid, direction) {
   }
   if (sd !== 0) updates.splats = increment(sd);
   await updateDoc(ref, updates);
-  if (data.uid && uid !== data.uid) _updateSpiderRep(data.uid, td - sd).catch(() => {});
+  if (data.uid) _updateSpiderRep(data.uid, td - sd).catch(() => {});
+
   const baseThwips = (data.thwips || data.upvotes || 0);
   return { thwips: baseThwips+td, splats: (data.splats||0)+sd, score: baseThwips+td-((data.splats||0)+sd), thwipped: direction==='up'&&!alreadyUp, splatted: direction==='down'&&!alreadyDn };
 }
