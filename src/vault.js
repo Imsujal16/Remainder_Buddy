@@ -83,7 +83,88 @@ export const VAULT_DATA = [
     url: 'https://drive.google.com/file/d/1rwWJfWiKeSjTiEtAYOU5I0LsptUBKiya/view?usp=drive_link',
     size: 'PDF',
   },
+
+  // ── 2025 Batch · CSE · Semester 3 ──────────────────────────────────────────
+  // TODO: Replace '#' URLs with real Google Drive links when available
+  {
+    batch: '2025', branch: 'CSE', semester: '3',
+    subject: 'Data Structures & Algorithms', category: 'book',
+    title: 'DSA — Reference Book (Coming Soon)',
+    url: '#',
+    size: 'PDF',
+  },
+  {
+    batch: '2025', branch: 'CSE', semester: '3',
+    subject: 'Data Structures & Algorithms', category: 'notes',
+    title: 'DSA Notes (Coming Soon)',
+    url: '#',
+    size: 'PDF',
+  },
+  {
+    batch: '2025', branch: 'CSE', semester: '3',
+    subject: 'Data Structures & Algorithms', category: 'lab',
+    title: 'DSA Lab File (Coming Soon)',
+    url: '#',
+    size: 'PDF',
+  },
+  {
+    batch: '2025', branch: 'CSE', semester: '3',
+    subject: 'Python Programming', category: 'book',
+    title: 'Python Programming — Reference Book (Coming Soon)',
+    url: '#',
+    size: 'PDF',
+  },
+  {
+    batch: '2025', branch: 'CSE', semester: '3',
+    subject: 'Python Programming', category: 'lab',
+    title: 'Python Lab File (Coming Soon)',
+    url: '#',
+    size: 'PDF',
+  },
+  {
+    batch: '2025', branch: 'CSE', semester: '3',
+    subject: 'Database Management Systems', category: 'book',
+    title: 'DBMS — Reference Book (Coming Soon)',
+    url: '#',
+    size: 'PDF',
+  },
+  {
+    batch: '2025', branch: 'CSE', semester: '3',
+    subject: 'Database Management Systems', category: 'notes',
+    title: 'DBMS Notes (Coming Soon)',
+    url: '#',
+    size: 'PDF',
+  },
+  {
+    batch: '2025', branch: 'CSE', semester: '3',
+    subject: 'Discrete Mathematics', category: 'book',
+    title: 'Discrete Mathematics — Reference Book (Coming Soon)',
+    url: '#',
+    size: 'PDF',
+  },
+  {
+    batch: '2025', branch: 'CSE', semester: '3',
+    subject: 'Discrete Mathematics', category: 'notes',
+    title: 'Discrete Mathematics Notes (Coming Soon)',
+    url: '#',
+    size: 'PDF',
+  },
+  {
+    batch: '2025', branch: 'CSE', semester: '3',
+    subject: 'OOP with Java', category: 'book',
+    title: 'Java OOP — Reference Book (Coming Soon)',
+    url: '#',
+    size: 'PDF',
+  },
+  {
+    batch: '2025', branch: 'CSE', semester: '3',
+    subject: 'OOP with Java', category: 'lab',
+    title: 'Java Lab File (Coming Soon)',
+    url: '#',
+    size: 'PDF',
+  },
 ];
+
 
 /* ─────────────────────────────────────────────────────────────────────────────
    CATEGORY CONFIG
@@ -131,7 +212,8 @@ export function inferBatchFromSection(section) {
 }
 
 function getUniqueBatches() {
-  const defaultBatches = ['2026', '2024', '2023'];
+  const defaultBatches = ['2026', '2025', '2024', '2023'];
+
   const fromData = VAULT_DATA.map(r => r.batch);
   return [...new Set([...defaultBatches, ...fromData])];
 }
@@ -218,7 +300,7 @@ export function renderVaultTab(selectedSection) {
                 box-shadow:${_vaultState.batch === b ? '3px 3px 0 var(--red)' : 'var(--shadow-sm)'};
                 transition:all 0.12s;
               ">
-              ${b === '2024' ? '🎓' : b === '2023' ? '🏆' : '⚡'} BATCH ${b}
+              ${b === '2026' ? '⚡' : b === '2025' ? '🕷️' : b === '2024' ? '🎓' : b === '2023' ? '🏆' : '📚'} BATCH ${b}
             </button>
           `).join('')}
           <button class="vault-batch-btn font-bangers"
@@ -428,21 +510,31 @@ function renderResourceCard(r) {
                 SEM ${r.semester}
               </span>
             </div>
-            <a href="${r.url}" target="_blank" rel="noopener noreferrer"
-              class="vault-open-btn font-bangers"
-              style="
-                display:inline-flex;align-items:center;gap:6px;
-                background:var(--ink);color:var(--yellow);
-                border:none;border-radius:4px;
-                padding:7px 14px;
-                font-size:0.85rem;letter-spacing:0.08em;
-                text-decoration:none;
-                box-shadow:3px 3px 0 var(--red);
-                transition:transform 0.1s,box-shadow 0.1s;
-                cursor:pointer;
-              ">
-              📂 OPEN
-            </a>
+            ${r.url === '#'
+              ? `<span class="font-bangers" style="
+                  display:inline-flex;align-items:center;gap:6px;
+                  background:var(--ink-mid);color:var(--paper);
+                  border-radius:4px;
+                  padding:7px 14px;
+                  font-size:0.85rem;letter-spacing:0.08em;
+                  opacity:0.55;
+                ">⏳ COMING SOON</span>`
+              : `<a href="${r.url}" target="_blank" rel="noopener noreferrer"
+                  class="vault-open-btn font-bangers"
+                  style="
+                    display:inline-flex;align-items:center;gap:6px;
+                    background:var(--ink);color:var(--yellow);
+                    border:none;border-radius:4px;
+                    padding:7px 14px;
+                    font-size:0.85rem;letter-spacing:0.08em;
+                    text-decoration:none;
+                    box-shadow:3px 3px 0 var(--red);
+                    transition:transform 0.1s,box-shadow 0.1s;
+                    cursor:pointer;
+                  ">
+                  📂 OPEN
+                </a>`
+            }
           </div>
 
         </div>
