@@ -90,7 +90,7 @@ function render() {
   const nextUp = getNextReminder(todayR);
 
   dashContainer.innerHTML = `
-    <div id="dashboard-screen" class="screen active halftone-bg" style="display:flex;flex-direction:column;flex:1;min-height:0;background:var(--paper);">
+    <div id="dashboard-screen" class="screen active halftone-bg" style="height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--paper);">
 
       <!-- ── TOP STRIP: Title ── -->
       <div class="dash-header-v2" style="padding-bottom:10px;flex-shrink:0;">
