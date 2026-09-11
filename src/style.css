@@ -640,7 +640,7 @@ h3, .h3 {
   display: flex;
   background: #10121a;
   border: 2px solid var(--ink);
-  border-radius: 18px;
+  border-radius: 18px 18px 0 0; /* flat bottom so dark fill reaches the screen edge */
   padding: 4px 6px 3px;
   gap: 4px;
   position: relative;
@@ -666,7 +666,7 @@ h3, .h3 {
 .comic-nav-mesh {
   position: absolute;
   inset: 0;
-  border-radius: 20px;
+  border-radius: 20px 20px 0 0;
   opacity: 0.13;
   pointer-events: none;
   background-image:
