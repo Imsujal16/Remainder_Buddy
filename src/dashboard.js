@@ -99,7 +99,6 @@ function render() {
           <div class="font-comic" style="font-size:0.58rem;color:rgba(255,255,255,0.5);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">YOUR FRIENDLY NEIGHBOURHOOD PLANNER</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
-          <div id="header-clock" class="font-bangers" style="font-size:1.1rem;letter-spacing:0.08em;color:rgba(255,255,255,0.6);margin-right:2px;"></div>
           <div id="notif-icon" class="header-action-btn" title="Notifications" aria-label="Notifications">🔔</div>
           <div id="settings-icon" class="header-action-btn" title="Settings &amp; Profile" aria-label="Settings &amp; Profile">⚙️</div>
         </div>
@@ -970,8 +969,6 @@ function updateClock() {
 
   const bigClock = document.getElementById('big-clock');
   if (bigClock) bigClock.textContent = timeStr;
-  const headerClock = document.getElementById('header-clock');
-  if (headerClock) headerClock.textContent = timeStr;
 }
 
 function updateNextUp() {
