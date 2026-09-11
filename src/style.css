@@ -30,7 +30,9 @@
 html { scroll-behavior: smooth; font-size: 16px; }
 body {
   font-family: 'Comic Neue', 'Comic Sans MS', cursive;
-  background-color: var(--ink);
+  /* Use --paper (not --ink) so the iOS safe-area region below the fixed navbar
+     renders in the same cream colour as the nav background, not as a black gap. */
+  background-color: var(--paper);
   color: var(--ink);
 }
 
@@ -626,24 +628,11 @@ h3, .h3 {
   border-right: 3.5px solid var(--ink);
   border-bottom: none;
   border-radius: 22px 22px 0 0;
-  /* Use max() so the safe-area is never misreported as 0 on iOS Safari portrait (known bug).
-     The 16px floor gives breathing room even on non-notched devices / old iOS. */
-  padding: 6px 8px max(env(safe-area-inset-bottom, 0px), 16px);
+  /* env() gives the correct safe-area height on notched iPhones (34px on iPhone X,
+     ~21px on iPhone SE gen 3). Falls back to 0 on Android/desktop where it's not needed. */
+  padding: 6px 8px env(safe-area-inset-bottom, 0px);
   box-sizing: border-box;
   box-shadow: 0 -3px 0 var(--red), 0 -8px 25px rgba(0, 0, 0, 0.55);
-}
-
-/* Extend the nav background all the way to the physical bottom edge so no
-   black / transparent gap appears behind the home indicator on iPhone X+. */
-.comic-nav-wrap::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(-1 * max(env(safe-area-inset-bottom, 0px), 16px));
-  height: max(env(safe-area-inset-bottom, 0px), 16px);
-  background-color: var(--paper);
-  pointer-events: none;
 }
 
 /* Inner Dark Spidey Capsule */
