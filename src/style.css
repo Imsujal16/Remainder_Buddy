@@ -32,7 +32,6 @@ body {
   font-family: 'Comic Neue', 'Comic Sans MS', cursive;
   background-color: var(--ink);
   color: var(--ink);
-  overflow-x: clip;
 }
 
 /* ── Halftone Background ── */
@@ -47,10 +46,10 @@ body {
 .comic-page {
   max-width: 480px;
   margin: 0 auto;
+  min-height: 100vh;
   background: var(--paper);
   border-left: var(--border-thick);
   border-right: var(--border-thick);
-  overflow-x: clip;
 }
 
 /* ============================================================
@@ -611,10 +610,14 @@ h3, .h3 {
    NAV BAR (Spidey Curved Cutout Floating Capsule)
    ============================================================ */
 .comic-nav-wrap {
-  position: static;
-  width: 100%;
-  flex-shrink: 0;
-  z-index: 1000;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 9999;
+  max-width: 480px;
+  margin: 0 auto;
+  pointer-events: auto;
   background-color: var(--paper);
   background-image: radial-gradient(circle, rgba(0, 0, 0, 0.12) 1px, transparent 1px);
   background-size: 8px 8px;
@@ -1052,7 +1055,7 @@ h3, .h3 {
 
 /* Screen transitions */
 .screen { display: none; }
-.screen.active { display: flex; flex-direction: column; }
+.screen.active { display: flex; flex-direction: column; min-height: 100vh; }
 
 /* ============================================================
    KEYFRAME ANIMATIONS

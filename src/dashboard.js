@@ -90,10 +90,10 @@ function render() {
   const nextUp = getNextReminder(todayR);
 
   dashContainer.innerHTML = `
-    <div id="dashboard-screen" class="screen active halftone-bg" style="height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--paper);">
+    <div id="dashboard-screen" class="screen active halftone-bg" style="flex-direction:column;min-height:100vh;background:var(--paper);">
 
       <!-- ── TOP STRIP: Title ── -->
-      <div class="dash-header-v2" style="padding-bottom:10px;flex-shrink:0;">
+      <div class="dash-header-v2" style="padding-bottom:10px;">
         <div style="display:flex;flex-direction:column;justify-content:center;">
           <div class="dash-title-v2">⚡ SPIDER-SENSE</div>
           <div class="font-comic" style="font-size:0.58rem;color:rgba(255,255,255,0.5);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">YOUR FRIENDLY NEIGHBOURHOOD PLANNER</div>
@@ -106,17 +106,17 @@ function render() {
       </div>
 
       <!-- ── SECTION SELECTOR ── -->
-      <div style="flex-shrink:0;">${renderSectionSelector()}</div>
+      ${renderSectionSelector()}
 
       <!-- ── TAB SWITCHER ── -->
-      <div style="flex-shrink:0;">${renderTabs()}</div>
+      ${renderTabs()}
 
       <!-- ── MAIN CONTENT (swapped by tab) ── -->
-      <div id="tab-content" style="flex:1;min-height:0;overflow-y:scroll;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;${state.activeTab === 'community' ? '' : 'gap:var(--panel-gap);padding:var(--panel-gap);'}background:var(--ink);">
+      <div id="tab-content" style="flex:1;display:flex;flex-direction:column;${state.activeTab === 'community' ? '' : 'gap:var(--panel-gap);padding:var(--panel-gap);'}padding-bottom:calc(85px + env(safe-area-inset-bottom, 0px));background:var(--ink);">
         ${renderTabContent(state.activeTab, todayR, nextUp)}
       </div>
 
-      <!-- ── BOTTOM NAV (flex child, always visible) ── -->
+      <!-- ── BOTTOM NAV ── -->
       ${renderNav()}
 
     </div>
