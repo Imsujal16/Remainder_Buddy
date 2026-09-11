@@ -18,7 +18,7 @@
  */
 
 /* â”€â”€ 3. App Shell Cache â”€â”€ */
-const CACHE_NAME   = 'thwip-v144';
+const CACHE_NAME   = 'thwip-v145';
 
 
 
@@ -275,6 +275,7 @@ self.addEventListener('pushsubscriptionchange', (event) => {
 
   event.waitUntil(refresh());
 });
+
 
 
 
