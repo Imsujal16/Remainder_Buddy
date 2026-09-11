@@ -915,32 +915,34 @@ function renderNav() {
   ];
   return `
     <div class="comic-nav-wrap">
-      <div class="comic-nav">
-        <!-- Suit Web Mesh Texture Overlay -->
-        <div class="comic-nav-mesh"></div>
+      <div class="comic-nav-cutout">
+        <div class="comic-nav">
+          <!-- Suit Web Mesh Texture Overlay -->
+          <div class="comic-nav-mesh"></div>
 
-        <!-- Left Corner Web SVG -->
-        <svg class="comic-nav-web-left" viewBox="0 0 40 40" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.4">
-          <path d="M0,0 L40,0 M0,0 L32,24 M0,0 L18,36 M0,0 L0,40" />
-          <path d="M10,0 Q8,10 0,10" />
-          <path d="M20,0 Q16,20 0,20" />
-          <path d="M30,0 Q24,30 0,30" />
-        </svg>
+          <!-- Left Corner Web SVG -->
+          <svg class="comic-nav-web-left" viewBox="0 0 40 40" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.4">
+            <path d="M0,0 L40,0 M0,0 L32,24 M0,0 L18,36 M0,0 L0,40" />
+            <path d="M10,0 Q8,10 0,10" />
+            <path d="M20,0 Q16,20 0,20" />
+            <path d="M30,0 Q24,30 0,30" />
+          </svg>
 
-        <!-- Right Corner Web SVG -->
-        <svg class="comic-nav-web-right" viewBox="0 0 40 40" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.4">
-          <path d="M0,0 L40,0 M0,0 L32,24 M0,0 L18,36 M0,0 L0,40" />
-          <path d="M10,0 Q8,10 0,10" />
-          <path d="M20,0 Q16,20 0,20" />
-          <path d="M30,0 Q24,30 0,30" />
-        </svg>
+          <!-- Right Corner Web SVG -->
+          <svg class="comic-nav-web-right" viewBox="0 0 40 40" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.4">
+            <path d="M0,0 L40,0 M0,0 L32,24 M0,0 L18,36 M0,0 L0,40" />
+            <path d="M10,0 Q8,10 0,10" />
+            <path d="M20,0 Q16,20 0,20" />
+            <path d="M30,0 Q24,30 0,30" />
+          </svg>
 
-        ${items.map(i => `
-          <div class="comic-nav-item ${state.activeTab === i.id ? 'active' : ''}" data-nav="${i.id}">
-            <span class="nav-icon">${i.icon}</span>
-            <span class="nav-label">${i.label}</span>
-          </div>
-        `).join('')}
+          ${items.map(i => `
+            <div class="comic-nav-item ${state.activeTab === i.id ? 'active' : ''}" data-nav="${i.id}">
+              <span class="nav-icon">${i.icon}</span>
+              <span class="nav-label">${i.label}</span>
+            </div>
+          `).join('')}
+        </div>
       </div>
     </div>
   `;
