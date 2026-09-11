@@ -90,7 +90,7 @@ function render() {
   const nextUp = getNextReminder(todayR);
 
   dashContainer.innerHTML = `
-    <div id="dashboard-screen" class="screen active halftone-bg" style="flex-direction:column;height:100dvh;height:100%;overflow:hidden;display:flex;background:var(--paper);">
+    <div id="dashboard-screen" class="screen active halftone-bg" style="display:flex;flex-direction:column;height:100%;background:var(--paper);">
 
       <!-- ── TOP STRIP: Title ── -->
       <div class="dash-header-v2" style="padding-bottom:10px;flex-shrink:0;">
@@ -112,7 +112,7 @@ function render() {
       <div style="flex-shrink:0;">${renderTabs()}</div>
 
       <!-- ── MAIN CONTENT (swapped by tab) ── -->
-      <div id="tab-content" style="flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;${state.activeTab === 'community' ? '' : 'gap:var(--panel-gap);padding:var(--panel-gap);'}background:var(--ink);">
+      <div id="tab-content" style="flex:1;min-height:0;overflow-y:scroll;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;${state.activeTab === 'community' ? '' : 'gap:var(--panel-gap);padding:var(--panel-gap);'}background:var(--ink);">
         ${renderTabContent(state.activeTab, todayR, nextUp)}
       </div>
 
