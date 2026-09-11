@@ -46,7 +46,7 @@ body {
 .comic-page {
   max-width: 480px;
   margin: 0 auto;
-  min-height: 100vh;
+  min-height: 100dvh; /* dvh accounts for iOS Safari's collapsible toolbar */
   background: var(--paper);
   border-left: var(--border-thick);
   border-right: var(--border-thick);
@@ -626,8 +626,24 @@ h3, .h3 {
   border-right: 3.5px solid var(--ink);
   border-bottom: none;
   border-radius: 22px 22px 0 0;
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  /* Use max() so the safe-area is never misreported as 0 on iOS Safari portrait (known bug).
+     The 16px floor gives breathing room even on non-notched devices / old iOS. */
+  padding: 6px 8px max(env(safe-area-inset-bottom, 0px), 16px);
+  box-sizing: border-box;
   box-shadow: 0 -3px 0 var(--red), 0 -8px 25px rgba(0, 0, 0, 0.55);
+}
+
+/* Extend the nav background all the way to the physical bottom edge so no
+   black / transparent gap appears behind the home indicator on iPhone X+. */
+.comic-nav-wrap::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(-1 * max(env(safe-area-inset-bottom, 0px), 16px));
+  height: max(env(safe-area-inset-bottom, 0px), 16px);
+  background-color: var(--paper);
+  pointer-events: none;
 }
 
 /* Inner Dark Spidey Capsule */
@@ -1055,7 +1071,7 @@ h3, .h3 {
 
 /* Screen transitions */
 .screen { display: none; }
-.screen.active { display: flex; flex-direction: column; min-height: 100vh; }
+.screen.active { display: flex; flex-direction: column; min-height: 100dvh; }
 
 /* ============================================================
    KEYFRAME ANIMATIONS
