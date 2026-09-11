@@ -141,6 +141,9 @@ function render() {
       renderSprite(mascotZone, spriteToRender, { anim: animToUse });
     }
   });
+
+  // Dynamic spiderwebs & animated crawling spiders on bottom nav
+  initNavSpiderWeb();
 }
 
 /* ── Subject filter (respects chosen_subjects + elective choice groups) ── */
@@ -919,6 +922,9 @@ function renderNav() {
   return `
     <div class="comic-nav-wrap">
       <div class="comic-nav">
+        <!-- Dynamic Organic Spiderweb & Crawling Spiders Canvas -->
+        <canvas id="comic-nav-canvas" class="comic-nav-canvas"></canvas>
+
         <!-- Suit Web Mesh Texture Overlay -->
         <div class="comic-nav-mesh"></div>
 
@@ -947,6 +953,347 @@ function renderNav() {
       </div>
     </div>
   `;
+}
+
+/* ── Dynamic Spiderweb & Crawling Spiders Engine ── */
+let navAnimId = null;
+let navSpiders = null;
+let navShootingStrands = [];
+let navSilkParticles = [];
+let navWebVibration = 0;
+let navTime = 0;
+let navResizeHandler = null;
+
+function triggerNavShoot(startX, startY, targetX, targetY) {
+  navWebVibration = 1.0;
+  navShootingStrands.push({
+    x1: startX, y1: startY,
+    x2: targetX, y2: targetY,
+    age: 0,
+    maxAge: 30
+  });
+  for (let i = 0; i < 10; i++) {
+    const angle = Math.atan2(targetY - startY, targetX - startX) + (Math.random() - 0.5) * 1.5;
+    const speed = Math.random() * 5 + 2;
+    navSilkParticles.push({
+      x: targetX, y: targetY,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      alpha: 1.0,
+      size: Math.random() * 2 + 1
+    });
+  }
+  if (navSpiders && navSpiders.hanger) {
+    navSpiders.hanger.currentLen = 5;
+    navSpiders.hanger.targetLen = 16 + Math.random() * 4;
+  }
+  if (navSpiders && navSpiders.c1) {
+    navSpiders.c1.speed = 1.1;
+  }
+}
+
+function initNavSpiderWeb() {
+  if (navAnimId) {
+    cancelAnimationFrame(navAnimId);
+    navAnimId = null;
+  }
+
+  const canvas = dashContainer ? dashContainer.querySelector('#comic-nav-canvas') : null;
+  const navBar = dashContainer ? dashContainer.querySelector('.comic-nav') : null;
+  if (!canvas || !navBar) return;
+
+  const ctx = canvas.getContext('2d');
+  let width = 0, height = 0;
+
+  function resize() {
+    const rect = navBar.getBoundingClientRect();
+    width = rect.width;
+    height = rect.height;
+    if (width === 0 || height === 0) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (navSpiders && navSpiders.hanger) {
+      navSpiders.hanger.x = width - 14;
+    }
+    if (navSpiders && navSpiders.c1 && navSpiders.c1.targetX > width - 30) {
+      navSpiders.c1.targetX = width - 35;
+    }
+  }
+
+  if (navResizeHandler) {
+    window.removeEventListener('resize', navResizeHandler);
+  }
+  navResizeHandler = resize;
+  window.addEventListener('resize', navResizeHandler, { passive: true });
+
+  if (!navSpiders) {
+    navSpiders = {
+      c1: { x: 40, y: 5, targetX: 360, speed: 0.5, size: 5.2, legPhase: 0, facingAngle: 0 },
+      c2: { x: 10, y: 22, targetX: 14, targetY: 26, speed: 0.25, size: 4.4, legPhase: 1.5, facingAngle: Math.PI / 4 },
+      hanger: { x: 395, anchorY: -2, currentLen: 10, targetLen: 18, swingAngle: 0, size: 5.2 }
+    };
+  }
+
+  resize();
+
+  function drawSpider(cx, cy, size, angle, legCycle, hasThread, threadY) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+
+    if (hasThread) {
+      ctx.save();
+      ctx.rotate(-angle);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, threadY - cy);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const legConfigs = [
+      { angle: -0.85, reach: size * 2.3, bend: 0.7 },
+      { angle: -0.35, reach: size * 2.0, bend: 0.5 },
+      { angle: 0.35,  reach: size * 2.0, bend: -0.5 },
+      { angle: 0.85,  reach: size * 2.4, bend: -0.7 }
+    ];
+
+    for (let side = -1; side <= 1; side += 2) {
+      legConfigs.forEach((leg, idx) => {
+        const phaseOffset = idx * 0.85 + (side === 1 ? Math.PI : 0);
+        const legWiggle = Math.sin(legCycle + phaseOffset) * (size * 0.3);
+        const baseAngle = leg.angle + (legWiggle / size) * 0.22;
+        const rootX = side * (size * 0.35);
+        const rootY = (idx - 1.5) * (size * 0.3);
+
+        const kneeX = rootX + side * Math.cos(baseAngle) * (leg.reach * 0.55);
+        const kneeY = rootY + Math.sin(baseAngle) * (leg.reach * 0.55) - (size * 0.3);
+        const tipX = rootX + side * Math.cos(baseAngle) * leg.reach + side * (leg.bend * size * 0.35);
+        const tipY = rootY + Math.sin(baseAngle) * leg.reach + (size * 0.3) + legWiggle;
+
+        ctx.strokeStyle = '#05070d';
+        ctx.lineWidth = size * 0.26;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(rootX, rootY);
+        ctx.lineTo(kneeX, kneeY);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = size * 0.15;
+        ctx.stroke();
+
+        ctx.fillStyle = '#E8392A';
+        ctx.beginPath();
+        ctx.arc(kneeX, kneeY, size * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    ctx.fillStyle = '#0f131d';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.ellipse(0, -size * 0.2, size * 0.42, size * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-size * 0.16, -size * 0.32, size * 0.09, 0, Math.PI * 2);
+    ctx.arc(size * 0.16, -size * 0.32, size * 0.09, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#0f131d';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.ellipse(0, size * 0.52, size * 0.55, size * 0.82, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#E8392A';
+    ctx.beginPath();
+    ctx.moveTo(0, size * 0.3);
+    ctx.lineTo(size * 0.25, size * 0.52);
+    ctx.lineTo(0, size * 0.75);
+    ctx.lineTo(-size * 0.25, size * 0.52);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawCornerWeb(cx, cy, radius, spokes, rings, startAngle, vib) {
+    const angleSpread = Math.PI / 2;
+    const angles = [];
+    for (let i = 0; i <= spokes; i++) {
+      const a = startAngle + (angleSpread / spokes) * i;
+      angles.push(a);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius);
+      ctx.stroke();
+    }
+    for (let r = 1; r <= rings; r++) {
+      const dist = (radius / rings) * r;
+      const alpha = 0.38 * (1 - r / (rings + 2));
+      for (let i = 0; i < angles.length - 1; i++) {
+        const a1 = angles[i], a2 = angles[i + 1];
+        const p1x = cx + Math.cos(a1) * dist, p1y = cy + Math.sin(a1) * dist;
+        const p2x = cx + Math.cos(a2) * dist, p2y = cy + Math.sin(a2) * dist;
+        const midX = (p1x + p2x) / 2, midY = (p1y + p2y) / 2;
+        const sag = dist * 0.11 + vib * 0.4;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(p1x, p1y);
+        ctx.quadraticCurveTo(midX - Math.sin((a1 + a2) / 2) * sag, midY + Math.cos((a1 + a2) / 2) * sag, p2x, p2y);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawWebs(t) {
+    const vib = Math.sin(t * 18) * (navWebVibration * 2.5);
+    const segs = 18;
+    const step = width / segs;
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let i = 0; i < segs; i++) {
+      const x1 = i * step, x2 = (i + 1) * step;
+      const sag = (i % 2 === 0 ? 9 : 14) + Math.sin(i * 1.6) * 3 + vib;
+      ctx.moveTo(x1, 0);
+      ctx.quadraticCurveTo((x1 + x2) / 2, sag, x2, 0);
+      ctx.moveTo((x1 + x2) / 2, sag);
+      ctx.lineTo((x1 + x2) / 2 + 5, 0);
+    }
+    ctx.stroke();
+
+    drawCornerWeb(0, 0, 110, 7, 5, 0, vib);
+    drawCornerWeb(width, 0, 110, 7, 5, Math.PI / 2, vib);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(15, 14);
+    ctx.quadraticCurveTo(width / 2, 26 + vib, width - 15, 14);
+    ctx.moveTo(35, 36);
+    ctx.quadraticCurveTo(width / 2, 44 - vib, width - 35, 36);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    for (let k = 1; k <= 5; k++) {
+      const kx = (width / 6) * k;
+      const ky = 14 + Math.sin(k * 2) * 6;
+      ctx.beginPath();
+      ctx.arc(kx, ky, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function loop() {
+    if (!canvas.isConnected) {
+      if (navAnimId) {
+        cancelAnimationFrame(navAnimId);
+        navAnimId = null;
+      }
+      return;
+    }
+    navAnimId = requestAnimationFrame(loop);
+    if (width === 0 || height === 0) {
+      resize();
+      if (width === 0 || height === 0) return;
+    }
+    ctx.clearRect(0, 0, width, height);
+    navTime += 0.03;
+    navWebVibration *= 0.94;
+
+    drawWebs(navTime);
+
+    // Shooting Strands
+    for (let i = navShootingStrands.length - 1; i >= 0; i--) {
+      const s = navShootingStrands[i];
+      s.age++;
+      const prog = Math.min(1, s.age / 7);
+      const curX = s.x1 + (s.x2 - s.x1) * prog;
+      const curY = s.y1 + (s.y2 - s.y1) * prog;
+      const wobble = Math.sin(s.age * 0.9) * 10 * (1 - s.age / s.maxAge);
+      ctx.strokeStyle = '#ffffff';
+      ctx.shadowColor = '#ffffff';
+      ctx.shadowBlur = 5;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(s.x1, s.y1);
+      ctx.quadraticCurveTo((s.x1 + curX) / 2, (s.y1 + curY) / 2 + wobble, curX, curY);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      if (s.age >= s.maxAge) navShootingStrands.splice(i, 1);
+    }
+
+    // Silk Particles
+    for (let j = navSilkParticles.length - 1; j >= 0; j--) {
+      const p = navSilkParticles[j];
+      p.x += p.vx; p.y += p.vy;
+      p.alpha -= 0.04;
+      p.vx *= 0.93; p.vy *= 0.93;
+      if (p.alpha <= 0) { navSilkParticles.splice(j, 1); continue; }
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = p.alpha;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // Crawler 1: top canopy rail (y = 5)
+    const dx1 = navSpiders.c1.targetX - navSpiders.c1.x;
+    if (Math.abs(dx1) > 2) {
+      navSpiders.c1.x += Math.sign(dx1) * navSpiders.c1.speed;
+      navSpiders.c1.facingAngle = dx1 > 0 ? Math.PI / 2 : -Math.PI / 2;
+      navSpiders.c1.legPhase += navSpiders.c1.speed * 0.45;
+    } else {
+      navSpiders.c1.targetX = navSpiders.c1.x < 100 ? width - 40 : 35;
+      navSpiders.c1.y = 5;
+    }
+    drawSpider(navSpiders.c1.x, navSpiders.c1.y, navSpiders.c1.size, navSpiders.c1.facingAngle, navSpiders.c1.legPhase, false);
+
+    // Crawler 2: left corner web hub
+    const dx2 = navSpiders.c2.targetX - navSpiders.c2.x;
+    const dy2 = navSpiders.c2.targetY - navSpiders.c2.y;
+    const d2 = Math.hypot(dx2, dy2);
+    if (d2 > 2) {
+      navSpiders.c2.facingAngle = Math.atan2(dy2, dx2) + Math.PI / 2;
+      navSpiders.c2.x += Math.cos(Math.atan2(dy2, dx2)) * navSpiders.c2.speed;
+      navSpiders.c2.y += Math.sin(Math.atan2(dy2, dx2)) * navSpiders.c2.speed;
+      navSpiders.c2.legPhase += navSpiders.c2.speed * 0.45;
+    } else {
+      navSpiders.c2.targetX = 8 + Math.random() * 8;
+      navSpiders.c2.targetY = 14 + Math.random() * 16;
+    }
+    drawSpider(navSpiders.c2.x, navSpiders.c2.y, navSpiders.c2.size, navSpiders.c2.facingAngle, navSpiders.c2.legPhase, false);
+
+    // Hanging Spider: right corner web hub
+    if (navSpiders.hanger) {
+      const diff = navSpiders.hanger.targetLen - navSpiders.hanger.currentLen;
+      navSpiders.hanger.currentLen += diff * 0.09;
+      navSpiders.hanger.swingAngle = Math.sin(navTime * 2.2) * 0.16;
+      const hX = navSpiders.hanger.x + Math.sin(navSpiders.hanger.swingAngle) * 7;
+      const hY = navSpiders.hanger.anchorY + navSpiders.hanger.currentLen;
+      drawSpider(hX, hY, navSpiders.hanger.size, Math.PI + navSpiders.hanger.swingAngle, Math.sin(navTime * 3) * 0.5, true, navSpiders.hanger.anchorY);
+    }
+  }
+
+  loop();
 }
 
 /* ── Helpers ── */
@@ -1005,6 +1352,18 @@ function wireEvents() {
   dashContainer.querySelectorAll('.comic-nav-item').forEach(item => {
     item.addEventListener('click', () => {
       playNavigationSound();
+      const navBar = dashContainer.querySelector('.comic-nav');
+      const activeEl = dashContainer.querySelector('.comic-nav-item.active');
+      if (navBar && activeEl && activeEl !== item) {
+        const nRect = navBar.getBoundingClientRect();
+        const aRect = activeEl.getBoundingClientRect();
+        const tRect = item.getBoundingClientRect();
+        const sX = aRect.left - nRect.left + aRect.width / 2;
+        const sY = aRect.top - nRect.top + aRect.height / 2;
+        const eX = tRect.left - nRect.left + tRect.width / 2;
+        const eY = tRect.top - nRect.top + tRect.height / 2;
+        triggerNavShoot(sX, sY, eX, eY);
+      }
       // Reset vault filter state when leaving the vault tab
       if (state.activeTab === 'vault' && item.dataset.nav !== 'vault') {
         resetVaultState();
