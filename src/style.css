@@ -615,14 +615,14 @@ h3, .h3 {
    ============================================================ */
 .comic-nav {
   display: flex;
-  background: var(--ink);
-  border-top: 5px solid #000;
+  background: var(--paper);
+  border-top: var(--border-thick);
   position: sticky;
   bottom: 0;
   z-index: 100;
-  padding: 8px 6px calc(10px + env(safe-area-inset-bottom, 0px));
-  gap: 4px;
-  box-shadow: 0 -2px 20px rgba(0,0,0,0.6);
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  gap: 5px;
+  box-shadow: 0 -4px 12px rgba(0,0,0,0.08);
 }
 
 .comic-nav-item {

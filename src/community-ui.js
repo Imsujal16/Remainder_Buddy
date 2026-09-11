@@ -135,8 +135,12 @@ function _postCard(post, uid, email) {
   const isOwn      = uid && post.uid === uid;
   const isAdm      = isAdmin({ email });
   const thumb      = driveThumbUrl(post.imageUrl);
-  const ava        = av(post.avatarId);
   const isPostAdm  = isAdminEmail(post.email || '');
+
+  // Use current user's live avatar for their own posts so suit changes reflect globally
+  const profile    = getCurrentProfile();
+  const resolvedAvatarId = (isOwn && profile?.avatarId) ? profile.avatarId : post.avatarId;
+  const ava        = av(resolvedAvatarId);
 
   const bodyText  = post.body || '';
   const shortBody = bodyText.length > 250
