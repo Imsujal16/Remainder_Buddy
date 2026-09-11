@@ -1634,17 +1634,22 @@ h3, .h3 {
 }
 .dash-section-pill {
   font-family: 'Bangers', cursive;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   letter-spacing: 0.05em;
-  background: transparent;
-  border: 2.5px solid var(--yellow);
+  background-color: var(--ink);
+  border: 2px solid var(--yellow);
   border-radius: 20px;
-  padding: 5px 28px 5px 12px;
+  padding: 4px 24px 4px 10px;
   color: var(--yellow);
   cursor: pointer;
   appearance: none;
   -webkit-appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23F5E642' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 10px center;
+  background-position: right 8px center;
+  box-shadow: 0 0 8px rgba(245, 230, 66, 0.2);
+}
+.dash-section-pill option {
+  background-color: var(--ink);
+  color: var(--yellow);
 }
