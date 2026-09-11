@@ -614,14 +614,16 @@ h3, .h3 {
    NAV BAR (Spidey Floating Capsule — Snug Bottom Fit)
    ============================================================ */
 .comic-nav-wrap {
-  position: sticky;
+  position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  z-index: 100;
+  z-index: 1000;
   padding: 4px 10px 6px;
   pointer-events: none;
   background: transparent;
+  max-width: 480px;
+  margin: 0 auto;
 }
 
 .comic-nav {
