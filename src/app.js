@@ -175,10 +175,15 @@ async function registerSW() {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         reg.update().catch(() => {});
-        const saved = restoreState();
-        const sName = localStorage.getItem('user_name');
-        if (saved && saved.timetable?.length) {
-          syncFreshFCMTokenSilently(saved, sName);
+        // Throttle FCM sync to max once per hour — prevents 20+ Firestore reads on every lock/unlock
+        const lastSync = parseInt(localStorage.getItem('_last_fcm_sync') || '0', 10);
+        if (Date.now() - lastSync > 60 * 60 * 1000) {
+          const saved = restoreState();
+          const sName = localStorage.getItem('user_name');
+          if (saved && saved.timetable?.length) {
+            localStorage.setItem('_last_fcm_sync', String(Date.now()));
+            syncFreshFCMTokenSilently(saved, sName);
+          }
         }
       }
     });

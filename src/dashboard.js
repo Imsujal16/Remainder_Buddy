@@ -1424,9 +1424,9 @@ async function processFile(file) {
   try {
     const buf = await file.arrayBuffer();
 
-    // Dynamic import of parser (app.js wires the global parseXLSX)
+    // Dynamic import of parser — SheetJS lazy-loads inside parseXLSX on first call
     const { parseXLSX } = await import('./xlsx-parser.js');
-    const { sections, timetable } = parseXLSX(buf);
+    const { sections, timetable } = await parseXLSX(buf);
 
     state.timetable = timetable;
     state.sections  = sections;

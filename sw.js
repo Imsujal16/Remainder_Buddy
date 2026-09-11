@@ -18,7 +18,7 @@
  */
 
 /* â”€â”€ 3. App Shell Cache â”€â”€ */
-const CACHE_NAME   = 'thwip-v141';
+const CACHE_NAME   = 'thwip-v142';
 
 
 
@@ -63,8 +63,9 @@ const ASSETS_CACHE = [
   './sp_leap.png',
   './sp_swing_classic.png',
   './app-icon.jpg',
-  'https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,400;0,700;1,400&display=swap',
-  'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js',
+  // External CDN URLs intentionally excluded from pre-cache:
+  // - SheetJS is lazy-loaded on demand (only needed when user uploads a file)
+  // - Google Fonts loads from browser cache naturally after first visit
 ];
 
 /* â”€â”€ 4. SW Lifecycle â”€â”€ */

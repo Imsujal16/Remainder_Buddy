@@ -12,6 +12,7 @@ import {
   fetchPublicHeroProfile, fetchUserPosts, fetchUserComments,
   sendLoungeMessage, listenToLounge,
   fetchLoungeAuditAdmin, deleteLoungeMessageAdmin, muteUserAdmin,
+  checkForNewPosts,
   TAGS, TAG_COLORS, HERO_AVATARS, getAvatarEmoji, getHeroRank,
   driveThumbUrl, relativeTime, isAdminEmail,
 } from './community.js';
@@ -37,7 +38,26 @@ const TL = { all:'ALL', notice:'NOTICE', question:'QUESTION', notes:'NOTES', mem
 
 export async function mountCommunityFeed(container) {
   _feedContainer = container;
-  _feedState = { sort: 'hot', tag: 'all', batch: 'all', posts: [], loading: false, searchQuery: '' };
+
+  // ── Cache preservation: keep post data across tab switches ──────────────────
+  // Save cache fields before reset, restore them after, so _loadPosts TTL check works.
+  const FEED_TTL      = 3 * 60 * 1000;
+  const cachedPosts   = _feedState._allPosts;
+  const cachedAt      = _feedState._fetchedAt;
+  const cachedSort    = _feedState._cachedSort;
+  const latestPostMs  = _feedState._latestPostMs || 0;
+  const hasFreshCache = Array.isArray(cachedPosts) && cachedPosts.length > 0
+    && cachedAt && (Date.now() - cachedAt) < FEED_TTL;
+
+  _feedState = {
+    sort: cachedSort || 'hot', tag: 'all', batch: 'all',
+    posts: [], loading: false, searchQuery: '',
+    // Restore cache so _loadPosts TTL check works on re-mount
+    _allPosts:     hasFreshCache ? cachedPosts : undefined,
+    _fetchedAt:    hasFreshCache ? cachedAt    : undefined,
+    _cachedSort:   hasFreshCache ? cachedSort  : undefined,
+    _latestPostMs: latestPostMs,
+  };
 
   const user  = getCurrentUser();
   const isAdm = isAdmin(user);
@@ -54,6 +74,7 @@ export async function mountCommunityFeed(container) {
           </div>
           <div style="display:flex;gap:5px;align-items:center;">
             ${isAdm ? `<button id="cw-admin" style="${_btnStyle('var(--yellow)','var(--ink)')}">👑 ADMIN</button>` : ''}
+            <button id="cw-refresh" title="Check for new posts" style="${_btnStyle('var(--paper-dark)','var(--ink)')}">🔄</button>
             <button id="cw-comms" style="${_btnStyle('#1565C0','#fff')}">🕸️ LOUNGE</button>
             <button id="cw-post" style="${_btnStyle('var(--red)','#fff')}">✏️ POST</button>
           </div>
@@ -61,7 +82,7 @@ export async function mountCommunityFeed(container) {
 
         <!-- Sort tabs -->
         <div style="display:flex;gap:4px;margin-bottom:6px;">
-          ${['hot','new','top'].map((s,i) => `<button class="cw-sort" data-sort="${s}" style="${_sortStyle(s==='hot')}">${['🔥 BUZZING','✨ FRESH','🏆 TOP'][i]}</button>`).join('')}
+          ${['hot','new','top'].map((s,i) => `<button class="cw-sort" data-sort="${s}" style="${_sortStyle(s===(_feedState.sort||'hot'))}">${['🔥 BUZZING','✨ FRESH','🏆 TOP'][i]}</button>`).join('')}
         </div>
 
         <!-- Tag pills (scrollable) -->
@@ -193,6 +214,12 @@ async function _loadPosts(container, reset = false) {
     _feedState._cachedSort = _feedState.sort;
     _feedState._fetchedAt  = Date.now();
 
+    // Track newest post time for smart refresh (checkForNewPosts comparison)
+    if (posts.length > 0) {
+      const toMs = p => p.createdAt?.toMillis?.() ?? (p.createdAt?.seconds ?? 0) * 1000;
+      _feedState._latestPostMs = Math.max(...posts.map(toMs));
+    }
+
     // Apply tag/batch for display
     let filtered = posts;
     if (_feedState.tag   !== 'all') filtered = filtered.filter(p => p.tag   === _feedState.tag);
@@ -287,6 +314,28 @@ function _wireEvents(container) {
 
   const adminBtn = container.querySelector('#cw-admin');
   if (adminBtn) adminBtn.onclick = () => _showAdminHQ();
+
+  // Smart refresh — 1 read to check, 30 reads only if new posts exist
+  const refreshBtn = container.querySelector('#cw-refresh');
+  if (refreshBtn) refreshBtn.onclick = async () => {
+    if (refreshBtn.disabled) return;
+    refreshBtn.disabled = true;
+    refreshBtn.textContent = '⏳';
+    try {
+      const hasNew = await checkForNewPosts(_feedState._latestPostMs || 0);
+      if (!hasNew) {
+        renderToast('All caught up! 🕷️', 'No new posts since your last refresh.', '✅', 2500);
+      } else {
+        _feedState._fetchedAt = 0; // bust cache, force fresh fetch
+        await _loadPosts(container, true);
+      }
+    } catch (_) {
+      await _loadPosts(container, true); // on error, just refresh
+    } finally {
+      refreshBtn.disabled = false;
+      refreshBtn.textContent = '🔄';
+    }
+  };
 }
 
 function _wirePosts(container) {

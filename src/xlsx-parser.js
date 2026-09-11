@@ -85,10 +85,25 @@ function buildColToTime(headerRow) {
 }
 
 /**
- * Parse XLSX ArrayBuffer using SheetJS (XLSX global from CDN).
+ * Parse XLSX ArrayBuffer using SheetJS — lazy-loaded on first call.
  * Returns { sections: string[], timetable: Reminder[] }
  */
-function parseXLSX(arrayBuffer) {
+
+/** Lazy-loads SheetJS CDN script on first use. No-op if already loaded. */
+let _xlsxReady = false;
+function ensureXLSX() {
+  if (_xlsxReady || window.XLSX) { _xlsxReady = true; return Promise.resolve(); }
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js';
+    s.onload  = () => { _xlsxReady = true; resolve(); };
+    s.onerror = () => reject(new Error('Failed to load SheetJS'));
+    document.head.appendChild(s);
+  });
+}
+
+async function parseXLSX(arrayBuffer) {
+  await ensureXLSX(); // loads SheetJS lazily — ~0ms after first call
   /* global XLSX */
   const workbook = XLSX.read(arrayBuffer, { type: 'array', cellText: true, cellDates: false });
 

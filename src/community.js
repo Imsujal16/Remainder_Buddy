@@ -185,6 +185,24 @@ export async function createPost({ uid, heroAlias, avatarId = 'peter', batch, ta
   return ref.id;
 }
 
+/**
+ * Smart-refresh check — fetches only the newest post (1 read) and compares its
+ * createdAt to `sinceMs`. Returns true if new posts exist, false otherwise.
+ * Used by the feed refresh button to avoid a full 30-read re-fetch when nothing changed.
+ */
+export async function checkForNewPosts(sinceMs = 0) {
+  try {
+    const q    = query(collection(_db, POSTS_COL), orderBy('createdAt', 'desc'), limit(1));
+    const snap = await getDocs(q);
+    if (snap.empty) return false;
+    const latest = snap.docs[0].data();
+    const latestMs = latest.createdAt?.toMillis?.() ?? (latest.createdAt?.seconds ?? 0) * 1000;
+    return latestMs > sinceMs;
+  } catch {
+    return true; // on error, assume new posts so user can still refresh
+  }
+}
+
 export async function toggleVote(postId, uid, direction) {
   const ref  = doc(_db, POSTS_COL, postId);
   const snap = await getDoc(ref);

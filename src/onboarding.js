@@ -679,7 +679,7 @@ function renderStep(container, stepIndex) {
 
       try {
         const buf = await file.arrayBuffer();
-        const { sections, timetable } = parseXLSX(buf);
+        const { sections, timetable } = await parseXLSX(buf);
 
         _parsedSections  = sections;
         _parsedTimetable = timetable;

@@ -214,30 +214,31 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
     };
 
     // ── Remove this token from any OTHER section it may exist in ──────────────
-    // Also remove any PREVIOUS token this device had to avoid duplicates.
+    // Only runs when FCM token actually rotated (rare — every few months per device).
+    // Skipping this on unchanged tokens saves 20+ Firestore reads per app open.
     const prevToken = localStorage.getItem('fcm_token_prev');
-    try {
-      const allSections = await getDocs(collection(db, SECTIONS_COL));
-      for (const secDoc of allSections.docs) {
-        const secData = secDoc.data();
-        const updates = {};
-        if (secDoc.id !== sectionId && secData?.tokens?.[token]) {
-          updates[`tokens.${token}`] = deleteField();
+    if (prevToken && prevToken !== token) {
+      try {
+        const allSections = await getDocs(collection(db, SECTIONS_COL));
+        for (const secDoc of allSections.docs) {
+          const secData = secDoc.data();
+          const updates = {};
+          if (secDoc.id !== sectionId && secData?.tokens?.[token]) {
+            updates[`tokens.${token}`] = deleteField();
+          }
+          if (secData?.tokens?.[prevToken]) {
+            updates[`tokens.${prevToken}`] = deleteField();
+          }
+          if (Object.keys(updates).length > 0) {
+            await updateDoc(secDoc.ref, updates);
+            console.log(`[THWIP] Cleaned stale token(s) from section: ${secDoc.id}`);
+          }
         }
-        if (prevToken && prevToken !== token && secData?.tokens?.[prevToken]) {
-          updates[`tokens.${prevToken}`] = deleteField();
-        }
-        if (Object.keys(updates).length > 0) {
-          await updateDoc(secDoc.ref, updates);
-          console.log(`[THWIP] Cleaned stale token(s) from section: ${secDoc.id}`);
-        }
-      }
-      if (prevToken) {
         localStorage.removeItem('fcm_token_prev');
+      } catch (cleanErr) {
+        console.warn('[THWIP] Stale token cleanup failed (non-fatal):', cleanErr);
       }
-    } catch (cleanErr) {
-      console.warn('[THWIP] Stale token cleanup failed (non-fatal):', cleanErr);
-    }
+    } // else: same token as before — skip the costly full-collection sweep
 
     // ── Filter timetable to ONLY this section's entries ──────────────────────
     // The parsed XLSX contains ALL sections' rows. We must strip out other
