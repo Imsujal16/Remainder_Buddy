@@ -112,7 +112,7 @@ function render() {
       ${renderTabs()}
 
       <!-- ── MAIN CONTENT (swapped by tab) ── -->
-      <div id="tab-content" style="flex:1;display:flex;flex-direction:column;${state.activeTab === 'community' ? '' : 'gap:var(--panel-gap);padding:var(--panel-gap);'}padding-bottom:calc(78px + env(safe-area-inset-bottom, 0px));background:var(--ink);">
+      <div id="tab-content" style="flex:1;display:flex;flex-direction:column;${state.activeTab === 'community' ? '' : 'gap:var(--panel-gap);padding:var(--panel-gap);'}padding-bottom:calc(92px + env(safe-area-inset-bottom, 0px));background:var(--ink);">
         ${renderTabContent(state.activeTab, todayR, nextUp)}
       </div>
 
