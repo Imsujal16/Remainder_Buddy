@@ -32,8 +32,9 @@ body {
   font-family: 'Comic Neue', 'Comic Sans MS', cursive;
   background-color: var(--ink);
   color: var(--ink);
-  overflow-x: hidden;
+  overflow-x: clip;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* ── Halftone Background ── */
@@ -49,11 +50,12 @@ body {
   max-width: 480px;
   margin: 0 auto;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--paper);
   border-left: var(--border-thick);
   border-right: var(--border-thick);
-  position: relative;
-  overflow: hidden;
+  position: static;
+  overflow-x: clip;
 }
 
 /* ============================================================
@@ -621,6 +623,10 @@ h3, .h3 {
   z-index: 1000;
   max-width: 480px;
   margin: 0 auto;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
   pointer-events: auto;
   background-color: var(--paper);
   background-image: radial-gradient(circle, rgba(0, 0, 0, 0.12) 1px, transparent 1px);

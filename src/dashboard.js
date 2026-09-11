@@ -116,10 +116,10 @@ function render() {
         ${renderTabContent(state.activeTab, todayR, nextUp)}
       </div>
 
-      <!-- ── BOTTOM NAV ── -->
-      ${renderNav()}
-
     </div>
+
+    <!-- ── BOTTOM NAV (Outside flex container) ── -->
+    ${renderNav()}
   `;
 
   // Wire events
