@@ -1060,7 +1060,7 @@ h3, .h3 {
 
 /* Screen transitions */
 .screen { display: none; }
-.screen.active { display: flex; flex-direction: column; min-height: 100vh; }
+.screen.active { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 
 /* ============================================================
    KEYFRAME ANIMATIONS
