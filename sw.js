@@ -18,7 +18,7 @@
  */
 
 /* â”€â”€ 3. App Shell Cache â”€â”€ */
-const CACHE_NAME = 'thwip-v165';
+const CACHE_NAME = 'thwip-v166';
 
 
 
@@ -105,34 +105,64 @@ self.addEventListener('message', (event) => {
   }
 });
 
-/* â”€â”€ 5. Cache-first Fetch Strategy â”€â”€ */
+/* ── 5. Fetch Strategy ──────────────────────────────────────────────────────
+   App shell (HTML / CSS / JS / navigations): Network-first.
+     → Always tries the network so iOS Safari PWA users get fresh code on every
+       load. Falls back to cache only when genuinely offline.
+   Static media (images, sounds, fonts, icons): Cache-first.
+     → Served instantly from cache; only hits the network on a cache miss.
+   ────────────────────────────────────────────────────────────────────────── */
+const APP_SHELL_EXTENSIONS = ['.html', '.css', '.js'];
+
 self.addEventListener('fetch', (event) => {
-  // Only handle GET â€” FCM uses POST internally
+  // Only handle GET — FCM uses POST internally
   if (event.request.method !== 'GET') return;
 
   // Skip chrome-extension and non-http requests
   const url = event.request.url;
   if (!url.startsWith('http')) return;
 
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
+  const isAppShell =
+    APP_SHELL_EXTENSIONS.some((ext) => url.includes(ext)) ||
+    event.request.mode === 'navigate';
 
-      return fetch(event.request).then((response) => {
-        // Cache fresh, valid, non-opaque responses
-        if (response && response.status === 200 && response.type !== 'opaque') {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return response;
-      }).catch(() => {
-        // Offline fallback: serve app shell for navigation requests
-        if (event.request.destination === 'document') {
-          return caches.match('./index.html');
-        }
-      });
-    })
-  );
+  if (isAppShell) {
+    // Network-first: always try to get the freshest HTML/CSS/JS.
+    // Falls back to cache only when offline.
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return response;
+        })
+        .catch(() =>
+          caches.match(event.request).then((cached) => {
+            if (cached) return cached;
+            if (event.request.destination === 'document') {
+              return caches.match('./index.html');
+            }
+          })
+        )
+    );
+  } else {
+    // Cache-first: images, sounds, fonts, icons — rarely change,
+    // so serve instantly from cache and only hit network on a miss.
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((response) => {
+          if (response && response.status === 200 && response.type !== 'opaque') {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return response;
+        });
+      })
+    );
+  }
 });
 
 /* â”€â”€ 6. FCM Background Message Handler â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
