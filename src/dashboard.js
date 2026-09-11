@@ -95,7 +95,7 @@ function render() {
       <!-- ── TOP STRIP: Title ── -->
       <div class="dash-header-v2" style="padding-bottom:10px;">
         <div style="display:flex;flex-direction:column;justify-content:center;">
-          <div class="dash-title-v2">⚡ SPIDER-SENSE</div>
+          <div class="dash-title-v2">SPIDER-SENSE ⚡</div>
           <div class="font-comic" style="font-size:0.58rem;color:rgba(255,255,255,0.5);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">YOUR FRIENDLY NEIGHBOURHOOD PLANNER</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
