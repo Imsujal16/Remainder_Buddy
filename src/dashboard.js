@@ -90,10 +90,10 @@ function render() {
   const nextUp = getNextReminder(todayR);
 
   dashContainer.innerHTML = `
-    <div id="dashboard-screen" class="screen active halftone-bg" style="flex-direction:column;min-height:100vh;background:var(--paper);">
+    <div id="dashboard-screen" class="screen active halftone-bg" style="flex-direction:column;height:100dvh;height:100%;overflow:hidden;display:flex;background:var(--paper);">
 
       <!-- ── TOP STRIP: Title ── -->
-      <div class="dash-header-v2" style="padding-bottom:10px;">
+      <div class="dash-header-v2" style="padding-bottom:10px;flex-shrink:0;">
         <div style="display:flex;flex-direction:column;justify-content:center;">
           <div class="dash-title-v2">⚡ SPIDER-SENSE</div>
           <div class="font-comic" style="font-size:0.58rem;color:rgba(255,255,255,0.5);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">YOUR FRIENDLY NEIGHBOURHOOD PLANNER</div>
@@ -106,27 +106,25 @@ function render() {
       </div>
 
       <!-- ── SECTION SELECTOR ── -->
-      ${renderSectionSelector()}
+      <div style="flex-shrink:0;">${renderSectionSelector()}</div>
 
       <!-- ── TAB SWITCHER ── -->
-      ${renderTabs()}
+      <div style="flex-shrink:0;">${renderTabs()}</div>
 
       <!-- ── MAIN CONTENT (swapped by tab) ── -->
-      <div id="tab-content" style="flex:1;display:flex;flex-direction:column;${state.activeTab === 'community' ? '' : 'gap:var(--panel-gap);padding:var(--panel-gap);'}padding-bottom:calc(85px + env(safe-area-inset-bottom, 0px));background:var(--ink);">
+      <div id="tab-content" style="flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;${state.activeTab === 'community' ? '' : 'gap:var(--panel-gap);padding:var(--panel-gap);'}background:var(--ink);">
         ${renderTabContent(state.activeTab, todayR, nextUp)}
       </div>
+
+      <!-- ── BOTTOM NAV (flex child, always visible) ── -->
+      ${renderNav()}
 
     </div>
   `;
 
-  // Nuclear option: Attach nav to document.body to fix iOS Safari position:fixed
-  let navRoot = document.getElementById('ios-nav-root');
-  if (!navRoot) {
-    navRoot = document.createElement('div');
-    navRoot.id = 'ios-nav-root';
-    document.body.appendChild(navRoot);
-  }
-  navRoot.innerHTML = renderNav();
+  // Clean up any leftover body-injected nav from previous version
+  const oldNav = document.getElementById('ios-nav-root');
+  if (oldNav) oldNav.remove();
 
   // Wire events
   wireEvents();
@@ -1007,7 +1005,7 @@ function wireEvents() {
   });
 
   // Bottom nav
-  document.querySelectorAll('.comic-nav-item').forEach(item => {
+  dashContainer.querySelectorAll('.comic-nav-item').forEach(item => {
     item.addEventListener('click', () => {
       playNavigationSound();
       // Reset vault filter state when leaving the vault tab
