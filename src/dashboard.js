@@ -92,18 +92,21 @@ function render() {
   dashContainer.innerHTML = `
     <div id="dashboard-screen" class="screen active halftone-bg" style="flex-direction:column;min-height:100vh;background:var(--paper);">
 
-      <!-- ── TOP STRIP: Title + Section Selector in Header ── -->
+      <!-- ── TOP STRIP: Title ── -->
       <div class="dash-header-v2" style="padding-bottom:10px;">
-        <div style="display:flex;flex-direction:column;justify-content:center;min-width:0;">
-          <div class="dash-title-v2" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">⚡ SPIDER-SENSE</div>
-          <div class="font-comic" style="font-size:0.56rem;color:rgba(255,255,255,0.5);font-weight:700;letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap;">YOUR NEIGHBOURHOOD PLANNER</div>
+        <div style="display:flex;flex-direction:column;justify-content:center;">
+          <div class="dash-title-v2">⚡ SPIDER-SENSE</div>
+          <div class="font-comic" style="font-size:0.58rem;color:rgba(255,255,255,0.5);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">YOUR FRIENDLY NEIGHBOURHOOD PLANNER</div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
-          ${renderSectionSelector()}
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div id="header-clock" class="font-bangers" style="font-size:1.1rem;letter-spacing:0.08em;color:rgba(255,255,255,0.6);margin-right:2px;"></div>
           <div id="notif-icon" class="header-action-btn" title="Notifications" aria-label="Notifications">🔔</div>
           <div id="settings-icon" class="header-action-btn" title="Settings &amp; Profile" aria-label="Settings &amp; Profile">⚙️</div>
         </div>
       </div>
+
+      <!-- ── SECTION SELECTOR ── -->
+      ${renderSectionSelector()}
 
       <!-- ── TAB SWITCHER ── -->
       ${renderTabs()}
@@ -185,12 +188,15 @@ function resolveDisplayText(r) {
 function renderSectionSelector() {
   if (state.sections.length === 0) return '';
   return `
-    <select class="dash-section-pill" id="section-select" title="Switch section" style="max-width:145px;">
-      <option value="">-- SECTION --</option>
-      ${state.sections.map(s => `
-        <option value="${s}" ${s === state.selectedSection ? 'selected' : ''}>${s}</option>
-      `).join('')}
-    </select>
+    <div style="background:var(--ink);border-bottom:3px solid var(--ink);padding:8px 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <span class="font-bangers" style="font-size:0.78rem;color:rgba(255,255,255,0.5);white-space:nowrap;letter-spacing:0.08em;">YOUR SECTION</span>
+      <select class="dash-section-pill" id="section-select">
+        <option value="">-- SELECT --</option>
+        ${state.sections.map(s => `
+          <option value="${s}" ${s === state.selectedSection ? 'selected' : ''}>${s}</option>
+        `).join('')}
+      </select>
+    </div>
   `;
 }
 
@@ -339,19 +345,15 @@ const WEEKEND_MESSAGES = [
   }
 
   return `
-    <!-- Clock + date panel (Comic Paper Style) -->
-    <div class="panel panel-paper" style="padding:14px 16px;position:relative;overflow:hidden;border:var(--border);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:space-between;">
-      <div class="halftone-bg" style="position:absolute;inset:0;opacity:0.45;pointer-events:none;"></div>
-      <div style="position:absolute;top:0;left:0;background:var(--yellow);color:var(--ink);font-family:'Bangers',cursive;font-size:0.62rem;letter-spacing:0.08em;padding:2px 8px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);box-shadow:1px 1px 0 var(--ink);">
-        PATROL TIME 🕸️
-      </div>
-      <div style="position:relative;z-index:1;padding-top:6px;">
-        <div class="font-bangers" id="big-clock" style="font-size:2.7rem;letter-spacing:0.05em;line-height:1;color:var(--ink);text-shadow:1px 1px 0 rgba(0,0,0,0.12);"></div>
-        <div class="font-comic" style="color:var(--ink-mid);font-size:0.76rem;font-weight:700;margin-top:3px;letter-spacing:0.03em;">
+    <!-- Clock + date panel -->
+    <div class="panel" style="background:var(--ink);padding:12px;display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div class="font-bangers text-yellow" id="big-clock" style="font-size:2.6rem;letter-spacing:0.1em;line-height:1"></div>
+        <div class="font-comic" style="color:var(--paper-dark);font-size:0.78rem;font-weight:700">
           ${dayName.toUpperCase()} · ${today.getDate()} ${MONTH_NAMES[today.getMonth()]} ${today.getFullYear()}
         </div>
       </div>
-      <div style="width:90px;height:95px;flex-shrink:0;position:relative;z-index:1;">
+      <div style="width:90px;height:95px;flex-shrink:0">
         <div class="mascot-zone sprite-wrap" style="height:95px;width:90px"></div>
       </div>
     </div>
