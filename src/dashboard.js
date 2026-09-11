@@ -93,15 +93,15 @@ function render() {
     <div id="dashboard-screen" class="screen active halftone-bg" style="flex-direction:column;min-height:100vh;background:var(--paper);">
 
       <!-- ── TOP STRIP: Title ── -->
-      <div style="background:var(--red);border-bottom:var(--border-thick);padding:max(10px, env(safe-area-inset-top, 10px)) 12px 10px 14px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;">
+      <div class="dash-header-v2" style="padding-bottom:10px;">
         <div style="display:flex;flex-direction:column;justify-content:center;">
-          <div class="font-bangers text-white" style="font-size:1.75rem;letter-spacing:0.06em;line-height:1">SPIDER-SENSE</div>
-          <div class="font-bangers text-yellow" style="font-size:0.72rem;letter-spacing:0.2em">TIMETABLE ALERTS</div>
+          <div class="dash-title-v2">⚡ SPIDER-SENSE</div>
+          <div class="font-comic" style="font-size:0.58rem;color:rgba(255,255,255,0.5);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">YOUR FRIENDLY NEIGHBOURHOOD PLANNER</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
-          <div id="header-clock" class="font-bangers text-white" style="font-size:1.25rem;letter-spacing:0.08em;margin-right:2px;"></div>
+          <div id="header-clock" class="font-bangers" style="font-size:1.1rem;letter-spacing:0.08em;color:rgba(255,255,255,0.6);margin-right:2px;"></div>
           <div id="notif-icon" class="header-action-btn" title="Notifications" aria-label="Notifications">🔔</div>
-          <div id="settings-icon" class="header-action-btn" title="Settings & Profile" aria-label="Settings & Profile">⚙️</div>
+          <div id="settings-icon" class="header-action-btn" title="Settings &amp; Profile" aria-label="Settings &amp; Profile">⚙️</div>
         </div>
       </div>
 
@@ -188,9 +188,9 @@ function resolveDisplayText(r) {
 function renderSectionSelector() {
   if (state.sections.length === 0) return '';
   return `
-    <div style="border-bottom:var(--border);padding:8px 12px;background:var(--paper-dark);display:flex;align-items:center;gap:10px;">
-      <span class="font-bangers" style="font-size:0.9rem;white-space:nowrap">YOUR SECTION:</span>
-      <select class="select-comic" id="section-select" style="flex:1">
+    <div style="background:var(--ink);border-bottom:3px solid var(--ink);padding:8px 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <span class="font-bangers" style="font-size:0.78rem;color:rgba(255,255,255,0.5);white-space:nowrap;letter-spacing:0.08em;">YOUR SECTION</span>
+      <select class="dash-section-pill" id="section-select">
         <option value="">-- SELECT --</option>
         ${state.sections.map(s => `
           <option value="${s}" ${s === state.selectedSection ? 'selected' : ''}>${s}</option>
@@ -199,6 +199,7 @@ function renderSectionSelector() {
     </div>
   `;
 }
+
 
 /* ── Tabs (top strip — hidden, nav bar is primary) ── */
 function renderTabs() {

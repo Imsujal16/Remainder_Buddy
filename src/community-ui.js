@@ -65,35 +65,36 @@ export async function mountCommunityFeed(container) {
   container.innerHTML = `
     <div style="display:flex;flex-direction:column;min-height:100%;">
 
-      <!-- Header -->
-      <div class="panel panel-paper" style="padding:10px 12px 8px;border-bottom:var(--border-thick);">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <!-- Header — red with web texture -->
+      <div class="cw-feed-header">
+        <div class="web-texture"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;position:relative;z-index:1;">
           <div>
-            <div class="font-bangers" style="font-size:1.3rem;letter-spacing:0.06em;color:var(--ink);line-height:1;">🕸️ SPIDER-WEB</div>
-            <div class="font-comic" style="font-size:0.62rem;color:var(--ink-mid);font-weight:700;">BMU College Community</div>
+            <div class="font-bangers" style="font-size:1.55rem;letter-spacing:0.08em;color:#fff;line-height:1;text-shadow:2px 2px 0 var(--ink),3px 3px 0 rgba(0,0,0,0.3);">🕸️ SPIDER<span style="color:var(--yellow);">-WEB</span></div>
+            <div class="font-comic" style="font-size:0.58rem;color:rgba(255,255,255,0.8);font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">BMU COLLEGE UNDERGROUND</div>
           </div>
           <div style="display:flex;gap:5px;align-items:center;">
-            ${isAdm ? `<button id="cw-admin" style="${_btnStyle('var(--yellow)','var(--ink)')}">👑 ADMIN</button>` : ''}
-            <button id="cw-refresh" title="Check for new posts" style="${_btnStyle('var(--paper-dark)','var(--ink)')}">🔄</button>
-            <button id="cw-comms" style="${_btnStyle('#1565C0','#fff')}">🕸️ LOUNGE</button>
-            <button id="cw-post" style="${_btnStyle('var(--red)','#fff')}">✏️ POST</button>
+            ${isAdm ? `<button id="cw-admin" class="cw-hbtn" style="background:var(--yellow);color:var(--ink);">👑 ADMIN</button>` : ''}
+            <button id="cw-refresh" class="cw-hbtn cw-hbtn-paper" title="Check for new posts">🔄</button>
+            <button id="cw-comms" class="cw-hbtn cw-hbtn-dark">🕸️ LOUNGE</button>
+            <button id="cw-post" class="cw-hbtn cw-hbtn-red">✏️ POST</button>
           </div>
         </div>
 
         <!-- Sort tabs -->
-        <div style="display:flex;gap:4px;margin-bottom:6px;">
-          ${['hot','new','top'].map((s,i) => `<button class="cw-sort" data-sort="${s}" style="${_sortStyle(s===(_feedState.sort||'hot'))}">${['🔥 BUZZING','✨ FRESH','🏆 TOP'][i]}</button>`).join('')}
+        <div style="display:flex;gap:5px;margin-bottom:8px;position:relative;z-index:1;">
+          ${['hot','new','top'].map((s,i) => `<button class="cw-sort cw-sort-v2${s===(_feedState.sort||'hot')?' active':''}" data-sort="${s}">${['🔥 BUZZING','✨ FRESH','🏆 TOP'][i]}</button>`).join('')}
         </div>
 
         <!-- Tag pills (scrollable) -->
-        <div style="display:flex;gap:4px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;">
-          ${Object.entries(TI).map(([id,icon]) => `<button class="cw-tag" data-tag="${id}" style="${_tagStyle(id==='all')}">${icon} ${TL[id]}</button>`).join('')}
+        <div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none;position:relative;z-index:1;">
+          ${Object.entries(TI).map(([id,icon]) => `<button class="cw-tag cw-tag-v2${id==='all'?' active':''}" data-tag="${id}">${icon} ${TL[id]}</button>`).join('')}
         </div>
       </div>
 
       <!-- Feed -->
-      <div id="cw-list" style="display:flex;flex-direction:column;gap:var(--panel-gap);padding:var(--panel-gap);background:var(--ink);">
-        <div style="background:var(--paper);padding:24px;text-align:center;" class="panel panel-paper">
+      <div id="cw-list" style="display:flex;flex-direction:column;gap:5px;padding:5px;background:var(--ink);">
+        <div class="cw-card-v2" style="padding:24px;text-align:center;">
           <div class="font-bangers" style="font-size:1rem;color:var(--ink-mid);">⏳ SPINNING THE WEB…</div>
         </div>
       </div>
@@ -139,44 +140,51 @@ function _postCard(post, uid, email) {
 
   const bodyText  = post.body || '';
   const shortBody = bodyText.length > 250
-    ? linkify(bodyText.slice(0,250)) + `<span class="cw-readmore" data-id="${post.id}" style="color:#1565C0;cursor:pointer;font-weight:700;">… read more</span>`
+    ? linkify(bodyText.slice(0,250)) + `<span class="cw-readmore" data-id="${post.id}" style="color:var(--blue);cursor:pointer;font-weight:700;">… read more</span>`
     : linkify(bodyText);
 
   return `
-    <div class="panel panel-paper cw-card" data-id="${post.id}" style="padding:0;overflow:hidden;${post.isPinned?'border-color:var(--yellow);border-width:3px;':''}">
-      ${post.isPinned ? `<div style="background:var(--yellow);padding:3px 10px;font-family:'Bangers',cursive;font-size:0.6rem;letter-spacing:0.1em;color:var(--ink);">📌 PINNED BY ADMIN</div>` : ''}
-      ${post.isLocked ? `<div style="background:#e8e8e8;padding:3px 10px;font-family:'Bangers',cursive;font-size:0.6rem;letter-spacing:0.1em;color:var(--ink-mid);">🔒 THREAD LOCKED</div>` : ''}
-      <div style="padding:10px 12px;">
-        <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
-          <span class="cw-herolink" data-uid="${post.uid}" style="cursor:pointer;font-size:1rem;">${ava}</span>
-          <span class="cw-herolink font-bangers" data-uid="${post.uid}" style="font-size:0.78rem;letter-spacing:0.04em;cursor:pointer;color:var(--ink);">${escHtml(post.heroAlias || 'Hero')}</span>
-          ${isPostAdm ? `<span style="font-family:'Bangers',cursive;font-size:0.5rem;background:var(--yellow);color:var(--ink);padding:1px 5px;border:1px solid var(--ink);border-radius:3px;">👑 ADMIN</span>` : ''}
-          ${post.batch && post.batch !== 'all' ? `<span style="font-family:'Bangers',cursive;font-size:0.5rem;background:#1565C0;color:#fff;padding:1px 6px;border:1.5px solid var(--ink);border-radius:3px;">BATCH ${escHtml(post.batch)}</span>` : ''}
-          <span style="font-family:'Bangers',cursive;font-size:0.5rem;background:${tc.bg};color:${tc.text};padding:1px 6px;border:1.5px solid var(--ink);border-radius:3px;">${icon} ${lbl}</span>
-          <span style="margin-left:auto;font-family:'Comic Neue',cursive;font-size:0.6rem;color:var(--ink-mid);font-weight:700;">${relativeTime(post.createdAt)}</span>
-          ${isOwn||isAdm ? `<button class="cw-del" data-id="${post.id}" style="background:none;border:none;cursor:pointer;font-size:0.8rem;opacity:0.45;padding:1px;">🗑️</button>` : ''}
+    <div class="cw-card-v2 cw-card" data-id="${post.id}" ${post.isPinned ? 'style="border-color:var(--yellow);border-width:4px;"' : ''}>
+      ${post.isPinned ? `<div class="cw-pin-strip">📌 PINNED BY ADMIN</div>` : ''}
+      ${post.isLocked ? `<div class="cw-lock-strip">🔒 THREAD LOCKED</div>` : ''}
+
+      <div style="padding:10px 12px 10px;">
+        <!-- Author row -->
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:7px;">
+          <span class="cw-herolink" data-uid="${post.uid}" style="cursor:pointer;font-size:1.05rem;">${ava}</span>
+          <span class="cw-herolink font-bangers" data-uid="${post.uid}" style="font-size:0.88rem;letter-spacing:0.04em;cursor:pointer;color:var(--red);text-shadow:1px 1px 0 rgba(0,0,0,0.12);">${escHtml(post.heroAlias || 'Hero')}</span>
+          ${isPostAdm ? `<span style="font-family:'Bangers',cursive;font-size:0.52rem;background:var(--yellow);color:var(--ink);padding:1px 6px;border:1.5px solid var(--ink);border-radius:3px;box-shadow:1px 1px 0 var(--ink);">👑 ADMIN</span>` : ''}
+          ${post.batch && post.batch !== 'all' ? `<span style="font-family:'Bangers',cursive;font-size:0.52rem;background:var(--blue);color:#fff;padding:1px 7px;border:1.5px solid var(--ink);border-radius:3px;box-shadow:1px 1px 0 var(--ink);">⚡ ${escHtml(post.batch)}</span>` : ''}
+          <span style="margin-left:auto;font-family:'Comic Neue',cursive;font-size:0.58rem;color:var(--ink-mid);font-weight:700;">${relativeTime(post.createdAt)}</span>
+          ${isOwn||isAdm ? `<button class="cw-del" data-id="${post.id}" style="background:none;border:none;cursor:pointer;font-size:0.8rem;opacity:0.4;padding:1px;">🗑️</button>` : ''}
           ${isAdm ? `
-            <button class="cw-pin" data-id="${post.id}" data-v="${post.isPinned}" style="background:none;border:none;cursor:pointer;font-size:0.8rem;opacity:0.55;padding:1px;">${post.isPinned?'📍':'📌'}</button>
-            <button class="cw-lock" data-id="${post.id}" data-v="${post.isLocked}" style="background:none;border:none;cursor:pointer;font-size:0.8rem;opacity:0.55;padding:1px;">${post.isLocked?'🔓':'🔒'}</button>
+            <button class="cw-pin" data-id="${post.id}" data-v="${post.isPinned}" style="background:none;border:none;cursor:pointer;font-size:0.8rem;opacity:0.5;padding:1px;">${post.isPinned?'📍':'📌'}</button>
+            <button class="cw-lock" data-id="${post.id}" data-v="${post.isLocked}" style="background:none;border:none;cursor:pointer;font-size:0.8rem;opacity:0.5;padding:1px;">${post.isLocked?'🔓':'🔒'}</button>
           ` : ''}
         </div>
 
+        <!-- Tag label -->
+        <span class="cw-tag-label" style="background:${tc.bg};color:${tc.text};">${icon} ${lbl}</span>
+
+        <!-- Title -->
         <div class="font-bangers" style="font-size:1.05rem;letter-spacing:0.04em;line-height:1.2;color:var(--ink);margin-bottom:5px;">${escHtml(post.title)}</div>
 
-        ${bodyText ? `<div class="font-comic" style="font-size:0.78rem;font-weight:700;color:var(--ink-mid);line-height:1.5;margin-bottom:8px;white-space:pre-line;">${shortBody}</div>` : ''}
+        <!-- Body -->
+        ${bodyText ? `<div class="font-comic" style="font-size:0.78rem;font-weight:700;color:var(--ink-mid);line-height:1.5;margin-bottom:9px;white-space:pre-line;">${shortBody}</div>` : ''}
 
+        <!-- Image -->
         ${thumb
-          ? `<div style="margin-bottom:8px;border:2px solid var(--ink);border-radius:4px;overflow:hidden;max-height:180px;"><img src="${thumb}" alt="" style="width:100%;object-fit:cover;display:block;" loading="lazy" onerror="this.parentElement.style.display='none'"></div>`
+          ? `<div style="margin-bottom:9px;border:2px solid var(--ink);border-radius:4px;overflow:hidden;max-height:180px;"><img src="${thumb}" alt="" style="width:100%;object-fit:cover;display:block;" loading="lazy" onerror="this.parentElement.style.display='none'"></div>`
           : post.imageUrl
-            ? `<a href="${escHtml(post.imageUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="display:flex;align-items:center;gap:6px;margin-bottom:8px;padding:8px 10px;border:2px solid var(--ink);border-radius:5px;background:var(--white);box-shadow:2px 2px 0 var(--ink);text-decoration:none;color:var(--ink);overflow:hidden;"><span style="font-size:1rem;flex-shrink:0;">🔗</span><span class="font-comic" style="font-size:0.7rem;font-weight:700;color:#1565C0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(post.imageUrl.length>60?post.imageUrl.slice(0,60)+'…':post.imageUrl)}</span></a>`
+            ? `<a href="${escHtml(post.imageUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="display:flex;align-items:center;gap:6px;margin-bottom:9px;padding:8px 10px;border:2px solid var(--ink);border-radius:5px;background:var(--white);box-shadow:2px 2px 0 var(--ink);text-decoration:none;color:var(--ink);overflow:hidden;"><span style="font-size:1rem;flex-shrink:0;">🔗</span><span class="font-comic" style="font-size:0.7rem;font-weight:700;color:var(--blue);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(post.imageUrl.length>60?post.imageUrl.slice(0,60)+'…':post.imageUrl)}</span></a>`
             : ''
         }
 
-        <!-- ▲ THWIP + 💬 Comments only — no splat -->
-        <div style="display:flex;align-items:center;gap:5px;">
-          <button class="cw-thwip" data-id="${post.id}" style="display:flex;align-items:center;gap:3px;font-family:'Bangers',cursive;font-size:0.82rem;letter-spacing:0.05em;padding:4px 9px;border:2px solid var(--ink);border-radius:4px;background:${myThwip?'var(--red)':'var(--white)'};color:${myThwip?'#fff':'var(--ink)'};box-shadow:2px 2px 0 var(--ink);cursor:pointer;">▲ ${thwips}</button>
-          <button class="cw-cmt" data-id="${post.id}" style="display:flex;align-items:center;gap:3px;font-family:'Bangers',cursive;font-size:0.82rem;letter-spacing:0.05em;padding:4px 9px;border:2px solid var(--ink);border-radius:4px;background:var(--white);color:var(--ink);box-shadow:2px 2px 0 var(--ink);cursor:pointer;">💬 ${post.commentCount || 0}</button>
-          <button class="cw-report" data-id="${post.id}" data-alias="${escHtml(post.heroAlias||'')}" style="background:none;border:none;cursor:pointer;font-size:0.7rem;color:var(--ink-mid);opacity:0.45;padding:2px;" title="Report">🚨</button>
+        <!-- Action bar -->
+        <div style="display:flex;align-items:center;gap:6px;padding-top:8px;border-top:2px solid var(--paper-dark);">
+          <button class="cw-thwip cw-btn-thwip${myThwip?' voted':''}" data-id="${post.id}">🔥 ${thwips}</button>
+          <button class="cw-cmt cw-btn-comment" data-id="${post.id}">💬 ${post.commentCount || 0}</button>
+          <button class="cw-report" data-id="${post.id}" data-alias="${escHtml(post.heroAlias||'')}" style="background:none;border:none;cursor:pointer;font-size:0.7rem;color:var(--ink-mid);opacity:0.4;padding:2px;margin-left:auto;" title="Report">🚨</button>
         </div>
       </div>
     </div>`;
@@ -277,11 +285,7 @@ function _wireEvents(container) {
   container.querySelectorAll('.cw-sort').forEach(btn => {
     btn.onclick = async () => {
       _feedState.sort = btn.dataset.sort;
-      container.querySelectorAll('.cw-sort').forEach(b => {
-        const a = b.dataset.sort === btn.dataset.sort;
-        b.style.background = a ? 'var(--ink)' : 'var(--paper)';
-        b.style.color      = a ? 'var(--yellow)' : 'var(--ink)';
-      });
+      container.querySelectorAll('.cw-sort').forEach(b => b.classList.toggle('active', b.dataset.sort === btn.dataset.sort));
       await _loadPosts(container, true);
     };
   });
@@ -290,11 +294,7 @@ function _wireEvents(container) {
   container.querySelectorAll('.cw-tag').forEach(btn => {
     btn.onclick = async () => {
       _feedState.tag = btn.dataset.tag;
-      container.querySelectorAll('.cw-tag').forEach(b => {
-        const a = b.dataset.tag === btn.dataset.tag;
-        b.style.background = a ? 'var(--ink)' : 'var(--white)';
-        b.style.color      = a ? 'var(--white)' : 'var(--ink)';
-      });
+      container.querySelectorAll('.cw-tag').forEach(b => b.classList.toggle('active', b.dataset.tag === btn.dataset.tag));
       await _loadPosts(container, true);
     };
   });

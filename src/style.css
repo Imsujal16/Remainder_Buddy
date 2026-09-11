@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    Spider-Sense — Comic Design System
    ============================================================ */
 
@@ -615,14 +615,14 @@ h3, .h3 {
    ============================================================ */
 .comic-nav {
   display: flex;
-  background: var(--paper);
-  border-top: var(--border-thick);
+  background: var(--ink);
+  border-top: 5px solid #000;
   position: sticky;
   bottom: 0;
   z-index: 100;
-  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
-  gap: 5px;
-  box-shadow: 0 -4px 12px rgba(0,0,0,0.08);
+  padding: 8px 6px calc(10px + env(safe-area-inset-bottom, 0px));
+  gap: 4px;
+  box-shadow: 0 -2px 20px rgba(0,0,0,0.6);
 }
 
 .comic-nav-item {
@@ -636,7 +636,7 @@ h3, .h3 {
   border: 2px solid transparent;
   border-radius: 6px;
   background: transparent;
-  color: var(--ink);
+  color: rgba(255,255,255,0.45);
   font-family: 'Bangers', cursive;
   letter-spacing: 0.06em;
   gap: 2px;
@@ -663,7 +663,8 @@ h3, .h3 {
 }
 
 .comic-nav-item:not(.active):hover {
-  background: var(--paper-dark);
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.75);
   transform: translateY(-1px);
 }
 
@@ -674,9 +675,9 @@ h3, .h3 {
 .comic-nav-item.active {
   background: var(--red) !important;
   color: #ffffff !important;
-  border: 2px solid var(--ink) !important;
-  box-shadow: 3px 3px 0 var(--ink) !important;
-  transform: translateY(-3px) !important;
+  border: 2px solid rgba(255,255,255,0.25) !important;
+  box-shadow: 0 0 0 2px var(--red-dark), 0 4px 12px rgba(232,57,42,0.5) !important;
+  transform: translateY(-4px) !important;
 }
 
 .comic-nav-item.active .nav-icon {
@@ -1432,4 +1433,218 @@ h3, .h3 {
   #comm-lounge-msgs > div {
     max-width: 320px !important;
   }
+}
+
+/* ============================================================
+   SPIDER-WEB — Enhanced Comic Theme v2
+   ============================================================ */
+
+/* Web overlay texture (used on red feed header) */
+.web-texture {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.10;
+  background-image:
+    repeating-linear-gradient(0deg,   transparent, transparent 18px, rgba(255,255,255,0.8) 18px, rgba(255,255,255,0.8) 19px),
+    repeating-linear-gradient(60deg,  transparent, transparent 18px, rgba(255,255,255,0.8) 18px, rgba(255,255,255,0.8) 19px),
+    repeating-linear-gradient(120deg, transparent, transparent 18px, rgba(255,255,255,0.8) 18px, rgba(255,255,255,0.8) 19px);
+}
+
+/* Feed header — deep red + web texture */
+.cw-feed-header {
+  background: var(--red);
+  border-bottom: 5px solid var(--ink);
+  padding: 12px 14px 10px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Post card v2 — comic panel with halftone + diagonal accent */
+.cw-card-v2 {
+  background: var(--paper);
+  border: 3.5px solid var(--ink);
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 var(--ink);
+  overflow: hidden;
+  position: relative;
+}
+.cw-card-v2::before {
+  content: '';
+  position: absolute;
+  top: 0; right: 0;
+  width: 52px; height: 52px;
+  background: var(--red);
+  clip-path: polygon(100% 0, 0 0, 100% 100%);
+  opacity: 0.08;
+  pointer-events: none;
+  z-index: 0;
+}
+.cw-card-v2::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(0,0,0,0.07) 1px, transparent 1px);
+  background-size: 8px 8px;
+  pointer-events: none;
+  z-index: 0;
+}
+.cw-card-v2 > * { position: relative; z-index: 1; }
+
+/* Pinned / locked strips on post cards */
+.cw-pin-strip {
+  background: var(--yellow);
+  border-bottom: 2.5px solid var(--ink);
+  padding: 3px 12px;
+  font-family: 'Bangers', cursive;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+.cw-lock-strip {
+  background: #e0e0e0;
+  border-bottom: 2px solid var(--ink);
+  padding: 3px 12px;
+  font-family: 'Bangers', cursive;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-mid);
+}
+
+/* Tag label pill on post cards */
+.cw-tag-label {
+  display: inline-block;
+  font-family: 'Bangers', cursive;
+  font-size: 0.6rem;
+  letter-spacing: 0.07em;
+  padding: 2px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  box-shadow: 1px 1px 0 var(--ink);
+  margin-bottom: 5px;
+}
+
+/* Comic action buttons (thwip / comment) */
+.cw-btn-thwip,
+.cw-btn-comment {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'Bangers', cursive;
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
+  padding: 5px 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 20px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s, background 0.15s, color 0.15s;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.cw-btn-thwip:active,
+.cw-btn-comment:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
+.cw-btn-thwip.voted { background: var(--red); color: #fff; }
+
+/* Sort tabs (feed header) */
+.cw-sort-v2 {
+  font-family: 'Bangers', cursive;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  padding: 5px 11px;
+  border: 2.5px solid var(--ink);
+  border-radius: 4px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: background 0.1s, color 0.1s;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.cw-sort-v2.active        { background: var(--ink);            color: var(--yellow); }
+.cw-sort-v2:not(.active)  { background: rgba(255,255,255,0.9); color: var(--ink);    }
+
+/* Tag pills (feed header) */
+.cw-tag-v2 {
+  font-family: 'Bangers', cursive;
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  padding: 3px 9px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 1.5px 1.5px 0 var(--ink);
+  transition: background 0.1s, color 0.1s;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.cw-tag-v2.active       { background: var(--yellow);           color: var(--ink); }
+.cw-tag-v2:not(.active) { background: rgba(255,255,255,0.92);  color: var(--ink); }
+
+/* Header action buttons (inside red feed header) */
+.cw-hbtn {
+  font-family: 'Bangers', cursive;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  padding: 5px 10px;
+  border: 2.5px solid var(--ink);
+  border-radius: 4px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--ink);
+  white-space: nowrap;
+  transition: transform 0.1s, box-shadow 0.1s;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.cw-hbtn:active   { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
+.cw-hbtn-dark     { background: var(--ink);                  color: var(--yellow); }
+.cw-hbtn-blue     { background: var(--blue);                 color: #fff; }
+.cw-hbtn-red      { background: var(--red);                  color: #fff; }
+.cw-hbtn-paper    { background: rgba(255,255,255,0.92);      color: var(--ink); }
+
+/* Dashboard header v2 — black with gradient underline */
+.dash-header-v2 {
+  background: var(--ink);
+  padding: max(12px, env(safe-area-inset-top, 12px)) 14px 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.dash-header-v2::after {
+  content: '';
+  display: block;
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--red) 0%, #FF6B35 25%, var(--yellow) 50%, #00B4D8 75%, var(--blue) 100%);
+}
+.dash-title-v2 {
+  font-family: 'Bangers', cursive;
+  font-size: 1.6rem;
+  letter-spacing: 0.1em;
+  color: var(--yellow);
+  text-shadow: 2px 2px 0 var(--red);
+  line-height: 1;
+}
+.dash-section-pill {
+  font-family: 'Bangers', cursive;
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+  background: transparent;
+  border: 2.5px solid var(--yellow);
+  border-radius: 20px;
+  padding: 5px 28px 5px 12px;
+  color: var(--yellow);
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23F5E642' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
 }
