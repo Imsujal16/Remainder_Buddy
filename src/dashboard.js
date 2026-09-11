@@ -92,8 +92,7 @@ function render() {
   dashContainer.innerHTML = `
     <div id="dashboard-screen" class="screen active halftone-bg" style="flex-direction:column;min-height:100vh;background:var(--paper);">
 
-      <!-- ── TOP STRIP: Title — hidden only when community feed active ── -->
-      ${state.activeTab !== 'community' ? `
+      <!-- ── TOP STRIP: Title ── -->
       <div class="dash-header-v2" style="padding-bottom:10px;">
         <div style="display:flex;flex-direction:column;justify-content:center;">
           <div class="dash-title-v2">⚡ SPIDER-SENSE</div>
@@ -108,7 +107,6 @@ function render() {
 
       <!-- ── SECTION SELECTOR ── -->
       ${renderSectionSelector()}
-      ` : ''}
 
       <!-- ── TAB SWITCHER ── -->
       ${renderTabs()}
