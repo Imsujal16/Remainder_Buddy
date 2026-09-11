@@ -620,10 +620,9 @@ h3, .h3 {
   max-width: 480px;
   margin: 0 auto;
   pointer-events: auto;
-  /* Dark background — same shade as inner capsule — so the entire navbar area
-     (including the iOS safe-area zone below the icons) is solid dark.
-     No more cream/white strip below the capsule on any device. */
-  background-color: #10121a;
+  background-color: var(--paper);
+  background-image: radial-gradient(circle, rgba(0, 0, 0, 0.12) 1px, transparent 1px);
+  background-size: 8px 8px;
   border-top: 3.5px solid var(--ink);
   border-left: 3.5px solid var(--ink);
   border-right: 3.5px solid var(--ink);
