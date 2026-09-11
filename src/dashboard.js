@@ -117,10 +117,16 @@ function render() {
       </div>
 
     </div>
-
-    <!-- ── BOTTOM NAV (Outside flex container) ── -->
-    ${renderNav()}
   `;
+
+  // Nuclear option: Attach nav to document.body to fix iOS Safari position:fixed
+  let navRoot = document.getElementById('ios-nav-root');
+  if (!navRoot) {
+    navRoot = document.createElement('div');
+    navRoot.id = 'ios-nav-root';
+    document.body.appendChild(navRoot);
+  }
+  navRoot.innerHTML = renderNav();
 
   // Wire events
   wireEvents();
@@ -1001,7 +1007,7 @@ function wireEvents() {
   });
 
   // Bottom nav
-  dashContainer.querySelectorAll('.comic-nav-item').forEach(item => {
+  document.querySelectorAll('.comic-nav-item').forEach(item => {
     item.addEventListener('click', () => {
       playNavigationSound();
       // Reset vault filter state when leaving the vault tab
