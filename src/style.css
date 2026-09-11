@@ -56,7 +56,7 @@ body {
   background: var(--paper);
   border-left: var(--border-thick);
   border-right: var(--border-thick);
-  overflow: hidden;
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
 }
