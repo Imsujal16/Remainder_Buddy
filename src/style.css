@@ -616,7 +616,7 @@ h3, .h3 {
   bottom: 0;
   left: 0;
   right: 0;
-  z-index: 9999;
+  z-index: 100;
   max-width: 480px;
   margin: 0 auto;
   pointer-events: auto;
@@ -632,6 +632,7 @@ h3, .h3 {
   padding: 4px 6px calc(2px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
   box-shadow: 0 -3px 0 var(--red), 0 -8px 25px rgba(0, 0, 0, 0.55);
+  transition: opacity 0.3s ease;
 }
 
 /* Inner Dark Spidey Capsule */

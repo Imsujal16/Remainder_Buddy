@@ -54,18 +54,33 @@
     /* ── Loading screen ── */
     #loading-screen {
       position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
       inset: 0;
       background: var(--ink, #111);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      z-index: 9999;
+      z-index: 1000000;
       transition: opacity 0.4s ease;
+      pointer-events: all;
     }
     #loading-screen.fade-out {
       opacity: 0;
       pointer-events: none;
+    }
+
+    /* Strictly keep bottom nav hidden while loading screen is active */
+    #loading-screen:not(.fade-out) ~ #comic-page-wrapper .comic-nav-wrap {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
     }
     .loader-title {
       font-family: 'Bangers', cursive;
@@ -204,15 +219,25 @@
     import './src/app.js';
 
     // Hide loading screen once fonts + initial JS are ready
-    window.addEventListener('load', () => {
-      setTimeout(() => {
-        const ls = document.getElementById('loading-screen');
-        if (ls) {
-          ls.classList.add('fade-out');
-          setTimeout(() => ls.remove(), 420);
-        }
-      }, 800); // small delay so fonts render
-    });
+    function dismissLoadingScreen() {
+      const ls = document.getElementById('loading-screen');
+      if (ls && !ls.classList.contains('fade-out')) {
+        ls.classList.add('fade-out');
+        setTimeout(() => {
+          if (ls && ls.parentNode) ls.remove();
+        }, 420);
+      }
+    }
+
+    if (document.readyState === 'complete') {
+      setTimeout(dismissLoadingScreen, 700);
+    } else {
+      window.addEventListener('load', () => {
+        setTimeout(dismissLoadingScreen, 700);
+      });
+      // Safety timeout so user is never stuck
+      setTimeout(dismissLoadingScreen, 3500);
+    }
   </script>
 
 </body>
