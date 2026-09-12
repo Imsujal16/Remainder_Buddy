@@ -1770,16 +1770,10 @@ h3, .h3 {
     ══════════════════════════════════════════════════════════ */
 .cinema-card {
   position: relative;
-  border: 3.5px solid var(--ink);
-  border-radius: 22px;
-  overflow: hidden;
-  min-height: 490px;
-  height: clamp(480px, 68vh, 560px);
-  box-shadow: 4px 5px 0 var(--ink), 0 12px 30px rgba(0, 0, 0, 0.6);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  background: #090a10;
+  gap: 12px;
+  background: transparent;
   margin-top: 4px;
   cursor: pointer;
   user-select: none;
@@ -1789,6 +1783,16 @@ h3, .h3 {
 
 .cinema-card:active {
   transform: scale(0.992);
+}
+
+.cinema-screen {
+  position: relative;
+  border: 3.5px solid var(--ink);
+  border-radius: 20px;
+  overflow: hidden;
+  height: clamp(290px, 45vh, 390px);
+  box-shadow: 4px 5px 0 var(--ink), 0 12px 28px rgba(0, 0, 0, 0.55);
+  background: #090a10;
 }
 
 .cinema-video-bg {
@@ -1804,7 +1808,7 @@ h3, .h3 {
 .cinema-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(13, 15, 23, 0.72) 0%, rgba(13, 15, 23, 0.12) 35%, rgba(13, 15, 23, 0.82) 80%, rgba(13, 15, 23, 0.98) 100%);
+  background: linear-gradient(180deg, rgba(13, 15, 23, 0.65) 0%, rgba(13, 15, 23, 0.05) 35%, rgba(13, 15, 23, 0.08) 75%, rgba(13, 15, 23, 0.3) 100%);
   z-index: 1;
   pointer-events: none;
 }
@@ -1864,27 +1868,36 @@ h3, .h3 {
   50% { opacity: 0.35; transform: scale(0.8); }
 }
 
-.cinema-footer {
+.cinema-dialogue-stage {
   position: relative;
-  z-index: 3;
-  padding: 16px 14px;
-  display: flex;
-  flex-direction: column;
+  z-index: 2;
 }
 
 .cinema-glass-bubble {
-  background: rgba(18, 22, 36, 0.9);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: #0f121d;
   border: 2.5px solid var(--yellow);
   border-radius: 16px;
-  padding: 14px 16px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  padding: 13px 16px 14px;
+  box-shadow: 3.5px 3.5px 0 var(--ink), 0 8px 24px rgba(0, 0, 0, 0.6);
+  position: relative;
+}
+
+.cinema-glass-bubble::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 26px;
+  width: 13px;
+  height: 13px;
+  background: #0f121d;
+  border-top: 2.5px solid var(--yellow);
+  border-left: 2.5px solid var(--yellow);
+  transform: rotate(45deg);
 }
 
 .cinema-title-tag {
   font-family: 'Bangers', cursive;
-  font-size: 1.55rem;
+  font-size: 1.45rem;
   letter-spacing: 0.05em;
   color: var(--yellow);
   text-shadow: 2px 2px 0 var(--red), 3px 3px 0 #000;

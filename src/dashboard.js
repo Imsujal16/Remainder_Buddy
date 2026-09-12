@@ -352,25 +352,27 @@ function updateWeekendCardInPlace() {
   stopLivingAtmosphere();
 
   card.innerHTML = `
-    ${scene.type === 'art' ? `
-      <div class="living-art-layer">
-        <img class="living-art-img" src="${scene.art}" style="object-position: ${scene.artPos || 'center center'};" alt="Spider-Man Living Art" />
-        <canvas id="living-canvas" class="living-canvas"></canvas>
-        <div class="sunbeam-glow"></div>
-      </div>
-    ` : `
-      <video class="cinema-video-bg" src="${scene.video}" autoplay loop muted playsinline></video>
-    `}
-    <div class="cinema-overlay"></div>
+    <div class="cinema-screen">
+      ${scene.type === 'art' ? `
+        <div class="living-art-layer">
+          <img class="living-art-img" src="${scene.art}" style="object-position: ${scene.artPos || 'center center'};" alt="Spider-Man Living Art" />
+          <canvas id="living-canvas" class="living-canvas"></canvas>
+          <div class="sunbeam-glow"></div>
+        </div>
+      ` : `
+        <video class="cinema-video-bg" src="${scene.video}" autoplay loop muted playsinline></video>
+      `}
+      <div class="cinema-overlay"></div>
 
-    <div class="cinema-header">
-      <div class="cinema-badge">${scene.badge}</div>
-      <div class="cinema-scene-indicator">
-        <span class="live-dot"></span> LIVE MOMENT
+      <div class="cinema-header">
+        <div class="cinema-badge">${scene.badge}</div>
+        <div class="cinema-scene-indicator">
+          <span class="live-dot"></span> LIVE MOMENT
+        </div>
       </div>
     </div>
 
-    <div class="cinema-footer">
+    <div class="cinema-dialogue-stage">
       <div class="cinema-glass-bubble">
         <span class="cinema-title-tag">${scene.burst}</span>
         <p class="cinema-speech-text">${scene.text}</p>
@@ -539,10 +541,9 @@ const WEEKEND_SCENES = [
     badge: "STANDBY MODE",
     burst: "CHILL OUT!",
     text: "Spider-Sense is on Standby Mode! 🍕 Sit back on a rooftop, enjoy the sunset, and recharge your web-shooters! 🕸️ ✨",
-    type: "art",
+    type: "video",
     mood: "rooftop",
-    art: "./assets/weekend/spidey_rooftop_sunset.jpg",
-    artPos: "25% 85%",
+    video: "./assets/weekend/spidey_gargoyle_sunset.mp4",
     era: "Rooftop Chill"
   },
   {
@@ -680,6 +681,24 @@ const WEEKEND_SCENES = [
     art: "./assets/weekend/spidey_sunrise_swing.jpg",
     artPos: "center 42%",
     era: "Stan Lee Marvel Tribute"
+  },
+  {
+    badge: "SUNSET PATROL",
+    burst: "CITY WATCH! 🌆",
+    text: "Perched high above the skyline watching the sunset paint the clouds. No alerts, no ringing phones — just pure peace from the highest ledge in town. 🌆 🏙️",
+    type: "video",
+    mood: "rooftop",
+    video: "./assets/weekend/spidey_gargoyle_sunset.mp4",
+    era: "Pixel Sunset Skyline"
+  },
+  {
+    badge: "THE NEXT SPIDEY",
+    burst: "WEAR THE MASK 🕷️",
+    text: "Miles looking into the glass case: 'Anyone can wear the mask. You could wear the mask.' Tomorrow we take on the world, but today we rest up, hero! 🕸️ ✨",
+    type: "video",
+    mood: "night",
+    video: "./assets/weekend/miles_suit_reflection.mp4",
+    era: "Into the Spider-Verse Suit"
   }
 ];
 
@@ -710,25 +729,27 @@ function renderTodayTab(todayR, nextUp) {
 
     return `
       <div class="cinema-card" id="cinema-weekend-card" title="Tap anywhere to THWIP to next scene!">
-        ${scene.type === 'art' ? `
-          <div class="living-art-layer">
-            <img class="living-art-img" src="${scene.art}" style="object-position: ${scene.artPos || 'center center'};" alt="Spider-Man Living Art" />
-            <canvas id="living-canvas" class="living-canvas"></canvas>
-            <div class="sunbeam-glow"></div>
-          </div>
-        ` : `
-          <video class="cinema-video-bg" src="${scene.video}" autoplay loop muted playsinline></video>
-        `}
-        <div class="cinema-overlay"></div>
+        <div class="cinema-screen">
+          ${scene.type === 'art' ? `
+            <div class="living-art-layer">
+              <img class="living-art-img" src="${scene.art}" style="object-position: ${scene.artPos || 'center center'};" alt="Spider-Man Living Art" />
+              <canvas id="living-canvas" class="living-canvas"></canvas>
+              <div class="sunbeam-glow"></div>
+            </div>
+          ` : `
+            <video class="cinema-video-bg" src="${scene.video}" autoplay loop muted playsinline></video>
+          `}
+          <div class="cinema-overlay"></div>
 
-        <div class="cinema-header">
-          <div class="cinema-badge">${scene.badge}</div>
-          <div class="cinema-scene-indicator">
-            <span class="live-dot"></span> LIVE MOMENT
+          <div class="cinema-header">
+            <div class="cinema-badge">${scene.badge}</div>
+            <div class="cinema-scene-indicator">
+              <span class="live-dot"></span> LIVE MOMENT
+            </div>
           </div>
         </div>
 
-        <div class="cinema-footer">
+        <div class="cinema-dialogue-stage">
           <div class="cinema-glass-bubble">
             <span class="cinema-title-tag">${scene.burst}</span>
             <p class="cinema-speech-text">${scene.text}</p>
