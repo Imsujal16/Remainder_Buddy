@@ -529,9 +529,10 @@ const WEEKEND_SCENES = [
     badge: "NO LECTURES",
     burst: "ALL CLEAR!",
     text: "With great weekends comes great responsibility to sleep in! 😴 J. Jonah Jameson isn't asking for photos today!",
-    type: "video",
-    mood: "night",
-    video: "./assets/weekend/miles_hoodie_chill.mp4",
+    type: "art",
+    mood: "park",
+    art: "./assets/weekend/spidey_tree_rest.jpg",
+    artPos: "70% 92%",
     era: "Daily Bugle Reference"
   },
   {
@@ -570,7 +571,7 @@ const WEEKEND_SCENES = [
     text: "No 9 AM attendance alarm today! 💤 Remember: even Peter Parker needs to rest his web-shooters once in a while!",
     type: "video",
     mood: "night",
-    video: "./assets/weekend/miles_hoodie_chill.mp4",
+    video: "./assets/weekend/miles_gwen_night.mp4",
     era: "Weekend Lie-in"
   },
 
@@ -636,9 +637,10 @@ const WEEKEND_SCENES = [
     badge: "STARK ADVICE",
     burst: "STAY GROUNDED",
     text: "Mr. Stark told me to stay grounded and be a friendly neighbourhood Spider-Man. Staying in bed until noon is about as grounded as it gets! 🛏️ ⚡",
-    type: "video",
-    mood: "night",
-    video: "./assets/weekend/miles_hoodie_chill.mp4",
+    type: "art",
+    mood: "rooftop",
+    art: "./assets/weekend/spidey_rooftop_sunset.jpg",
+    artPos: "25% 85%",
     era: "MCU Tony Stark & Peter"
   },
   {
