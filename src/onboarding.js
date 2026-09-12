@@ -251,14 +251,16 @@ function renderTimetableUploadPanel() {
     </div>
 
     <!-- File drop zone -->
-    <div id="ob-upload-zone" style="${hasFile ? 'opacity:0.6;pointer-events:none;' : ''}">
-      <div style="font-size:2rem">📁</div>
+    <div id="ob-upload-zone" class="${hasFile ? 'file-loaded' : ''}" style="${hasFile ? 'opacity:0.9;pointer-events:none;' : ''}">
+      <div class="ob-drop-icon" style="font-size:${hasFile ? '1.2rem' : '1.9rem'}">📁</div>
       <div class="ob-drop-title">
-        ${hasFile ? '✅ FILE LOADED!' : 'DROP .XLSX HERE'}
+        ${hasFile ? `✅ FILE LOADED (${_parsedSections.length} Sections)` : 'DROP .XLSX HERE'}
       </div>
-      <div class="ob-drop-sub">
-        ${hasFile ? `Found ${_parsedSections.length} section(s)` : 'or tap to browse · .xlsx / .xls'}
-      </div>
+      ${!hasFile ? `
+        <div class="ob-drop-sub">
+          or tap to browse · .xlsx / .xls
+        </div>
+      ` : ''}
       <input type="file" id="ob-file-input" accept=".xlsx,.xls" style="display:none">
     </div>
 
@@ -448,7 +450,7 @@ function renderStep(container, stepIndex) {
       <div class="action-lines"></div>
 
       <!-- Top Cinema Hero Stage -->
-      <div class="cinema-stage ${(step.isClassStep || step.isSubjectStep) ? 'compact' : ''}">
+      <div class="cinema-stage">
         <!-- Multi-layer web radar & crosshairs -->
         <div class="web-radar-ring-outer"></div>
         <div class="web-radar-ring-inner"></div>
@@ -472,40 +474,36 @@ function renderStep(container, stepIndex) {
       </div>
 
       <!-- Content Stage -->
-      <div class="content-stage ${(step.isClassStep || step.isSubjectStep) ? 'scrollable' : ''}">
-
-        <!-- Scrollable Content Body -->
-        <div class="content-body ${(step.isClassStep || step.isSubjectStep) ? 'scrollable' : ''}">
-          <!-- Dark Glass Speech Bubble with Comic Pointer -->
-          <div class="cinema-glass-speech">
-            <div class="speech-header-row">
-              <div class="spidey-title">
-                <span style="font-size:1.1rem;">🕷️</span>
-                <span>SPIDER-MAN</span>
-                <span style="background:#E8392A;color:#fff;font-size:0.65rem;padding:1px 5px;border-radius:3px;letter-spacing:0.06em;">GUIDE</span>
-              </div>
-              <div class="live-audio-pill">
-                <span class="live-dot-pulse"></span>
-                <span>LIVE VOICE</span>
-              </div>
+      <div class="content-stage">
+        <!-- Dark Glass Speech Bubble with Comic Pointer -->
+        <div class="cinema-glass-speech">
+          <div class="speech-header-row">
+            <div class="spidey-title">
+              <span style="font-size:1.1rem;">🕷️</span>
+              <span>SPIDER-MAN</span>
+              <span style="background:#E8392A;color:#fff;font-size:0.65rem;padding:1px 5px;border-radius:3px;letter-spacing:0.06em;">GUIDE</span>
             </div>
-
-            <div class="bubble-body-text bubble-text-target"></div>
-
-            <button class="replay-btn-small" id="ob-replay-voice" title="Replay Spidey's voiceover">
-              <span>🔄</span> REPLAY
-            </button>
+            <div class="live-audio-pill">
+              <span class="live-dot-pulse"></span>
+              <span>LIVE VOICE</span>
+            </div>
           </div>
 
-          <!-- Install instructions -->
-          ${step.isInstallStep ? renderInstallPanel() : ''}
+          <div class="bubble-body-text bubble-text-target"></div>
 
-          <!-- Timetable upload + section picker -->
-          ${step.isClassStep ? renderTimetableUploadPanel() : ''}
-
-          <!-- Subject selection -->
-          ${step.isSubjectStep ? renderSubjectPickerPanel() : ''}
+          <button class="replay-btn-small" id="ob-replay-voice" title="Replay Spidey's voiceover">
+            <span>🔄</span> REPLAY
+          </button>
         </div>
+
+        <!-- Install instructions -->
+        ${step.isInstallStep ? renderInstallPanel() : ''}
+
+        <!-- Timetable upload + section picker -->
+        ${step.isClassStep ? renderTimetableUploadPanel() : ''}
+
+        <!-- Subject selection -->
+        ${step.isSubjectStep ? renderSubjectPickerPanel() : ''}
 
         <!-- Cinema Bottom Dock (Milestones + CTA) -->
         <div class="cinema-bottom-dock">
