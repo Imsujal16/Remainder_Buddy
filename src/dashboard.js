@@ -682,7 +682,7 @@ const WEEKEND_SCENES = [
     type: "art",
     mood: "rooftop",
     art: "./assets/weekend/spidey_rooftop_sunset.jpg",
-    artPos: "25% 85%",
+    artPos: "38% 65%",
     era: "MCU Tony Stark & Peter"
   },
   {
@@ -750,7 +750,7 @@ const WEEKEND_SCENES = [
     type: "art",
     mood: "rooftop",
     art: "./assets/weekend/spidey_phone_chill.jpg",
-    artPos: "center 25%",
+    artPos: "center 52%",
     era: "Modern Peter Parker"
   },
   {
@@ -770,7 +770,7 @@ const WEEKEND_SCENES = [
     type: "art",
     mood: "morning",
     art: "./assets/weekend/spidey_paper_read.jpg",
-    artPos: "center 35%",
+    artPos: "72% 65%",
     era: "Classic Bugle Days"
   },
   {
@@ -820,7 +820,7 @@ const WEEKEND_SCENES = [
     type: "art",
     mood: "park",
     art: "./assets/weekend/spidey_kite_field.jpg",
-    artPos: "center 70%",
+    artPos: "center 82%",
     era: "Meadow Peace"
   },
   {
@@ -830,7 +830,7 @@ const WEEKEND_SCENES = [
     type: "art",
     mood: "park",
     art: "./assets/weekend/spidey_ancient_tree.jpg",
-    artPos: "center 80%",
+    artPos: "center 74%",
     era: "Central Park Sanctuary"
   },
   {
@@ -880,7 +880,7 @@ const WEEKEND_SCENES = [
     type: "art",
     mood: "sunset",
     art: "./assets/weekend/spidey_wall_sunset.jpg",
-    artPos: "center 35%",
+    artPos: "45% 72%",
     era: "Golden Horizon"
   },
   {
@@ -900,7 +900,7 @@ const WEEKEND_SCENES = [
     type: "art",
     mood: "morning",
     art: "./assets/weekend/spidey_taxi_roof.jpg",
-    artPos: "center 35%",
+    artPos: "center 58%",
     era: "Spidey Street Style"
   },
   {
@@ -910,7 +910,7 @@ const WEEKEND_SCENES = [
     type: "art",
     mood: "water",
     art: "./assets/weekend/spidey_venice_canal.jpg",
-    artPos: "center 25%",
+    artPos: "35% 62%",
     era: "Far From Home Europe Trip"
   },
   {
@@ -920,7 +920,7 @@ const WEEKEND_SCENES = [
     type: "art",
     mood: "morning",
     art: "./assets/weekend/spidey_tightrope_arch.jpg",
-    artPos: "center 30%",
+    artPos: "68% 48%",
     era: "European Vacation"
   },
   {
