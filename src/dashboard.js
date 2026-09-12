@@ -411,18 +411,25 @@ function initLivingAtmosphere(mood) {
   canvas.height = rect.height || 490;
 
   livingParticles = [];
-  const count = mood === 'park' ? 24 : 28;
+  const count = (mood === 'park' || mood === 'flower') ? 26 : 28;
   for (let i = 0; i < count; i++) {
+    let pType = 'mote';
+    if (mood === 'park') pType = 'leaf';
+    else if (mood === 'rooftop' || mood === 'sunset') pType = 'spark';
+    else if (mood === 'flower') pType = 'petal';
+    else if (mood === 'water') pType = 'shimmer';
+    else if (mood === 'night') pType = 'star';
+
     livingParticles.push({
       x: Math.random() * canvas.width,
       y: Math.random() * canvas.height,
       size: Math.random() * 4.5 + 2,
-      vx: (Math.random() - 0.5) * 0.8 - (mood === 'park' ? 0.7 : 0),
-      vy: mood === 'park' ? Math.random() * 1.3 + 0.6 : (Math.random() - 0.7) * 1.1,
+      vx: (Math.random() - 0.5) * 0.8 - (pType === 'leaf' || pType === 'petal' ? 0.7 : 0),
+      vy: (pType === 'leaf' || pType === 'petal') ? Math.random() * 1.3 + 0.6 : (Math.random() - 0.7) * 1.1,
       rot: Math.random() * Math.PI * 2,
       vrot: (Math.random() - 0.5) * 0.06,
       alpha: Math.random() * 0.6 + 0.35,
-      type: mood === 'park' ? 'leaf' : (mood === 'rooftop' ? 'spark' : 'mote')
+      type: pType
     });
   }
 
@@ -453,15 +460,36 @@ function initLivingAtmosphere(mood) {
         ctx.strokeStyle = '#3e701a';
         ctx.lineWidth = 0.6;
         ctx.stroke();
+      } else if (p.type === 'petal') {
+        ctx.fillStyle = '#ff77aa';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size * 1.4, p.size * 0.8, 0, 0, Math.PI * 2);
+        ctx.fill();
       } else if (p.type === 'spark') {
-        ctx.fillStyle = '#ffcc44';
-        ctx.shadowColor = '#ffaa00';
+        ctx.fillStyle = '#ffbb33';
+        ctx.shadowColor = '#ff8800';
         ctx.shadowBlur = 6;
         ctx.beginPath();
         ctx.arc(0, 0, p.size * 0.8, 0, Math.PI * 2);
         ctx.fill();
+      } else if (p.type === 'shimmer') {
+        ctx.fillStyle = '#77eeff';
+        ctx.shadowColor = '#00ccff';
+        ctx.shadowBlur = 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.type === 'star') {
+        ctx.fillStyle = '#cc88ff';
+        ctx.shadowColor = '#9944ff';
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.7, 0, Math.PI * 2);
+        ctx.fill();
       } else {
         ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#ffffff';
+        ctx.shadowBlur = 3;
         ctx.beginPath();
         ctx.arc(0, 0, p.size * 0.6, 0, Math.PI * 2);
         ctx.fill();
@@ -712,6 +740,248 @@ const WEEKEND_SCENES = [
     mood: "night",
     video: "./assets/weekend/miles_suit_reflection.mp4",
     era: "Into the Spider-Verse Suit"
+  },
+
+  // ── 24 Brand-New Spider-Man Living Art Cinemagraphs ──
+  {
+    badge: "CHILL PATROL",
+    burst: "SCROLLING SPIDEY 📱",
+    text: "Zero distress calls on the police scanner and Aunt May just sent a funny cat meme. 📱 ☕ Sit back, kick your legs over the ledge, and enjoy the morning scroll!",
+    type: "art",
+    mood: "rooftop",
+    art: "./assets/weekend/spidey_phone_chill.jpg",
+    artPos: "center 25%",
+    era: "Modern Peter Parker"
+  },
+  {
+    badge: "GREATEST MOMENT",
+    burst: "CAREFUL, HE'S A HERO! 🚆",
+    text: "You held the train of this week together with sheer willpower and web-lines. 🚆 🕸️ Time to let the city carry you for a change — rest up, champion!",
+    type: "art",
+    mood: "morning",
+    art: "./assets/weekend/spidey_train_hero.jpg",
+    artPos: "center 45%",
+    era: "Raimi Spider-Man 2 Classic"
+  },
+  {
+    badge: "DAILY BUGLE",
+    burst: "HEADLINE: HERO RESTS! 📰",
+    text: "Jonah Jameson wrote: 'SPIDER-MAN TAKES THE DAY OFF!' 📰 For once, Jameson got something right. Coffee in hand, feet up, enjoying the weekend headlines.",
+    type: "art",
+    mood: "morning",
+    art: "./assets/weekend/spidey_paper_read.jpg",
+    artPos: "center 35%",
+    era: "Classic Bugle Days"
+  },
+  {
+    badge: "WEB HAMMOCK",
+    burst: "HAMMOCK TIME! 🕸️",
+    text: "Engineered with high-tensile web-fluid for maximum nap support between two fire escapes! 😴 ☀️ No alarms, no assignments — just pure weekend hammock bliss.",
+    type: "art",
+    mood: "rooftop",
+    art: "./assets/weekend/spidey_web_hammock.jpg",
+    artPos: "center 40%",
+    era: "Peter's Web Hacks"
+  },
+  {
+    badge: "RIVER RETREAT",
+    burst: "WOODLAND SPLASH 🌊",
+    text: "Even spider-suits are 100% waterproof! 🌲 🌊 Dipping into cool river currents far from city traffic. Nature's ultimate hero reset button.",
+    type: "art",
+    mood: "water",
+    art: "./assets/weekend/spidey_river_swim.jpg",
+    artPos: "center 45%",
+    era: "Nature Chill Vibe"
+  },
+  {
+    badge: "FREELANCE PETER",
+    burst: "GOLDEN HOUR SHOT 📸",
+    text: "No villain photos today — Peter is just capturing the golden sea breeze on 35mm film! 📷 🌊 Taking your sweet time to see the world's beauty.",
+    type: "art",
+    mood: "park",
+    art: "./assets/weekend/spidey_tree_camera.jpg",
+    artPos: "center 40%",
+    era: "Bugle Photographer Peter"
+  },
+  {
+    badge: "FLOWER POWER",
+    burst: "SPRING MEDITATION 🌸",
+    text: "Surrounded by blooming roses and sweet spring breezes. 🌺 🐝 Your Spider-Sense detects zero homework threats within a 5-mile radius. Inhale peace, exhale stress!",
+    type: "art",
+    mood: "flower",
+    art: "./assets/weekend/spidey_flower_garden.jpg",
+    artPos: "center 30%",
+    era: "Comic Flower Rest"
+  },
+  {
+    badge: "KITE IN THE WIND",
+    burst: "SUMMER MEADOW 🪁",
+    text: "Watching a lone kite dance in the gentle summer breeze. 🪁 ☁️ Peter Parker knows that the best superpower on a Sunday is doing absolutely nothing at all.",
+    type: "art",
+    mood: "park",
+    art: "./assets/weekend/spidey_kite_field.jpg",
+    artPos: "center 70%",
+    era: "Meadow Peace"
+  },
+  {
+    badge: "ROOTS & REST",
+    burst: "ANCIENT SHADE 🌳",
+    text: "Sheltered by the roots of a hundred-year-old tree as the city hums peacefully across the lake. 🍃 🏙️ Today, take deep roots and refill your energy reservoir.",
+    type: "art",
+    mood: "park",
+    art: "./assets/weekend/spidey_ancient_tree.jpg",
+    artPos: "center 80%",
+    era: "Central Park Sanctuary"
+  },
+  {
+    badge: "SPIDER-VERSE SUNSET",
+    burst: "YOU'RE NOT ALONE 🌅",
+    text: "Miles & Gwen watching the setting sun together: 'In every universe, the hero finds their rhythm.' 🌇 👟 Breathe easy, hero — tomorrow is another great chapter.",
+    type: "art",
+    mood: "sunset",
+    art: "./assets/weekend/spidey_miles_gwen_sunset.jpg",
+    artPos: "center 38%",
+    era: "Across the Spider-Verse Sunset"
+  },
+  {
+    badge: "SUNDAY SWING",
+    burst: "FIFTH AVENUE BREEZE 🚕",
+    text: "Sailing down Fifth Avenue on a single web-line just for the pure thrill of the wind! 🏙️ 🕸️ No villains, no rush — just pure weekend flight!",
+    type: "art",
+    mood: "morning",
+    art: "./assets/weekend/spidey_5th_ave_swing.jpg",
+    artPos: "center 35%",
+    era: "NYC Classic Swing"
+  },
+  {
+    badge: "NEON METROPOLIS",
+    burst: "CYBERPUNK NIGHTS 🌃",
+    text: "Diving through glowing neon reflections in the midnight city! 🌌 ⚡ When the sun goes down on the weekend, the city lights turn on a world of adventure.",
+    type: "art",
+    mood: "night",
+    art: "./assets/weekend/spidey_neon_city_night.jpg",
+    artPos: "center 40%",
+    era: "Spider-Verse Midnight"
+  },
+  {
+    badge: "TOWERING SUNSET",
+    burst: "KING OF QUEENS 👑",
+    text: "Standing tall above the clouds as golden hour bathes the skyline in warm honey. 🌇 ✨ Look how far you've come this semester — you've got every reason to stand proud!",
+    type: "art",
+    mood: "sunset",
+    art: "./assets/weekend/spidey_spire_sunset.jpg",
+    artPos: "center 25%",
+    era: "PS4 / PS5 Spidey Sunset"
+  },
+  {
+    badge: "GLASS SKYLINE",
+    burst: "WALL-CRAWLER GOLD 🌆",
+    text: "Stuck to the 80th floor glass watching the horizon turn amber. 🏙️ 🕸️ The best view in New York is completely free when you've got sticky fingers!",
+    type: "art",
+    mood: "sunset",
+    art: "./assets/weekend/spidey_wall_sunset.jpg",
+    artPos: "center 35%",
+    era: "Golden Horizon"
+  },
+  {
+    badge: "ROOFTOP ROOTS",
+    burst: "WOODEN TOWER FLIGHT 🕊️",
+    text: "Weaving around classic cedar water towers while pigeons flap in the sunset glow. 🕊️ 🌇 Real New York character for a real neighborhood hero!",
+    type: "art",
+    mood: "sunset",
+    art: "./assets/weekend/spidey_water_tower.jpg",
+    artPos: "center 30%",
+    era: "Classic Marvel Comics 1980s"
+  },
+  {
+    badge: "FREE RIDE",
+    burst: "TOP OF THE CAB! 🚖",
+    text: "Why pay fare when the roof has the best breeze in Manhattan? 🚖 🕶️ Hitching a slow ride down Broadway with zero schedule to keep!",
+    type: "art",
+    mood: "morning",
+    art: "./assets/weekend/spidey_taxi_roof.jpg",
+    artPos: "center 35%",
+    era: "Spidey Street Style"
+  },
+  {
+    badge: "FAR FROM HOME",
+    burst: "VENICE GETAWAY! 🛶",
+    text: "Slingshotting over Venetian canals with the seagulls! 🇮🇹 🍕 Even European vacations can't stop Spider-Man from finding the best gelato in town.",
+    type: "art",
+    mood: "water",
+    art: "./assets/weekend/spidey_venice_canal.jpg",
+    artPos: "center 25%",
+    era: "Far From Home Europe Trip"
+  },
+  {
+    badge: "EURO ARCHWAYS",
+    burst: "BALANCING ACT 🎪",
+    text: "Life is all about balance: study hard during the week, balance on a web-line and chill all weekend! 🎪 ☀️ Enjoy the sunny Italian vistas!",
+    type: "art",
+    mood: "morning",
+    art: "./assets/weekend/spidey_tightrope_arch.jpg",
+    artPos: "center 30%",
+    era: "European Vacation"
+  },
+  {
+    badge: "GRATEFUL UNIVERSE",
+    burst: "A SIMPLE LIFE 🌾",
+    text: "In a universe where the battle is won and Peter sits peacefully on the farmhouse porch. 🌾 🕊️ Sometimes the greatest heroism is enjoying the simple, quiet life.",
+    type: "art",
+    mood: "park",
+    art: "./assets/weekend/spidey_farm_grateful.jpg",
+    artPos: "center 35%",
+    era: "Bosslogic Grateful Universe"
+  },
+  {
+    badge: "GHIBLI DREAMS",
+    burst: "ROLLING MEADOWS 🍃",
+    text: "If Hayao Miyazaki drew Spider-Man: sweeping emerald hills, roaring wind, and endless summer skies! 🍃 ☁️ Take flight into a world of pure imagination.",
+    type: "art",
+    mood: "park",
+    art: "./assets/weekend/spidey_ghibli_hills.jpg",
+    artPos: "center 30%",
+    era: "Ghibli Spider-Man Tribute"
+  },
+  {
+    badge: "SUNBURST SWING",
+    burst: "HIGH-FLYING GLORY ☀️",
+    text: "Caught right in the blinding brilliance of mid-day sun between glass towers! ☀️ 🏙️ Pure kinetic joy — recharge your spirit with maximum optimism!",
+    type: "art",
+    mood: "morning",
+    art: "./assets/weekend/spidey_sunburst_skyscrapers.jpg",
+    artPos: "center 30%",
+    era: "Cinematic 8K Spidey"
+  },
+  {
+    badge: "CLOUD WATCHER",
+    burst: "DRIFTING CLOUDS ☁️",
+    text: "Satchel tossed on a branch, watching giant cotton clouds drift across the azure blue. ☁️ 🌳 Don't rush through life — pause and watch the clouds reshape themselves.",
+    type: "art",
+    mood: "park",
+    art: "./assets/weekend/spidey_cloud_watcher.jpg",
+    artPos: "center 40%",
+    era: "Anime Chill Spidey"
+  },
+  {
+    badge: "BRAND NEW DAY",
+    burst: "THROUGH THE SMOKE 🔥",
+    text: "No matter how thick the smoke gets, the spider always rises. 🔥 🕸️ Shake off the dust from this week — you're built stronger than any trial.",
+    type: "art",
+    mood: "sunset",
+    art: "./assets/weekend/spidey_brand_new_day_smoke.jpg",
+    artPos: "center 45%",
+    era: "Brand New Day Arc"
+  },
+  {
+    badge: "MEADOW SUNSHINE",
+    burst: "BUTTERCUP DREAMS 🌼",
+    text: "Lenses reflecting drifting summer clouds and golden buttercups. 🌼 ☀️ Spider-Sense is calibrated to pure bliss. Close your eyes and soak up the sunshine, hero!",
+    type: "art",
+    mood: "park",
+    art: "./assets/weekend/spidey_meadow_reflection.jpg",
+    artPos: "center 35%",
+    era: "Meadow Reflection Close-up"
   }
 ];
 

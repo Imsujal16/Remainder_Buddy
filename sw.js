@@ -18,7 +18,7 @@
  */
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME = 'thwip-v179';
+const CACHE_NAME = 'thwip-v180';
 
 
 
@@ -67,6 +67,30 @@ const ASSETS_CACHE = [
   './assets/weekend/spidey_rooftop_sunset.jpg',
   './assets/weekend/spidey_sunrise_swing.jpg',
   './assets/weekend/spidey_arch_stroll.jpg',
+  './assets/weekend/spidey_phone_chill.jpg',
+  './assets/weekend/spidey_train_hero.jpg',
+  './assets/weekend/spidey_paper_read.jpg',
+  './assets/weekend/spidey_web_hammock.jpg',
+  './assets/weekend/spidey_river_swim.jpg',
+  './assets/weekend/spidey_tree_camera.jpg',
+  './assets/weekend/spidey_flower_garden.jpg',
+  './assets/weekend/spidey_kite_field.jpg',
+  './assets/weekend/spidey_ancient_tree.jpg',
+  './assets/weekend/spidey_miles_gwen_sunset.jpg',
+  './assets/weekend/spidey_5th_ave_swing.jpg',
+  './assets/weekend/spidey_neon_city_night.jpg',
+  './assets/weekend/spidey_spire_sunset.jpg',
+  './assets/weekend/spidey_wall_sunset.jpg',
+  './assets/weekend/spidey_water_tower.jpg',
+  './assets/weekend/spidey_taxi_roof.jpg',
+  './assets/weekend/spidey_venice_canal.jpg',
+  './assets/weekend/spidey_tightrope_arch.jpg',
+  './assets/weekend/spidey_farm_grateful.jpg',
+  './assets/weekend/spidey_ghibli_hills.jpg',
+  './assets/weekend/spidey_sunburst_skyscrapers.jpg',
+  './assets/weekend/spidey_cloud_watcher.jpg',
+  './assets/weekend/spidey_brand_new_day_smoke.jpg',
+  './assets/weekend/spidey_meadow_reflection.jpg',
   // External CDN URLs intentionally excluded from pre-cache:
   // - SheetJS is lazy-loaded on demand (only needed when user uploads a file)
   // - Google Fonts loads from browser cache naturally after first visit
