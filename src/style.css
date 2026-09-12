@@ -1970,31 +1970,3 @@ h3, .h3 {
   z-index: 2;
 }
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-   TAB-SPECIFIC COMIC INTEL GUIDE
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
-.tab-intel-btn {
-  font-family: 'Bangers', cursive;
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.75);
-  border: 1.5px solid rgba(255, 255, 255, 0.25);
-  padding: 4px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.4);
-  white-space: nowrap;
-  transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.tab-intel-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-  transform: translateY(-1px);
-}
-.tab-intel-btn:active {
-  transform: translateY(1px);
-}
-
