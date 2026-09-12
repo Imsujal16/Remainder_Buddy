@@ -145,18 +145,24 @@ function render() {
   // Dynamic spiderwebs & animated crawling spiders on bottom nav
   initNavSpiderWeb();
 
-  // Trigger living atmosphere if on weekend today tab with living art
+  // Unified Weekend Cinema Lifecycle
   const isWeekendNow = today.getDay() === 0 || today.getDay() === 6 || window.__FORCE_WEEKEND__ || window.location.hash.includes('weekend');
-  if (state.activeTab === 'today' && isWeekendNow && weekendMediaType === 'living_art') {
+  if (state.activeTab === 'today' && isWeekendNow) {
     if (weekendIndex === -1 || weekendIndex >= WEEKEND_SCENES.length) {
       weekendIndex = Math.floor(Math.random() * WEEKEND_SCENES.length);
     }
     const activeScene = WEEKEND_SCENES[weekendIndex];
-    setTimeout(() => {
-      initLivingAtmosphere(activeScene.mood);
-    }, 60);
+    if (activeScene && activeScene.type === 'art') {
+      setTimeout(() => {
+        initLivingAtmosphere(activeScene.mood);
+      }, 60);
+    } else {
+      stopLivingAtmosphere();
+    }
+    startWeekendAutoRotate();
   } else {
     stopLivingAtmosphere();
+    stopWeekendAutoRotate();
   }
 }
 
@@ -268,12 +274,12 @@ function renderHeroHotline() {
 }
 
 /* ══════════════════════════════════════════════════════════
-   WEEKEND CINEMATIC LIVING HERO ENGINE (OPTION B)
+   WEEKEND CINEMATIC LIVING HERO ENGINE (UNIFIED PLAYLIST)
    ══════════════════════════════════════════════════════════ */
 let weekendIndex = -1;
-let weekendMediaType = 'living_art'; // 'living_art' | 'video'
 let livingCanvasAnimId = null;
 let livingParticles = [];
+let weekendAutoRotateTimer = null;
 
 function playThwipSound() {
   if (isNavSoundMuted()) return;
@@ -309,6 +315,73 @@ function stopLivingAtmosphere() {
   if (livingCanvasAnimId) {
     cancelAnimationFrame(livingCanvasAnimId);
     livingCanvasAnimId = null;
+  }
+}
+
+function stopWeekendAutoRotate() {
+  if (weekendAutoRotateTimer) {
+    clearTimeout(weekendAutoRotateTimer);
+    weekendAutoRotateTimer = null;
+  }
+}
+
+function startWeekendAutoRotate() {
+  stopWeekendAutoRotate();
+  weekendAutoRotateTimer = setTimeout(() => {
+    const today = new Date();
+    const isWeekend = today.getDay() === 0 || today.getDay() === 6 || window.__FORCE_WEEKEND__ || window.location.hash.includes('weekend');
+    if (state.activeTab === 'today' && isWeekend) {
+      advanceWeekendScene(false);
+    }
+  }, 10000); // Automatically rotates scene every 10 seconds
+}
+
+function advanceWeekendScene(withSound = false) {
+  if (withSound) playThwipSound();
+  weekendIndex = (weekendIndex + 1) % WEEKEND_SCENES.length;
+  updateWeekendCardInPlace();
+  startWeekendAutoRotate();
+}
+
+function updateWeekendCardInPlace() {
+  const card = document.getElementById('cinema-weekend-card');
+  if (!card) return;
+  const scene = WEEKEND_SCENES[weekendIndex];
+  if (!scene) return;
+
+  stopLivingAtmosphere();
+
+  card.innerHTML = `
+    ${scene.type === 'art' ? `
+      <div class="living-art-layer">
+        <img class="living-art-img" src="${scene.art}" style="object-position: ${scene.artPos || 'center center'};" alt="Spider-Man Living Art" />
+        <canvas id="living-canvas" class="living-canvas"></canvas>
+        <div class="sunbeam-glow"></div>
+      </div>
+    ` : `
+      <video class="cinema-video-bg" src="${scene.video}" autoplay loop muted playsinline></video>
+    `}
+    <div class="cinema-overlay"></div>
+
+    <div class="cinema-header">
+      <div class="cinema-badge">${scene.badge}</div>
+      <div class="cinema-scene-indicator">
+        <span class="live-dot"></span> LIVE MOMENT
+      </div>
+    </div>
+
+    <div class="cinema-footer">
+      <div class="cinema-glass-bubble">
+        <span class="cinema-title-tag">${scene.burst}</span>
+        <p class="cinema-speech-text">${scene.text}</p>
+      </div>
+    </div>
+  `;
+
+  if (scene.type === 'art') {
+    setTimeout(() => {
+      initLivingAtmosphere(scene.mood);
+    }, 50);
   }
 }
 
@@ -390,19 +463,18 @@ const WEEKEND_SCENES = [
     badge: "FRESH START",
     burst: "BRAND NEW DAY!",
     text: "Every morning is a chance to start fresh, hero. No matter how heavy the weight felt yesterday, take a deep breath today — you've got this. 🌅 🕸️",
+    type: "art",
     mood: "morning",
     art: "./assets/weekend/spidey_sunrise_swing.jpg",
     artPos: "center 42%",
-    video: "./assets/weekend/miles_leap_of_faith.mp4",
     era: "Brand New Day Comic Arc"
   },
   {
     badge: "RISE AGAIN",
     burst: "KEEP GOING!",
     text: "Peter Parker gets knocked down a thousand times, but he always gets back up. Use today to rest, recharge, and prepare to face tomorrow with a smile! ❤️ 🕷️",
-    mood: "park",
-    art: "./assets/weekend/spidey_tree_rest.jpg",
-    artPos: "70% 92%",
+    type: "video",
+    mood: "rooftop",
     video: "./assets/weekend/spidey_90s_animated.mp4",
     era: "Classic Peter Parker Lore"
   },
@@ -410,19 +482,18 @@ const WEEKEND_SCENES = [
     badge: "HEART OF GOLD",
     burst: "AUNT MAY'S HOPE",
     text: "No matter how tough life gets, Aunt May always taught us that kindness and hope win in the end. Take it easy today, you're doing amazing! ☕ ❤️",
+    type: "art",
     mood: "morning",
     art: "./assets/weekend/spidey_arch_stroll.jpg",
     artPos: "center 88%",
-    video: "./assets/weekend/miles_gwen_night.mp4",
     era: "Aunt May's Wisdom"
   },
   {
     badge: "ROOFTOP REFLECTION",
     burst: "HERO'S HEART",
     text: "Looking out over the city lights at night... even when you feel alone in the struggle, remember there's a hero inside you fighting for your dreams. ✨ 🌆",
-    mood: "rooftop",
-    art: "./assets/weekend/spidey_rooftop_sunset.jpg",
-    artPos: "25% 85%",
+    type: "video",
+    mood: "night",
     video: "./assets/weekend/miles_gwen_night.mp4",
     era: "Spider-Man PS4 / Comic"
   },
@@ -430,9 +501,8 @@ const WEEKEND_SCENES = [
     badge: "STAY STRONG",
     burst: "NEVER GIVE UP!",
     text: "Some days are heavy, but every sunset brings the promise of a Brand New Day. Rest your suit today, champ — you've earned every second of it! 🕸️ 🌅",
+    type: "video",
     mood: "rooftop",
-    art: "./assets/weekend/spidey_rooftop_sunset.jpg",
-    artPos: "25% 85%",
     video: "./assets/weekend/tasm_bridge.mp4",
     era: "Peter Parker Motivation"
   },
@@ -440,19 +510,18 @@ const WEEKEND_SCENES = [
     badge: "HERO REST DAY",
     burst: "WEEKEND!!",
     text: "No classes today, hero! Aunt May is making hot pancakes 🥞 — go catch some Z's or stop a bank heist! Your call. 🕷️",
-    mood: "morning",
+    type: "art",
+    mood: "park",
     art: "./assets/weekend/spidey_tree_rest.jpg",
     artPos: "70% 92%",
-    video: "./assets/weekend/spidey_90s_animated.mp4",
     era: "Classic Spidey Humor"
   },
   {
     badge: "SPIDEY TIME",
     burst: "THWIP!",
     text: "Zero lectures scheduled today! Time to web-sling through Queens, grab a slice of pizza 🍕, and hang out with Ned!",
+    type: "video",
     mood: "morning",
-    art: "./assets/weekend/spidey_sunrise_swing.jpg",
-    artPos: "center 42%",
     video: "./assets/weekend/miles_leap_of_faith.mp4",
     era: "MCU Peter & Ned"
   },
@@ -460,49 +529,47 @@ const WEEKEND_SCENES = [
     badge: "NO LECTURES",
     burst: "ALL CLEAR!",
     text: "With great weekends comes great responsibility to sleep in! 😴 J. Jonah Jameson isn't asking for photos today!",
-    mood: "park",
-    art: "./assets/weekend/spidey_tree_rest.jpg",
-    artPos: "70% 92%",
-    video: "./assets/weekend/spidey_90s_animated.mp4",
+    type: "video",
+    mood: "night",
+    video: "./assets/weekend/miles_hoodie_chill.mp4",
     era: "Daily Bugle Reference"
   },
   {
     badge: "STANDBY MODE",
     burst: "CHILL OUT!",
     text: "Spider-Sense is on Standby Mode! 🍕 Sit back on a rooftop, enjoy the sunset, and recharge your web-shooters! 🕸️ ✨",
+    type: "art",
     mood: "rooftop",
     art: "./assets/weekend/spidey_rooftop_sunset.jpg",
     artPos: "25% 85%",
-    video: "./assets/weekend/tasm_bridge.mp4",
     era: "Rooftop Chill"
   },
   {
     badge: "FREE TIME",
     burst: "POW!",
     text: "No pop quizzes, no professor lectures! 📚 Even Spider-Man takes a break from saving the city on weekends!",
+    type: "art",
     mood: "park",
     art: "./assets/weekend/spidey_arch_stroll.jpg",
     artPos: "center 88%",
-    video: "./assets/weekend/miles_hoodie_chill.mp4",
     era: "College Spidey Life"
   },
   {
     badge: "RELAX MODE",
     burst: "NO ALERTS!",
     text: "Spider-Sense detects 0% homework and 100% relaxation vibes! Go catch up on sleep and comic books, hero! 🕸️ 💤",
+    type: "art",
     mood: "park",
     art: "./assets/weekend/spidey_tree_rest.jpg",
     artPos: "70% 92%",
-    video: "./assets/weekend/miles_gwen_night.mp4",
     era: "Comic Geek Vibe"
   },
   {
     badge: "ZERO ALARMS",
     burst: "SWEET DREAMS!",
     text: "No 9 AM attendance alarm today! 💤 Remember: even Peter Parker needs to rest his web-shooters once in a while!",
-    mood: "morning",
-    art: "./assets/weekend/spidey_tree_rest.jpg",
-    artPos: "70% 92%",
+    type: "video",
+    mood: "night",
     video: "./assets/weekend/miles_hoodie_chill.mp4",
     era: "Weekend Lie-in"
   },
@@ -512,9 +579,8 @@ const WEEKEND_SCENES = [
     badge: "JOE'S PIZZA",
     burst: "PIZZA TIME! 🍕",
     text: "Pizza time! Joe's Pizza is 8 blocks away and there's a 29-minute guarantee. Kick back, hero — you're strictly off the clock today! 🍕 📦",
+    type: "video",
     mood: "rooftop",
-    art: "./assets/weekend/spidey_rooftop_sunset.jpg",
-    artPos: "25% 85%",
     video: "./assets/weekend/spidey_90s_animated.mp4",
     era: "Raimi / Spider-Man 2"
   },
@@ -522,39 +588,38 @@ const WEEKEND_SCENES = [
     badge: "UNCLE BEN'S RULE",
     burst: "BEN'S WISDOM",
     text: "Uncle Ben always said, 'With great power comes great responsibility.' But even Uncle Ben would tell you to sleep in and finish Aunt May's wheatcakes! 🥞 ✨",
+    type: "art",
     mood: "morning",
     art: "./assets/weekend/spidey_tree_rest.jpg",
     artPos: "70% 92%",
-    video: "./assets/weekend/spidey_90s_animated.mp4",
     era: "Classic Uncle Ben"
   },
   {
     badge: "SUNDAY STRUT",
     burst: "RAINDROPS! 🎶",
     text: "Raindrops keep fallin' on my head... 🎶 Strutting down Broadway with an ice cream cone and zero attendance stress. Today is completely yours! 🍦 🕶️",
+    type: "art",
     mood: "park",
     art: "./assets/weekend/spidey_arch_stroll.jpg",
     artPos: "center 88%",
-    video: "./assets/weekend/miles_hoodie_chill.mp4",
     era: "Raimi Spider-Man 2 Strut"
   },
   {
     badge: "SUIT AI ONLINE",
     burst: "KAREN'S PROTOCOL",
     text: "Hey Karen, what's on the timetable today? 'Zero classes detected, Peter. Initiating Extreme Nap Protocol.' Copy that, suit lady! 🛋️ 😴",
+    type: "art",
     mood: "morning",
     art: "./assets/weekend/spidey_sunrise_swing.jpg",
     artPos: "center 42%",
-    video: "./assets/weekend/miles_leap_of_faith.mp4",
     era: "MCU Homecoming Suit AI"
   },
   {
     badge: "LEAP OF FAITH",
     burst: "WHAT'S UP DANGER",
     text: "When will I know I'm ready? You won't. It's a leap of faith. But today, the only leap you need to take is onto the couch with a bucket of popcorn! 🍿 👟",
+    type: "video",
     mood: "night",
-    art: "./assets/weekend/spidey_rooftop_sunset.jpg",
-    artPos: "25% 85%",
     video: "./assets/weekend/miles_leap_of_faith.mp4",
     era: "Into the Spider-Verse"
   },
@@ -562,9 +627,8 @@ const WEEKEND_SCENES = [
     badge: "SPIDER-VERSE NIGHT",
     burst: "TWO SPIDEYS 🌆",
     text: "Miles & Gwen sitting upside-down looking at the skyline: 'In every universe, the hero needs a Sunday reset.' Let the world wait today! 🌌 🕸️",
+    type: "video",
     mood: "night",
-    art: "./assets/weekend/spidey_rooftop_sunset.jpg",
-    artPos: "25% 85%",
     video: "./assets/weekend/miles_gwen_night.mp4",
     era: "Across the Spider-Verse"
   },
@@ -572,9 +636,8 @@ const WEEKEND_SCENES = [
     badge: "STARK ADVICE",
     burst: "STAY GROUNDED",
     text: "Mr. Stark told me to stay grounded and be a friendly neighbourhood Spider-Man. Staying in bed until noon is about as grounded as it gets! 🛏️ ⚡",
-    mood: "morning",
-    art: "./assets/weekend/spidey_tree_rest.jpg",
-    artPos: "70% 92%",
+    type: "video",
+    mood: "night",
     video: "./assets/weekend/miles_hoodie_chill.mp4",
     era: "MCU Tony Stark & Peter"
   },
@@ -582,19 +645,18 @@ const WEEKEND_SCENES = [
     badge: "TASM ROOFTOP",
     burst: "JUST PETER 🌳",
     text: "You're Spider-Man, and you love it! But today, you're just Peter Parker taking a well-deserved breather under the trees with a kite in the wind. 🪁 🌳",
+    type: "art",
     mood: "park",
     art: "./assets/weekend/spidey_tree_rest.jpg",
     artPos: "70% 92%",
-    video: "./assets/weekend/tasm_bridge.mp4",
     era: "TASM Garfield Era"
   },
   {
     badge: "HAPPY HOGAN",
     burst: "DON'T DO IT! 📱",
     text: "Happy Hogan is calling: 'Kid, don't do anything I would do, and definitely don't do anything I wouldn't do. Just enjoy your weekend.' 📱 🍕",
+    type: "video",
     mood: "rooftop",
-    art: "./assets/weekend/spidey_sunrise_swing.jpg",
-    artPos: "center 42%",
     video: "./assets/weekend/tasm_bridge.mp4",
     era: "MCU Happy Hogan"
   },
@@ -602,9 +664,8 @@ const WEEKEND_SCENES = [
     badge: "JACKPOT!",
     burst: "FACE IT, TIGER! 🎰",
     text: "Face it, Tiger... you just hit the jackpot! 🎰 48 hours of pure freedom, zero professors, and unlimited video games. Go live it up!",
-    mood: "park",
-    art: "./assets/weekend/spidey_arch_stroll.jpg",
-    artPos: "center 88%",
+    type: "video",
+    mood: "rooftop",
     video: "./assets/weekend/spidey_90s_animated.mp4",
     era: "Mary Jane Classic Line"
   },
@@ -612,10 +673,10 @@ const WEEKEND_SCENES = [
     badge: "TRUE BELIEVER",
     burst: "EXCELSIOR! 💥",
     text: "Excelsior! Even the greatest web-slingers need to hang up the mask and let the web-fluid recharge. Have an epic weekend, True Believer! 💥 ✨",
+    type: "art",
     mood: "morning",
     art: "./assets/weekend/spidey_sunrise_swing.jpg",
     artPos: "center 42%",
-    video: "./assets/weekend/spidey_90s_animated.mp4",
     era: "Stan Lee Marvel Tribute"
   }
 ];
@@ -644,11 +705,10 @@ function renderTodayTab(todayR, nextUp) {
       weekendIndex = Math.floor(Math.random() * WEEKEND_SCENES.length);
     }
     const scene = WEEKEND_SCENES[weekendIndex];
-    const isLiving = weekendMediaType === 'living_art';
 
     return `
-      <div class="cinema-card">
-        ${isLiving ? `
+      <div class="cinema-card" id="cinema-weekend-card" title="Tap anywhere to THWIP to next scene!">
+        ${scene.type === 'art' ? `
           <div class="living-art-layer">
             <img class="living-art-img" src="${scene.art}" style="object-position: ${scene.artPos || 'center center'};" alt="Spider-Man Living Art" />
             <canvas id="living-canvas" class="living-canvas"></canvas>
@@ -661,9 +721,8 @@ function renderTodayTab(todayR, nextUp) {
 
         <div class="cinema-header">
           <div class="cinema-badge">${scene.badge}</div>
-          <div class="cinema-media-toggle">
-            <button class="media-toggle-btn ${isLiving ? 'active' : ''}" id="toggle-cinema-living" type="button">✨ LIVING ART</button>
-            <button class="media-toggle-btn ${!isLiving ? 'active' : ''}" id="toggle-cinema-video" type="button">🎬 VIDEO LOOP</button>
+          <div class="cinema-scene-indicator">
+            <span class="live-dot"></span> LIVE MOMENT
           </div>
         </div>
 
@@ -672,10 +731,6 @@ function renderTodayTab(todayR, nextUp) {
             <span class="cinema-title-tag">${scene.burst}</span>
             <p class="cinema-speech-text">${scene.text}</p>
           </div>
-
-          <button class="btn-thwip" id="btn-thwip-weekend" type="button">
-            <span>🕸️</span> THWIP! NEXT ${isLiving ? 'LIVING SCENE' : 'VIDEO SCENE'}
-          </button>
         </div>
       </div>
     `;
@@ -1676,6 +1731,11 @@ function wireEvents() {
     btn.addEventListener('click', () => {
       playNavigationSound();
       stopLivingAtmosphere();
+      stopWeekendAutoRotate();
+      if (btn.dataset.tab === 'today' && state.activeTab !== 'today') {
+        // Returned to weekend screen: automatically advance to fresh scene
+        weekendIndex = (weekendIndex + 1) % WEEKEND_SCENES.length;
+      }
       if (state.activeTab === 'vault' && btn.dataset.tab !== 'vault') {
         resetVaultState();
       }
@@ -1689,6 +1749,11 @@ function wireEvents() {
     item.addEventListener('click', () => {
       playNavigationSound();
       stopLivingAtmosphere();
+      stopWeekendAutoRotate();
+      if (item.dataset.nav === 'today' && state.activeTab !== 'today') {
+        // Returned to weekend screen: automatically advance to fresh scene
+        weekendIndex = (weekendIndex + 1) % WEEKEND_SCENES.length;
+      }
       const navBar = dashContainer.querySelector('.comic-nav');
       const activeEl = dashContainer.querySelector('.comic-nav-item.active');
       if (navBar && activeEl && activeEl !== item) {
@@ -1710,33 +1775,11 @@ function wireEvents() {
     });
   });
 
-  // Weekend Cinema Controls (Option B)
-  const btnToggleLiving = dashContainer.querySelector('#toggle-cinema-living');
-  if (btnToggleLiving) {
-    btnToggleLiving.addEventListener('click', (e) => {
-      e.stopPropagation();
-      weekendMediaType = 'living_art';
-      render();
-    });
-  }
-
-  const btnToggleVideo = dashContainer.querySelector('#toggle-cinema-video');
-  if (btnToggleVideo) {
-    btnToggleVideo.addEventListener('click', (e) => {
-      e.stopPropagation();
-      stopLivingAtmosphere();
-      weekendMediaType = 'video';
-      render();
-    });
-  }
-
-  const btnThwipWeekend = dashContainer.querySelector('#btn-thwip-weekend');
-  if (btnThwipWeekend) {
-    btnThwipWeekend.addEventListener('click', (e) => {
-      e.stopPropagation();
-      playThwipSound();
-      weekendIndex = (weekendIndex + 1) % WEEKEND_SCENES.length;
-      render();
+  // Weekend Cinema: Tap anywhere on the card to advance manually with THWIP sound
+  const weekendCard = dashContainer.querySelector('#cinema-weekend-card');
+  if (weekendCard) {
+    weekendCard.addEventListener('click', () => {
+      advanceWeekendScene(true);
     });
   }
 
