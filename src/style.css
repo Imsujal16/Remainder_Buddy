@@ -1770,8 +1770,10 @@ h3, .h3 {
     ══════════════════════════════════════════════════════════ */
 .cinema-card {
   position: relative;
+  flex: 1;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 12px;
   background: transparent;
   margin-top: 4px;
@@ -1790,7 +1792,9 @@ h3, .h3 {
   border: 3.5px solid var(--ink);
   border-radius: 20px;
   overflow: hidden;
-  height: clamp(290px, 45vh, 390px);
+  flex: 1;
+  min-height: 380px;
+  height: clamp(380px, 58vh, 560px);
   box-shadow: 4px 5px 0 var(--ink), 0 12px 28px rgba(0, 0, 0, 0.55);
   background: #090a10;
 }
@@ -1871,6 +1875,8 @@ h3, .h3 {
 .cinema-dialogue-stage {
   position: relative;
   z-index: 2;
+  margin-top: auto;
+  margin-bottom: 2px;
 }
 
 .cinema-glass-bubble {
