@@ -9,10 +9,11 @@ import { getTodayReminders, getWeekReminders, detectSubjectsForSection } from '.
 import { scheduleAll, getNextReminder, isPast, isOngoing, renderToast } from './notifications.js';
 import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages, updateCommunityNotifsPreference, isCommunityNotifsEnabled } from './firebase-config.js';
 import { playNavigationSound, isNavSoundMuted } from './sound.js';
-import { renderVaultTab, wireVaultEvents, resetVaultState, inferBatchFromSection } from './vault.js';
+import { renderVaultTab, wireVaultEvents, resetVaultState, inferBatchFromSection, VAULT_DATA } from './vault.js';
 import { mountAuthCard } from './auth-ui.js';
 import { mountCommunityFeed } from './community-ui.js';
 import { mountClassroomFeed } from './classroom-ui.js';
+import { getCachedAssignments } from './classroom.js';
 
 const DAY_NAMES  = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAY_SHORT  = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -241,42 +242,159 @@ function renderTabs() {
   return '';
 }
 
-/* ── Tab Toast Tips (fires once on first visit) ── */
-const TAB_TIPS = {
-  today: {
-    title: '⚡ TODAY TAB',
-    msg: "Your live timetable for the day. The big card at the top counts down to your next class with the exact room (e.g. NB 304) and a Theory vs Lab badge. Below it, every period is listed in order — DONE, NOW, or upcoming. On weekends it switches to Weekend Cinema mode with curated Spidey art 🎬",
-    icon: '⚡'
-  },
-  week: {
-    title: '📅 WEEK TAB',
-    msg: "Full Mon–Fri routine matrix for your section. Crimson & Blue headers alternate for each day with a class count. Beaker icons 🧪 highlight lab sessions so you know when to carry your lab manual. Elective filtering automatically hides subjects you didn't pick — only your actual schedule shows.",
-    icon: '📅'
-  },
-  vault: {
-    title: '📚 VAULT TAB',
-    msg: "Your offline study library. Search notes, PYQs, books, lab manuals and syllabi as you type — no login needed. Use the batch selector (2026/2025/2024/All) to browse older toppers' notes. Files cache locally so the Vault works even when you have zero internet. 🔒",
-    icon: '📚'
-  },
-  community: {
-    title: '🕸️ WEB TAB',
-    msg: "BMU Underground — your batch's social feed. Post under tags like ❓ Question, 📝 Notes, 😂 Meme or 💡 Tip and sort by Hot 🔥 Fresh ✨ or Top 👥. Tap 🕸️ LOUNGE in the header to jump into the live real-time batch chat. Pick a Spidey avatar (Peter, Miles, Gwen…) from your profile.",
-    icon: '🕸️'
-  },
-  tasks: {
-    title: '📋 TASKS TAB',
-    msg: "Sync your Google Classroom with one tap → all your courses and assignments import automatically. Tap any task to get Gemini AI to break it into step-by-step missions. Assignments are grouped into 📌 PENDING MISSIONS and completed. CRITICAL / DUE SOON badges count down live so nothing sneaks up on you. 🤖",
-    icon: '📋'
+/* ── Dynamic Tab Toast Briefings (real-time data, clean comic titles) ── */
+function getDynamicTodayTip() {
+  const isWeekend = (new Date().getDay() === 0 || new Date().getDay() === 6 || window.__FORCE_WEEKEND__ || window.location.hash.includes('weekend'));
+  if (isWeekend) {
+    return {
+      title: 'TODAY INTEL',
+      msg: 'Weekend Cinema is live! 🎬 No lectures on the roster today — kick back and explore the comic gallery.',
+      icon: '🕷️'
+    };
   }
+  const sec = state.selectedSection;
+  if (!sec) {
+    return {
+      title: 'TODAY INTEL',
+      msg: 'Select your section above to track your live classroom countdowns!',
+      icon: '⚡'
+    };
+  }
+  const todayR = filterSubjects(getTodayReminders(state.timetable, sec));
+  if (todayR.length === 0) {
+    return {
+      title: 'TODAY INTEL',
+      msg: `No lectures scheduled today for ${sec}. Enjoy your free day! ✨`,
+      icon: '⚡'
+    };
+  }
+  const nextUp = getNextReminder(todayR);
+  if (nextUp) {
+    const subj = resolveSubject(nextUp);
+    const room = nextUp.room ? `in ${nextUp.room}` : '';
+    return {
+      title: 'TODAY INTEL',
+      msg: `Next: ${subj} ${room} at ${nextUp.timeLabel || nextUp.time}. ${todayR.length} period${todayR.length === 1 ? '' : 's'} on deck today!`,
+      icon: '⚡'
+    };
+  }
+  return {
+    title: 'TODAY INTEL',
+    msg: `All ${todayR.length} periods completed for today in ${sec}! You're clear, hero. 🎯`,
+    icon: '✅'
+  };
+}
+
+function getDynamicWeekTip() {
+  const sec = state.selectedSection;
+  if (!sec) {
+    return {
+      title: 'WEEK INTEL',
+      msg: 'Pick your section to scan your full 5-day Monday to Friday routine.',
+      icon: '📅'
+    };
+  }
+  const weekR = filterSubjects(getWeekReminders(state.timetable, sec));
+  if (weekR.length === 0) {
+    return {
+      title: 'WEEK INTEL',
+      msg: `No weekly timetable found for ${sec}.`,
+      icon: '📅'
+    };
+  }
+  const labCount = weekR.filter(r => r.isLab).length;
+  const dayCounts = [1, 2, 3, 4, 5].map(d => ({
+    name: DAY_NAMES[d],
+    count: weekR.filter(r => r.day === d).length
+  })).sort((a, b) => b.count - a.count);
+  const busiest = dayCounts[0];
+  const labText = labCount > 0 ? ` (${labCount} lab practical${labCount === 1 ? '' : 's'} 🧪)` : '';
+  const busyText = busiest && busiest.count > 0 ? ` Busiest: ${busiest.name} (${busiest.count} classes).` : '';
+  return {
+    title: 'WEEK INTEL',
+    msg: `${sec}: ${weekR.length} classes this week${labText}.${busyText}`,
+    icon: '📅'
+  };
+}
+
+function getDynamicVaultTip() {
+  const sec = state.selectedSection;
+  const userBatch = sec ? inferBatchFromSection(sec) : null;
+  const total = Array.isArray(VAULT_DATA) ? VAULT_DATA.length : 0;
+  const batchTotal = (userBatch && Array.isArray(VAULT_DATA))
+    ? VAULT_DATA.filter(v => v.batch === userBatch).length
+    : 0;
+  if (batchTotal > 0) {
+    return {
+      title: 'VAULT INTEL',
+      msg: `${batchTotal} study guides, PYQs & lab manuals indexed for Batch ${userBatch}. Works 100% offline!`,
+      icon: '📚'
+    };
+  }
+  return {
+    title: 'VAULT INTEL',
+    msg: `${total} study guides, PYQs & lab manuals archived across batches. Works 100% offline!`,
+    icon: '📚'
+  };
+}
+
+function getDynamicTasksTip() {
+  const cache = typeof getCachedAssignments === 'function' ? getCachedAssignments() : null;
+  const todos = cache?.assignments?.filter(a => a.state === 'TODO') || [];
+  if (todos.length > 0) {
+    return {
+      title: 'TASKS INTEL',
+      msg: `${todos.length} pending mission${todos.length === 1 ? '' : 's'} synced from Classroom. Tap any for AI steps!`,
+      icon: '📋'
+    };
+  }
+  const hasConnected = localStorage.getItem('gclass_ever_connected') === '1';
+  if (hasConnected) {
+    return {
+      title: 'TASKS INTEL',
+      msg: 'All Classroom assignments completed! You are all caught up, hero. 🎯',
+      icon: '✅'
+    };
+  }
+  return {
+    title: 'TASKS INTEL',
+    msg: 'Tap "SYNC NOW" to link Google Classroom and get AI mission checklists! 🤖',
+    icon: '📋'
+  };
+}
+
+function getDynamicCommunityTip() {
+  return {
+    title: 'COMMUNITY INTEL',
+    msg: 'BMU Underground is live! Tap 🕸️ LOUNGE for campus chat or filter posts by Hot 🔥 and Fresh ✨.',
+    icon: '🕸️'
+  };
+}
+
+const TAB_TIP_GENERATORS = {
+  today:     getDynamicTodayTip,
+  week:      getDynamicWeekTip,
+  vault:     getDynamicVaultTip,
+  community: getDynamicCommunityTip,
+  tasks:     getDynamicTasksTip
 };
 
 function maybeShowTabTip(tab, force = false) {
-  const tip = TAB_TIPS[tab];
-  if (!tip) return;
-  const key = `spidey_tab_tip_seen_${tab}`;
-  if (!force && localStorage.getItem(key) === 'true') return;
-  localStorage.setItem(key, 'true');
-  renderToast(tip.title, tip.msg, tip.icon, 8000);
+  const getTip = TAB_TIP_GENERATORS[tab];
+  if (!getTip) return;
+  const key = `spidey_tip_seen_${tab}_${state.selectedSection || 'none'}`;
+  if (!force && sessionStorage.getItem(key) === 'true') return;
+  sessionStorage.setItem(key, 'true');
+  const tip = getTip();
+  if (tip) {
+    // Clear any previous active tab-tip toasts so they don't pile up on tab switches
+    document.querySelectorAll('.toast[data-toast-type="tab-tip"]').forEach(t => {
+      t.classList.add('hiding');
+      setTimeout(() => t.remove(), 250);
+    });
+    const toast = renderToast(tip.title, tip.msg, tip.icon, 5500);
+    if (toast) toast.dataset.toastType = 'tab-tip';
+  }
 }
 
 /* ── Tab Content ── */
