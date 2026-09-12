@@ -1,11 +1,11 @@
-/* ============================================================
-   Spider-Sense — Comic Design System
+﻿/* ============================================================
+   Spider-Sense â€” Comic Design System
    ============================================================ */
 
-/* ── Google Fonts ── */
+/* â”€â”€ Google Fonts â”€â”€ */
 @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,400;0,700;1,400&display=swap');
 
-/* ── CSS Custom Properties ── */
+/* â”€â”€ CSS Custom Properties â”€â”€ */
 :root {
   --red:       #E8392A;
   --red-dark:  #B52A1D;
@@ -25,7 +25,7 @@
   --shadow-sm: 3px 3px 0 var(--ink);
 }
 
-/* ── Reset ── */
+/* â”€â”€ Reset â”€â”€ */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; font-size: 16px; }
 body {
@@ -36,7 +36,7 @@ body {
   color: var(--ink);
 }
 
-/* ── Halftone Background ── */
+/* â”€â”€ Halftone Background â”€â”€ */
 .halftone-bg {
   background-color: var(--paper);
   background-image:
@@ -44,7 +44,7 @@ body {
   background-size: 10px 10px;
 }
 
-/* ── Comic Page Wrapper ── */
+/* â”€â”€ Comic Page Wrapper â”€â”€ */
 .comic-page {
   max-width: 480px;
   margin: 0 auto;
@@ -762,7 +762,7 @@ h3, .h3 {
   color: #ffffff !important;
   border: 1.6px solid var(--yellow) !important;
   box-shadow: 0 3px 12px rgba(232, 57, 42, 0.8), 1.5px 1.5px 0 rgba(0,0,0,0.6) !important;
-  /* Gentle 1px lift — sits centered with ample headroom, never touches top border */
+  /* Gentle 1px lift â€” sits centered with ample headroom, never touches top border */
   transform: translateY(-1px) !important;
 }
 
@@ -789,9 +789,9 @@ h3, .h3 {
   animation: threadDrop 0.25s ease-out;
 }
 
-/* 5. Hanging Animated Spider 🕷️ */
+/* 5. Hanging Animated Spider ðŸ•·ï¸ */
 .comic-nav-item.active::after {
-  content: '🕷️';
+  content: 'ðŸ•·ï¸';
   position: absolute;
   top: -20px;
   left: 50%;
@@ -1335,7 +1335,7 @@ h3, .h3 {
 
 
 /* ============================================================
-   PHASE 4 — TASK-SLINGER (Google Classroom + AI Steps)
+   PHASE 4 â€” TASK-SLINGER (Google Classroom + AI Steps)
    ============================================================ */
 
 /* Assignment card */
@@ -1348,7 +1348,7 @@ h3, .h3 {
   box-shadow: 4px 6px 0 var(--ink);
 }
 
-/* AI step row — checkbox label */
+/* AI step row â€” checkbox label */
 .ai-step-row {
   transition: background 0.15s, border-color 0.15s;
   user-select: none;
@@ -1381,9 +1381,9 @@ h3, .h3 {
   scrollbar-color: var(--ink-mid) transparent;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   SPIDER-WEB COMMUNITY PHASE 4 — Chat, Profiles, Spider-Comms, Admin HQ
-   ───────────────────────────────────────────────────────────────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   SPIDER-WEB COMMUNITY PHASE 4 â€” Chat, Profiles, Spider-Comms, Admin HQ
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 /* --- THWIP / SPLAT vote buttons --- */
 .comm-thwip-btn,
@@ -1553,7 +1553,7 @@ h3, .h3 {
 }
 
 /* ============================================================
-   SPIDER-WEB — Enhanced Comic Theme v2
+   SPIDER-WEB â€” Enhanced Comic Theme v2
    ============================================================ */
 
 /* Web overlay texture (used on red feed header) */
@@ -1569,7 +1569,7 @@ h3, .h3 {
     repeating-linear-gradient(120deg, transparent, transparent 18px, rgba(255,255,255,0.8) 18px, rgba(255,255,255,0.8) 19px);
 }
 
-/* Feed header — deep red + web texture */
+/* Feed header â€” deep red + web texture */
 .cw-feed-header {
   background: var(--red);
   border-bottom: 5px solid var(--ink);
@@ -1578,7 +1578,7 @@ h3, .h3 {
   overflow: hidden;
 }
 
-/* Post card v2 — comic panel with halftone + diagonal accent */
+/* Post card v2 â€” comic panel with halftone + diagonal accent */
 .cw-card-v2 {
   background: var(--paper);
   border: 3.5px solid var(--ink);
@@ -1722,7 +1722,7 @@ h3, .h3 {
 .cw-hbtn-red      { background: var(--red);                  color: #fff; }
 .cw-hbtn-paper    { background: rgba(255,255,255,0.92);      color: var(--ink); }
 
-/* Dashboard header v2 — black with gradient underline */
+/* Dashboard header v2 â€” black with gradient underline */
 .dash-header-v2 {
   background: var(--ink);
   padding: max(12px, env(safe-area-inset-top, 12px)) 14px 0 14px;
@@ -1766,9 +1766,9 @@ h3, .h3 {
   background-position: right 10px center;
 }
 
-/* ══════════════════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    DYNAMIC WEEKEND LIVING HERO & VIDEO SCREENS (OPTION B)
-    ══════════════════════════════════════════════════════════ */
+    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .cinema-card {
   position: relative;
   flex: 1;
@@ -1970,9 +1970,9 @@ h3, .h3 {
   z-index: 2;
 }
 
-/* ══════════════════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    TAB-SPECIFIC COMIC INTEL GUIDE
-   ══════════════════════════════════════════════════════════ */
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 .tab-intel-btn {
   font-family: 'Bangers', cursive;
   font-size: 0.72rem;
@@ -1998,266 +1998,3 @@ h3, .h3 {
   transform: translateY(1px);
 }
 
-.guide-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  animation: guidePanelPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
-}
-@keyframes guidePanelPop {
-  from { opacity: 0; transform: scale(0.95) translateY(10px); }
-  to   { opacity: 1; transform: scale(1) translateY(0); }
-}
-
-.guide-art-frame {
-  position: relative;
-  border: 3.5px solid var(--ink);
-  border-radius: 20px;
-  overflow: hidden;
-  height: 280px;
-  box-shadow: 4px 5px 0 var(--ink), 0 12px 28px rgba(0, 0, 0, 0.55);
-  background: #090a10;
-}
-.guide-art-frame img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  animation: guideCameraDrift 14s ease-in-out infinite alternate;
-  will-change: transform;
-}
-@keyframes guideCameraDrift {
-  0%   { transform: scale(1.04) translate(0%, 0%); }
-  50%  { transform: scale(1.08) translate(-1.2%, -0.8%); }
-  100% { transform: scale(1.05) translate(0.8%, -0.4%); }
-}
-.guide-art-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg,
-    rgba(13, 15, 23, 0.6) 0%,
-    rgba(13, 15, 23, 0.02) 35%,
-    rgba(13, 15, 23, 0.05) 70%,
-    rgba(13, 15, 23, 0.55) 100%);
-  pointer-events: none;
-  z-index: 1;
-}
-.guide-art-frame .sunbeam {
-  position: absolute;
-  top: -30%;
-  left: -20%;
-  width: 140%;
-  height: 140%;
-  background: radial-gradient(circle at 35% 25%, rgba(255, 235, 150, 0.35) 0%, rgba(255, 180, 50, 0.12) 45%, transparent 70%);
-  mix-blend-mode: screen;
-  pointer-events: none;
-  animation: guideSunPulse 8s ease-in-out infinite alternate;
-  z-index: 2;
-}
-@keyframes guideSunPulse {
-  0%   { opacity: 0.4; transform: scale(1) rotate(0deg); }
-  50%  { opacity: 0.9; transform: scale(1.1) rotate(3deg); }
-  100% { opacity: 0.5; transform: scale(1.02) rotate(-2deg); }
-}
-
-.guide-art-header {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  right: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  z-index: 5;
-}
-.guide-tab-badge {
-  background: rgba(232, 57, 42, 0.95);
-  border: 2px solid var(--yellow);
-  color: #fff;
-  font-family: 'Bangers', cursive;
-  font-size: 0.82rem;
-  letter-spacing: 0.07em;
-  padding: 4px 12px;
-  border-radius: 8px;
-  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5);
-}
-.guide-skip-btn {
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: rgba(255, 255, 255, 0.75);
-  font-family: 'Bangers', cursive;
-  font-size: 0.7rem;
-  letter-spacing: 0.05em;
-  padding: 4px 10px;
-  border-radius: 20px;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.guide-skip-btn:hover {
-  background: rgba(0, 0, 0, 0.85);
-  color: #fff;
-}
-
-.guide-art-bubble {
-  position: absolute;
-  bottom: 14px;
-  left: 14px;
-  right: 14px;
-  background: #0f121d;
-  border: 2.5px solid var(--yellow);
-  border-radius: 16px;
-  padding: 13px 16px 14px;
-  box-shadow: 3.5px 3.5px 0 var(--ink), 0 8px 24px rgba(0, 0, 0, 0.55);
-  z-index: 5;
-}
-.guide-art-bubble::before {
-  content: '';
-  position: absolute;
-  top: -9px;
-  left: 26px;
-  width: 14px;
-  height: 14px;
-  background: #0f121d;
-  border-top: 2.5px solid var(--yellow);
-  border-left: 2.5px solid var(--yellow);
-  transform: rotate(45deg);
-}
-.guide-art-bubble .bubble-speaker {
-  font-family: 'Bangers', cursive;
-  font-size: 0.75rem;
-  color: var(--red);
-  letter-spacing: 0.07em;
-  margin-bottom: 4px;
-  display: block;
-}
-.guide-art-bubble .bubble-text {
-  font-family: 'Comic Neue', cursive;
-  font-weight: 700;
-  font-size: 0.88rem;
-  line-height: 1.42;
-  color: #f0f3ff;
-}
-
-.guide-feature-card {
-  background: var(--white);
-  border: var(--border);
-  position: relative;
-  overflow: hidden;
-  box-shadow: var(--shadow);
-}
-.guide-feature-card::before {
-  content: attr(data-label);
-  position: absolute;
-  top: -1px;
-  left: 0;
-  background: var(--red);
-  color: #fff;
-  font-family: 'Bangers', cursive;
-  font-size: 0.78rem;
-  letter-spacing: 0.1em;
-  padding: 2px 14px 2px 10px;
-  border-bottom-right-radius: 8px;
-  border-right: 3px solid var(--ink);
-  border-bottom: 3px solid var(--ink);
-}
-.guide-feature-card.blue::before { background: var(--blue); }
-.guide-feature-card.yellow::before { background: var(--yellow); color: var(--ink); }
-.guide-feature-card.dark::before { background: var(--ink); color: var(--yellow); }
-
-.guide-feature-card .card-body {
-  padding: 30px 14px 14px;
-}
-
-.guide-feat-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.guide-feat-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-family: 'Comic Neue', cursive;
-  font-size: 0.82rem;
-  font-weight: 700;
-  line-height: 1.38;
-  color: var(--ink-mid);
-}
-.guide-feat-item .feat-label {
-  color: var(--ink);
-  font-weight: 700;
-}
-.guide-feat-dot {
-  width: 8px;
-  height: 8px;
-  min-width: 8px;
-  min-height: 8px;
-  background: var(--red);
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  margin-top: 4px;
-}
-.guide-feat-dot.blue { background: var(--blue); }
-.guide-feat-dot.yellow { background: var(--yellow); }
-
-.guide-2col {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.guide-tip-card {
-  background: #0f121d;
-  border: 3px solid var(--yellow);
-  border-radius: 10px;
-  padding: 12px 14px;
-  box-shadow: 3px 3px 0 var(--ink);
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-}
-.guide-tip-card .tip-icon { font-size: 1.4rem; }
-.guide-tip-card .tip-label {
-  font-family: 'Bangers', cursive;
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  color: var(--yellow);
-  margin-bottom: 3px;
-  display: block;
-}
-.guide-tip-card .tip-text {
-  font-family: 'Comic Neue', cursive;
-  font-size: 0.82rem;
-  font-weight: 700;
-  line-height: 1.4;
-  color: rgba(255, 255, 255, 0.82);
-}
-
-.guide-cta-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 2px;
-}
-.guide-cta-wrap .btn-comic {
-  background: var(--red);
-  color: #ffffff;
-  width: 100%;
-  text-align: center;
-}
-.guide-cta-wrap .btn-skip-all {
-  font-family: 'Bangers', cursive;
-  font-size: 0.82rem;
-  letter-spacing: 0.05em;
-  color: rgba(255, 255, 255, 0.35);
-  background: none;
-  border: none;
-  text-align: center;
-  cursor: pointer;
-  padding: 6px;
-  transition: color 0.15s ease;
-}
-.guide-cta-wrap .btn-skip-all:hover {
-  color: rgba(255, 255, 255, 0.7);
-}
