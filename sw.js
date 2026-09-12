@@ -18,7 +18,7 @@
  */
 
 /* ── 3. App Shell Cache ── */
-const CACHE_NAME = 'thwip-v178';
+const CACHE_NAME = 'thwip-v179';
 
 
 

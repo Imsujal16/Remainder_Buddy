@@ -158,6 +158,12 @@ function render() {
       }, 60);
     } else {
       stopLivingAtmosphere();
+      const vid = dashContainer.querySelector('.cinema-screen video');
+      if (vid) {
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.play().catch(() => {});
+      }
     }
     startWeekendAutoRotate();
   } else {
@@ -384,6 +390,13 @@ function updateWeekendCardInPlace() {
     setTimeout(() => {
       initLivingAtmosphere(scene.mood);
     }, 50);
+  } else {
+    const vid = card.querySelector('video');
+    if (vid) {
+      vid.muted = true;
+      vid.playsInline = true;
+      vid.play().catch(() => {});
+    }
   }
 }
 
