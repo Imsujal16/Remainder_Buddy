@@ -144,6 +144,20 @@ function render() {
 
   // Dynamic spiderwebs & animated crawling spiders on bottom nav
   initNavSpiderWeb();
+
+  // Trigger living atmosphere if on weekend today tab with living art
+  const isWeekendNow = today.getDay() === 0 || today.getDay() === 6 || window.__FORCE_WEEKEND__ || window.location.hash.includes('weekend');
+  if (state.activeTab === 'today' && isWeekendNow && weekendMediaType === 'living_art') {
+    if (weekendIndex === -1 || weekendIndex >= WEEKEND_SCENES.length) {
+      weekendIndex = Math.floor(Math.random() * WEEKEND_SCENES.length);
+    }
+    const activeScene = WEEKEND_SCENES[weekendIndex];
+    setTimeout(() => {
+      initLivingAtmosphere(activeScene.mood);
+    }, 60);
+  } else {
+    stopLivingAtmosphere();
+  }
 }
 
 /* ── Subject filter (respects chosen_subjects + elective choice groups) ── */
@@ -253,6 +267,359 @@ function renderHeroHotline() {
   `;
 }
 
+/* ══════════════════════════════════════════════════════════
+   WEEKEND CINEMATIC LIVING HERO ENGINE (OPTION B)
+   ══════════════════════════════════════════════════════════ */
+let weekendIndex = -1;
+let weekendMediaType = 'living_art'; // 'living_art' | 'video'
+let livingCanvasAnimId = null;
+let livingParticles = [];
+
+function playThwipSound() {
+  if (isNavSoundMuted()) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const bufferSize = Math.floor(ctx.sampleRate * 0.12);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+    }
+    const whiteNoise = ctx.createBufferSource();
+    whiteNoise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(3400, now);
+    filter.frequency.exponentialRampToValueAtTime(450, now + 0.12);
+    filter.Q.value = 3.2;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+    whiteNoise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    whiteNoise.start(now);
+  } catch (e) {}
+}
+
+function stopLivingAtmosphere() {
+  if (livingCanvasAnimId) {
+    cancelAnimationFrame(livingCanvasAnimId);
+    livingCanvasAnimId = null;
+  }
+}
+
+function initLivingAtmosphere(mood) {
+  stopLivingAtmosphere();
+  const canvas = document.getElementById('living-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width || 360;
+  canvas.height = rect.height || 490;
+
+  livingParticles = [];
+  const count = mood === 'park' ? 24 : 28;
+  for (let i = 0; i < count; i++) {
+    livingParticles.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      size: Math.random() * 4.5 + 2,
+      vx: (Math.random() - 0.5) * 0.8 - (mood === 'park' ? 0.7 : 0),
+      vy: mood === 'park' ? Math.random() * 1.3 + 0.6 : (Math.random() - 0.7) * 1.1,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.06,
+      alpha: Math.random() * 0.6 + 0.35,
+      type: mood === 'park' ? 'leaf' : (mood === 'rooftop' ? 'spark' : 'mote')
+    });
+  }
+
+  function loop() {
+    livingCanvasAnimId = requestAnimationFrame(loop);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let p of livingParticles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vrot;
+
+      if (p.y > canvas.height + 20) p.y = -20;
+      if (p.y < -20) p.y = canvas.height + 20;
+      if (p.x > canvas.width + 20) p.x = -20;
+      if (p.x < -20) p.x = canvas.width + 20;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = p.alpha;
+
+      if (p.type === 'leaf') {
+        ctx.fillStyle = '#65b531';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size * 1.5, p.size * 0.7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#3e701a';
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+      } else if (p.type === 'spark') {
+        ctx.fillStyle = '#ffcc44';
+        ctx.shadowColor = '#ffaa00';
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  loop();
+}
+
+const WEEKEND_SCENES = [
+  // ── Original 12 Weekend Dialogues (100% Preserved) ──
+  {
+    badge: "FRESH START",
+    burst: "BRAND NEW DAY!",
+    text: "Every morning is a chance to start fresh, hero. No matter how heavy the weight felt yesterday, take a deep breath today — you've got this. 🌅 🕸️",
+    mood: "morning",
+    art: "./assets/weekend/spidey_sunrise_swing.jpg",
+    artPos: "center 42%",
+    video: "./assets/weekend/miles_leap_of_faith.mp4",
+    era: "Brand New Day Comic Arc"
+  },
+  {
+    badge: "RISE AGAIN",
+    burst: "KEEP GOING!",
+    text: "Peter Parker gets knocked down a thousand times, but he always gets back up. Use today to rest, recharge, and prepare to face tomorrow with a smile! ❤️ 🕷️",
+    mood: "park",
+    art: "./assets/weekend/spidey_tree_rest.jpg",
+    artPos: "70% 92%",
+    video: "./assets/weekend/spidey_90s_animated.mp4",
+    era: "Classic Peter Parker Lore"
+  },
+  {
+    badge: "HEART OF GOLD",
+    burst: "AUNT MAY'S HOPE",
+    text: "No matter how tough life gets, Aunt May always taught us that kindness and hope win in the end. Take it easy today, you're doing amazing! ☕ ❤️",
+    mood: "morning",
+    art: "./assets/weekend/spidey_arch_stroll.jpg",
+    artPos: "center 88%",
+    video: "./assets/weekend/miles_gwen_night.mp4",
+    era: "Aunt May's Wisdom"
+  },
+  {
+    badge: "ROOFTOP REFLECTION",
+    burst: "HERO'S HEART",
+    text: "Looking out over the city lights at night... even when you feel alone in the struggle, remember there's a hero inside you fighting for your dreams. ✨ 🌆",
+    mood: "rooftop",
+    art: "./assets/weekend/spidey_rooftop_sunset.jpg",
+    artPos: "25% 85%",
+    video: "./assets/weekend/miles_gwen_night.mp4",
+    era: "Spider-Man PS4 / Comic"
+  },
+  {
+    badge: "STAY STRONG",
+    burst: "NEVER GIVE UP!",
+    text: "Some days are heavy, but every sunset brings the promise of a Brand New Day. Rest your suit today, champ — you've earned every second of it! 🕸️ 🌅",
+    mood: "rooftop",
+    art: "./assets/weekend/spidey_rooftop_sunset.jpg",
+    artPos: "25% 85%",
+    video: "./assets/weekend/tasm_bridge.mp4",
+    era: "Peter Parker Motivation"
+  },
+  {
+    badge: "HERO REST DAY",
+    burst: "WEEKEND!!",
+    text: "No classes today, hero! Aunt May is making hot pancakes 🥞 — go catch some Z's or stop a bank heist! Your call. 🕷️",
+    mood: "morning",
+    art: "./assets/weekend/spidey_tree_rest.jpg",
+    artPos: "70% 92%",
+    video: "./assets/weekend/spidey_90s_animated.mp4",
+    era: "Classic Spidey Humor"
+  },
+  {
+    badge: "SPIDEY TIME",
+    burst: "THWIP!",
+    text: "Zero lectures scheduled today! Time to web-sling through Queens, grab a slice of pizza 🍕, and hang out with Ned!",
+    mood: "morning",
+    art: "./assets/weekend/spidey_sunrise_swing.jpg",
+    artPos: "center 42%",
+    video: "./assets/weekend/miles_leap_of_faith.mp4",
+    era: "MCU Peter & Ned"
+  },
+  {
+    badge: "NO LECTURES",
+    burst: "ALL CLEAR!",
+    text: "With great weekends comes great responsibility to sleep in! 😴 J. Jonah Jameson isn't asking for photos today!",
+    mood: "park",
+    art: "./assets/weekend/spidey_tree_rest.jpg",
+    artPos: "70% 92%",
+    video: "./assets/weekend/spidey_90s_animated.mp4",
+    era: "Daily Bugle Reference"
+  },
+  {
+    badge: "STANDBY MODE",
+    burst: "CHILL OUT!",
+    text: "Spider-Sense is on Standby Mode! 🍕 Sit back on a rooftop, enjoy the sunset, and recharge your web-shooters! 🕸️ ✨",
+    mood: "rooftop",
+    art: "./assets/weekend/spidey_rooftop_sunset.jpg",
+    artPos: "25% 85%",
+    video: "./assets/weekend/tasm_bridge.mp4",
+    era: "Rooftop Chill"
+  },
+  {
+    badge: "FREE TIME",
+    burst: "POW!",
+    text: "No pop quizzes, no professor lectures! 📚 Even Spider-Man takes a break from saving the city on weekends!",
+    mood: "park",
+    art: "./assets/weekend/spidey_arch_stroll.jpg",
+    artPos: "center 88%",
+    video: "./assets/weekend/miles_hoodie_chill.mp4",
+    era: "College Spidey Life"
+  },
+  {
+    badge: "RELAX MODE",
+    burst: "NO ALERTS!",
+    text: "Spider-Sense detects 0% homework and 100% relaxation vibes! Go catch up on sleep and comic books, hero! 🕸️ 💤",
+    mood: "park",
+    art: "./assets/weekend/spidey_tree_rest.jpg",
+    artPos: "70% 92%",
+    video: "./assets/weekend/miles_gwen_night.mp4",
+    era: "Comic Geek Vibe"
+  },
+  {
+    badge: "ZERO ALARMS",
+    burst: "SWEET DREAMS!",
+    text: "No 9 AM attendance alarm today! 💤 Remember: even Peter Parker needs to rest his web-shooters once in a while!",
+    mood: "morning",
+    art: "./assets/weekend/spidey_tree_rest.jpg",
+    artPos: "70% 92%",
+    video: "./assets/weekend/miles_hoodie_chill.mp4",
+    era: "Weekend Lie-in"
+  },
+
+  // ── Brand New Spider-Man Lore Dialogues (11 Total) ──
+  {
+    badge: "JOE'S PIZZA",
+    burst: "PIZZA TIME! 🍕",
+    text: "Pizza time! Joe's Pizza is 8 blocks away and there's a 29-minute guarantee. Kick back, hero — you're strictly off the clock today! 🍕 📦",
+    mood: "rooftop",
+    art: "./assets/weekend/spidey_rooftop_sunset.jpg",
+    artPos: "25% 85%",
+    video: "./assets/weekend/spidey_90s_animated.mp4",
+    era: "Raimi / Spider-Man 2"
+  },
+  {
+    badge: "UNCLE BEN'S RULE",
+    burst: "BEN'S WISDOM",
+    text: "Uncle Ben always said, 'With great power comes great responsibility.' But even Uncle Ben would tell you to sleep in and finish Aunt May's wheatcakes! 🥞 ✨",
+    mood: "morning",
+    art: "./assets/weekend/spidey_tree_rest.jpg",
+    artPos: "70% 92%",
+    video: "./assets/weekend/spidey_90s_animated.mp4",
+    era: "Classic Uncle Ben"
+  },
+  {
+    badge: "SUNDAY STRUT",
+    burst: "RAINDROPS! 🎶",
+    text: "Raindrops keep fallin' on my head... 🎶 Strutting down Broadway with an ice cream cone and zero attendance stress. Today is completely yours! 🍦 🕶️",
+    mood: "park",
+    art: "./assets/weekend/spidey_arch_stroll.jpg",
+    artPos: "center 88%",
+    video: "./assets/weekend/miles_hoodie_chill.mp4",
+    era: "Raimi Spider-Man 2 Strut"
+  },
+  {
+    badge: "SUIT AI ONLINE",
+    burst: "KAREN'S PROTOCOL",
+    text: "Hey Karen, what's on the timetable today? 'Zero classes detected, Peter. Initiating Extreme Nap Protocol.' Copy that, suit lady! 🛋️ 😴",
+    mood: "morning",
+    art: "./assets/weekend/spidey_sunrise_swing.jpg",
+    artPos: "center 42%",
+    video: "./assets/weekend/miles_leap_of_faith.mp4",
+    era: "MCU Homecoming Suit AI"
+  },
+  {
+    badge: "LEAP OF FAITH",
+    burst: "WHAT'S UP DANGER",
+    text: "When will I know I'm ready? You won't. It's a leap of faith. But today, the only leap you need to take is onto the couch with a bucket of popcorn! 🍿 👟",
+    mood: "night",
+    art: "./assets/weekend/spidey_rooftop_sunset.jpg",
+    artPos: "25% 85%",
+    video: "./assets/weekend/miles_leap_of_faith.mp4",
+    era: "Into the Spider-Verse"
+  },
+  {
+    badge: "SPIDER-VERSE NIGHT",
+    burst: "TWO SPIDEYS 🌆",
+    text: "Miles & Gwen sitting upside-down looking at the skyline: 'In every universe, the hero needs a Sunday reset.' Let the world wait today! 🌌 🕸️",
+    mood: "night",
+    art: "./assets/weekend/spidey_rooftop_sunset.jpg",
+    artPos: "25% 85%",
+    video: "./assets/weekend/miles_gwen_night.mp4",
+    era: "Across the Spider-Verse"
+  },
+  {
+    badge: "STARK ADVICE",
+    burst: "STAY GROUNDED",
+    text: "Mr. Stark told me to stay grounded and be a friendly neighbourhood Spider-Man. Staying in bed until noon is about as grounded as it gets! 🛏️ ⚡",
+    mood: "morning",
+    art: "./assets/weekend/spidey_tree_rest.jpg",
+    artPos: "70% 92%",
+    video: "./assets/weekend/miles_hoodie_chill.mp4",
+    era: "MCU Tony Stark & Peter"
+  },
+  {
+    badge: "TASM ROOFTOP",
+    burst: "JUST PETER 🌳",
+    text: "You're Spider-Man, and you love it! But today, you're just Peter Parker taking a well-deserved breather under the trees with a kite in the wind. 🪁 🌳",
+    mood: "park",
+    art: "./assets/weekend/spidey_tree_rest.jpg",
+    artPos: "70% 92%",
+    video: "./assets/weekend/tasm_bridge.mp4",
+    era: "TASM Garfield Era"
+  },
+  {
+    badge: "HAPPY HOGAN",
+    burst: "DON'T DO IT! 📱",
+    text: "Happy Hogan is calling: 'Kid, don't do anything I would do, and definitely don't do anything I wouldn't do. Just enjoy your weekend.' 📱 🍕",
+    mood: "rooftop",
+    art: "./assets/weekend/spidey_sunrise_swing.jpg",
+    artPos: "center 42%",
+    video: "./assets/weekend/tasm_bridge.mp4",
+    era: "MCU Happy Hogan"
+  },
+  {
+    badge: "JACKPOT!",
+    burst: "FACE IT, TIGER! 🎰",
+    text: "Face it, Tiger... you just hit the jackpot! 🎰 48 hours of pure freedom, zero professors, and unlimited video games. Go live it up!",
+    mood: "park",
+    art: "./assets/weekend/spidey_arch_stroll.jpg",
+    artPos: "center 88%",
+    video: "./assets/weekend/spidey_90s_animated.mp4",
+    era: "Mary Jane Classic Line"
+  },
+  {
+    badge: "TRUE BELIEVER",
+    burst: "EXCELSIOR! 💥",
+    text: "Excelsior! Even the greatest web-slingers need to hang up the mask and let the web-fluid recharge. Have an epic weekend, True Believer! 💥 ✨",
+    mood: "morning",
+    art: "./assets/weekend/spidey_sunrise_swing.jpg",
+    artPos: "center 42%",
+    video: "./assets/weekend/spidey_90s_animated.mp4",
+    era: "Stan Lee Marvel Tribute"
+  }
+];
+
 /* ── TODAY TAB ── */
 function renderTodayTab(todayR, nextUp) {
   const today = new Date();
@@ -270,82 +637,46 @@ function renderTodayTab(todayR, nextUp) {
     `;
   }
 
-const WEEKEND_MESSAGES = [
-  // 🌅 Emotional & Heartfelt "Brand New Day" Quotes
-  {
-    burst: "BRAND NEW DAY!",
-    text: "Every morning is a chance to start fresh, hero. No matter how heavy the weight felt yesterday, take a deep breath today — you've got this. 🌅🕸️",
-    badge: "FRESH START",
-  },
-  {
-    burst: "KEEP GOING!",
-    text: "Peter Parker gets knocked down a thousand times, but he always gets back up. Use today to rest, recharge, and prepare to face tomorrow with a smile! ❤️🕷️",
-    badge: "RISE AGAIN",
-  },
-  {
-    burst: "AUNT MAY'S HOPE",
-    text: "No matter how tough life gets, Aunt May always taught us that kindness and hope win in the end. Take it easy today, you're doing amazing! ☕❤️",
-    badge: "HEART OF GOLD",
-  },
-  {
-    burst: "HERO'S HEART",
-    text: "Looking out over the city lights at night... even when you feel alone in the struggle, remember there's a hero inside you fighting for your dreams. ✨🌆",
-    badge: "ROOFTOP REFLECTION",
-  },
-  {
-    burst: "NEVER GIVE UP!",
-    text: "Some days are heavy, but every sunset brings the promise of a Brand New Day. Rest your suit today, champ — you've earned every second of it! 🕸️🌅",
-    badge: "STAY STRONG",
-  },
+  const isWeekend = today.getDay() === 0 || today.getDay() === 6 || window.__FORCE_WEEKEND__ || window.location.hash.includes('weekend');
 
-  // 🦸‍♂️ Classic Fun Spidey Weekend Rotations
-  {
-    burst: "WEEKEND!",
-    text: "No classes today, hero! Aunt May is making hot pancakes 🥞 — go catch some Z's or stop a bank heist! Your call. 🕷️",
-    badge: "HERO REST DAY",
-  },
-  {
-    burst: "THWIP!",
-    text: "Zero lectures scheduled today! Time to web-sling through Queens, grab a slice of pizza 🍕, and hang out with Ned!",
-    badge: "SPIDEY TIME",
-  },
-  {
-    burst: "ALL CLEAR!",
-    text: "With great weekends comes great responsibility to sleep in! 😴 J. Jonah Jameson isn't asking for photos today!",
-    badge: "NO LECTURES",
-  },
-  {
-    burst: "CHILL OUT!",
-    text: "Spider-Sense is on Standby Mode! 🍕 Sit back on a rooftop, enjoy the sunset, and recharge your web-shooters! 🕸️✨",
-    badge: "STANDBY MODE",
-  },
-  {
-    burst: "POW!",
-    text: "No pop quizzes, no professor lectures! 📚 Even Spider-Man takes a break from saving the city on weekends!",
-    badge: "FREE TIME",
-  },
-  {
-    burst: "NO ALERTS!",
-    text: "Spider-Sense detects 0% homework and 100% relaxation vibes! Go catch up on sleep and comic books, hero! 🕸️💤",
-    badge: "RELAX MODE",
-  },
-  {
-    burst: "SWEET DREAMS!",
-    text: "No 9 AM attendance alarm today! 💤 Remember: even Peter Parker needs to rest his web-shooters once in a while!",
-    badge: "ZERO ALARMS",
-  },
-];
+  if (isWeekend) {
+    if (weekendIndex === -1 || weekendIndex >= WEEKEND_SCENES.length) {
+      weekendIndex = Math.floor(Math.random() * WEEKEND_SCENES.length);
+    }
+    const scene = WEEKEND_SCENES[weekendIndex];
+    const isLiving = weekendMediaType === 'living_art';
 
-  if (today.getDay() === 0 || today.getDay() === 6) {
-    const msg = WEEKEND_MESSAGES[Math.floor(Math.random() * WEEKEND_MESSAGES.length)];
     return `
-      <div class="panel panel-paper" style="padding:20px 16px;text-align:center;position:relative;overflow:hidden">
-        <div class="caption-box red" style="position:absolute;top:12px;left:12px;font-size:0.65rem">${msg.badge}</div>
-        <div class="action-burst" style="font-size:2.8rem;margin-top:10px">${msg.burst}</div>
-        <div class="speech-bubble top" style="margin:16px auto 10px;max-width:280px;font-size:0.92rem;line-height:1.4">
-          <span class="font-comic">${msg.text}</span>
+      <div class="cinema-card">
+        ${isLiving ? `
+          <div class="living-art-layer">
+            <img class="living-art-img" src="${scene.art}" style="object-position: ${scene.artPos || 'center center'};" alt="Spider-Man Living Art" />
+            <canvas id="living-canvas" class="living-canvas"></canvas>
+            <div class="sunbeam-glow"></div>
+          </div>
+        ` : `
+          <video class="cinema-video-bg" src="${scene.video}" autoplay loop muted playsinline></video>
+        `}
+        <div class="cinema-overlay"></div>
+
+        <div class="cinema-header">
+          <div class="cinema-badge">${scene.badge}</div>
+          <div class="cinema-media-toggle">
+            <button class="media-toggle-btn ${isLiving ? 'active' : ''}" id="toggle-cinema-living" type="button">✨ LIVING ART</button>
+            <button class="media-toggle-btn ${!isLiving ? 'active' : ''}" id="toggle-cinema-video" type="button">🎬 VIDEO LOOP</button>
+          </div>
         </div>
-        <div class="mascot-zone sprite-wrap" style="height:220px"></div>
+
+        <div class="cinema-footer">
+          <div class="cinema-glass-bubble">
+            <span class="cinema-title-tag">${scene.burst}</span>
+            <p class="cinema-speech-text">${scene.text}</p>
+          </div>
+
+          <button class="btn-thwip" id="btn-thwip-weekend" type="button">
+            <span>🕸️</span> THWIP! NEXT ${isLiving ? 'LIVING SCENE' : 'VIDEO SCENE'}
+          </button>
+        </div>
       </div>
     `;
   }
@@ -1319,8 +1650,12 @@ function updateClock() {
 }
 
 function updateNextUp() {
-  // Re-render today tab if active
+  // Re-render today tab if active (skip on weekend so living canvas/video isn't interrupted)
   if (state.activeTab === 'today' && dashContainer) {
+    const today = new Date();
+    const isWeekendToday = today.getDay() === 0 || today.getDay() === 6 || window.__FORCE_WEEKEND__ || window.location.hash.includes('weekend');
+    if (isWeekendToday) return;
+
     const todayR = getTodayReminders(state.timetable, state.selectedSection);
     const nextUp = getNextReminder(todayR);
     const tabContent = dashContainer.querySelector('#tab-content');
@@ -1340,6 +1675,7 @@ function wireEvents() {
   dashContainer.querySelectorAll('.btn-tab').forEach(btn => {
     btn.addEventListener('click', () => {
       playNavigationSound();
+      stopLivingAtmosphere();
       if (state.activeTab === 'vault' && btn.dataset.tab !== 'vault') {
         resetVaultState();
       }
@@ -1352,6 +1688,7 @@ function wireEvents() {
   dashContainer.querySelectorAll('.comic-nav-item').forEach(item => {
     item.addEventListener('click', () => {
       playNavigationSound();
+      stopLivingAtmosphere();
       const navBar = dashContainer.querySelector('.comic-nav');
       const activeEl = dashContainer.querySelector('.comic-nav-item.active');
       if (navBar && activeEl && activeEl !== item) {
@@ -1372,6 +1709,36 @@ function wireEvents() {
       render();
     });
   });
+
+  // Weekend Cinema Controls (Option B)
+  const btnToggleLiving = dashContainer.querySelector('#toggle-cinema-living');
+  if (btnToggleLiving) {
+    btnToggleLiving.addEventListener('click', (e) => {
+      e.stopPropagation();
+      weekendMediaType = 'living_art';
+      render();
+    });
+  }
+
+  const btnToggleVideo = dashContainer.querySelector('#toggle-cinema-video');
+  if (btnToggleVideo) {
+    btnToggleVideo.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stopLivingAtmosphere();
+      weekendMediaType = 'video';
+      render();
+    });
+  }
+
+  const btnThwipWeekend = dashContainer.querySelector('#btn-thwip-weekend');
+  if (btnThwipWeekend) {
+    btnThwipWeekend.addEventListener('click', (e) => {
+      e.stopPropagation();
+      playThwipSound();
+      weekendIndex = (weekendIndex + 1) % WEEKEND_SCENES.length;
+      render();
+    });
+  }
 
   // Section selector (header)
   const sectionSelect = dashContainer.querySelector('#section-select');

@@ -17,8 +17,8 @@
  * â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
  */
 
-/* â”€â”€ 3. App Shell Cache â”€â”€ */
-const CACHE_NAME = 'thwip-v173';
+/* ── 3. App Shell Cache ── */
+const CACHE_NAME = 'thwip-v174';
 
 
 
@@ -63,6 +63,10 @@ const ASSETS_CACHE = [
   './sp_leap.png',
   './sp_swing_classic.png',
   './app-icon.jpg',
+  './assets/weekend/spidey_tree_rest.jpg',
+  './assets/weekend/spidey_rooftop_sunset.jpg',
+  './assets/weekend/spidey_sunrise_swing.jpg',
+  './assets/weekend/spidey_arch_stroll.jpg',
   // External CDN URLs intentionally excluded from pre-cache:
   // - SheetJS is lazy-loaded on demand (only needed when user uploads a file)
   // - Google Fonts loads from browser cache naturally after first visit
