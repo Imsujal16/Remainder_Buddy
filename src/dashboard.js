@@ -99,6 +99,9 @@ function render() {
           <div class="font-comic" style="font-size:0.58rem;color:rgba(255,255,255,0.5);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">YOUR FRIENDLY NEIGHBOURHOOD PLANNER</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
+          ${TAB_GUIDES[state.activeTab] ? `
+            <button id="tab-intel-btn" class="tab-intel-btn" title="About this tab">❓ TAB INTEL</button>
+          ` : ''}
           <div id="notif-icon" class="header-action-btn" title="Notifications" aria-label="Notifications">🔔</div>
           <div id="settings-icon" class="header-action-btn" title="Settings &amp; Profile" aria-label="Settings &amp; Profile">⚙️</div>
         </div>
@@ -111,7 +114,7 @@ function render() {
       ${renderTabs()}
 
       <!-- ── MAIN CONTENT (swapped by tab) ── -->
-      <div id="tab-content" style="flex:1;display:flex;flex-direction:column;${state.activeTab === 'community' ? '' : 'gap:var(--panel-gap);padding:var(--panel-gap);'}padding-bottom:calc(85px + env(safe-area-inset-bottom, 0px));background:var(--ink);">
+      <div id="tab-content" style="flex:1;display:flex;flex-direction:column;${(state.activeTab === 'community' && !isGuideActive(state.activeTab)) ? '' : 'gap:var(--panel-gap);padding:var(--panel-gap);'}padding-bottom:calc(85px + env(safe-area-inset-bottom, 0px));background:var(--ink);">
         ${renderTabContent(state.activeTab, todayR, nextUp)}
       </div>
 
@@ -147,7 +150,7 @@ function render() {
 
   // Unified Weekend Cinema Lifecycle
   const isWeekendNow = today.getDay() === 0 || today.getDay() === 6 || window.__FORCE_WEEKEND__ || window.location.hash.includes('weekend');
-  if (state.activeTab === 'today' && isWeekendNow) {
+  if (state.activeTab === 'today' && isWeekendNow && !isGuideActive('today')) {
     if (weekendIndex === -1 || weekendIndex >= WEEKEND_SCENES.length) {
       weekendIndex = Math.floor(Math.random() * WEEKEND_SCENES.length);
     }
@@ -238,14 +241,182 @@ function renderTabs() {
   return '';
 }
 
+/* ── Tab Guides Definition (100% Codebase-Verified & Pure Comic Book Theme) ── */
+let manualGuideOpenTab = null;
+
+const TAB_GUIDES = {
+  today: {
+    badge: '⚡ TODAY',
+    art: './assets/weekend/spidey_train_hero.jpg',
+    speaker: 'PETER PARKER:',
+    dialogue: '"Hey! Your timetable is live. I track every class so you never walk into the wrong room — or worse, miss attendance!"',
+    featureLabel: '⚡ WHAT THIS TAB DOES',
+    features: [
+      { dot: '', label: 'Next Up Live Card', desc: 'countdown, room (e.g. NB 304), Theory vs Lab badge.' },
+      { dot: 'blue', label: "Today's Routine", desc: 'all periods in order with <b>DONE</b> / <b>NOW</b> / upcoming status.' },
+      { dot: 'yellow', label: 'Weekend Cinema', desc: '36 living cinemagraphs auto-activate on Sat &amp; Sun.' }
+    ],
+    facts: [
+      { color: 'blue', label: '📍 ROOM INFO', desc: 'Shows your exact classroom — e.g. <b>NB 304</b> or <b>LAB 2</b> — so you never wander.' },
+      { color: 'dark', label: '⏱ LIVE TIMER', desc: 'Real-time countdown flashes <span style="color:var(--red);font-weight:900;">RED</span> when class is under 10 minutes away.' }
+    ],
+    tip: 'Keep the app open during labs — the counter keeps ticking so you know exactly when to wrap up your lab record!',
+    cta: 'GOT IT! ENTER TODAY TAB →'
+  },
+  week: {
+    badge: '📅 WEEK',
+    art: './assets/weekend/spidey_5th_ave_swing.jpg',
+    speaker: 'PETER PARKER:',
+    dialogue: '"A hero plans ahead! Scan your entire Monday-through-Friday battlefield in one glance so you know which days pack heavy lab practicals!"',
+    featureLabel: "📅 WHAT'S INSIDE",
+    features: [
+      { dot: '', label: '5-Day Routine Matrix', desc: 'full Mon to Fri schedule view for your enrolled section batch.' },
+      { dot: 'blue', label: 'Class Counts & Headers', desc: 'alternating Crimson &amp; Blue comic headers with daily count.' },
+      { dot: 'yellow', label: 'Elective Filtering', desc: 'automatically filters slots to the subjects you actually attend.' }
+    ],
+    facts: [
+      { color: 'blue', label: '🧪 LAB WATCH', desc: 'Beaker icons highlight practical lab sessions so you know when to carry manuals.' },
+      { color: 'dark', label: '🎛 ELECTIVES', desc: 'Only shows your chosen elective (German/French/AI) — hides slots you skip.' }
+    ],
+    tip: "Check Wednesday lab hours on Tuesday night so you don't forget your lab records or calculators!",
+    cta: 'GOT IT! EXPLORE WEEK TAB →'
+  },
+  vault: {
+    badge: '📚 VAULT',
+    art: './assets/weekend/spidey_paper_read.jpg',
+    speaker: 'PETER PARKER:',
+    dialogue: '"Shhh — you\'ve tapped into the Vault! Every note, PYQ, and syllabus for BMU archived here. Zero login needed."',
+    featureLabel: "📚 WHAT'S INSIDE",
+    features: [
+      { dot: '', label: 'Real-time Search', desc: 'instant filtering as you type across all materials and subjects.' },
+      { dot: 'blue', label: 'Batch Selector', desc: 'switch between 2026, 2025, 2024, 2023, or All batches.' },
+      { dot: 'yellow', label: 'Type Filters', desc: 'Notes 📖, PYQs 📝, Books 📚, Lab Manuals 🧪, Syllabus 📑.' }
+    ],
+    facts: [
+      { color: 'blue', label: '⚡ OFFLINE', desc: 'Works <b>without internet</b> once files are cached. Study anywhere.' },
+      { color: 'dark', label: '🔒 NO LOGIN', desc: 'No account. No password. Just tap and read your study material.' }
+    ],
+    tip: 'Switch batch to 2025 before mid-terms — toppers from last year uploaded detailed notes for almost every subject!',
+    cta: 'GOT IT! OPEN THE VAULT →'
+  },
+  community: {
+    badge: '🕸️ WEB',
+    art: './assets/weekend/spidey_neon_city_night.jpg',
+    speaker: 'PETER PARKER:',
+    dialogue: '"No hero fights alone! The whole batch is here. Ask doubts, share notes, or just vibe in the Lounge between lectures."',
+    featureLabel: "🕸️ WHAT'S INSIDE",
+    features: [
+      { dot: '', label: 'Live Comms Lounge', desc: 'real-time campus chat room for quick questions between classes.' },
+      { dot: 'blue', label: 'Post Tags', desc: '📌 Notice, ❓ Question, 📝 Notes, 😂 Meme, 💡 Tip, 🗣️ Vent, 👥 Study Group.' },
+      { dot: 'yellow', label: 'Spidey Avatars', desc: 'pick from Peter, Miles, Gwen, 2099, Noir, or Venom.' }
+    ],
+    facts: [
+      { color: 'blue', label: '🔥 SORT FEED', desc: 'Filter by <b>Hot</b> 🔥 <b>Fresh</b> ✨ or <b>Top</b> 👥 upvoted posts anytime.' },
+      { color: 'dark', label: '💬 LOUNGE', desc: 'Tap <b>🕸️ LOUNGE</b> in the header for instant batch group chat.' }
+    ],
+    tip: 'Post your coding errors with a screenshot under the ❓ Question tag — your batchmates respond faster than Stack Overflow!',
+    cta: 'GOT IT! JOIN THE WEB →'
+  },
+  tasks: {
+    badge: '📋 TASKS',
+    art: './assets/weekend/spidey_spire_sunset.jpg',
+    speaker: 'PETER PARKER:',
+    dialogue: '"Deadlines incoming! Sync your Google Classroom and let my AI break down every assignment into bite-sized missions!"',
+    featureLabel: '📋 WHAT THIS TAB DOES',
+    features: [
+      { dot: '', label: 'Google Classroom Sync', desc: 'one tap 🔄 SYNC NOW imports your real courses &amp; assignments.' },
+      { dot: 'blue', label: 'Gemini AI Breakdown', desc: 'tap any task to get a step-by-step checklist generated by AI.' },
+      { dot: 'yellow', label: 'Pending Missions & Done', desc: 'assignments grouped into Pending Missions and Completed with live timers.' }
+    ],
+    facts: [
+      { color: 'blue', label: '⏱ DEADLINES', desc: '<span style="color:var(--red);">CRITICAL</span> / <span style="color:#f59e0b;">DUE SOON</span> badges count down live.' },
+      { color: 'dark', label: '🤖 AI STEPS', desc: 'Gemini breaks your assignment prompt into checkable steps automatically.' }
+    ],
+    tip: 'Sync right after a class ends — new Classroom assignments show up instantly so you can plan your evening before heading home!',
+    cta: 'GOT IT! CHECK MY TASKS →'
+  }
+};
+
+function isGuideActive(tab) {
+  if (manualGuideOpenTab === tab) return true;
+  if (!TAB_GUIDES[tab]) return false;
+  if (localStorage.getItem('spidey_guide_skip_all') === 'true') return false;
+  return localStorage.getItem(`spidey_tab_guide_seen_${tab}`) !== 'true';
+}
+
+function renderTabGuide(tab) {
+  const g = TAB_GUIDES[tab];
+  if (!g) return '';
+
+  return `
+    <div class="guide-panel" data-guide-tab="${tab}">
+      <!-- 1. Cinematic art frame -->
+      <div class="guide-art-frame">
+        <img src="${g.art}" alt="${g.badge} Art" onerror="this.style.display='none';this.parentNode.style.background='linear-gradient(135deg,#1a237e,#E8392A)'">
+        <div class="guide-art-overlay"></div>
+        <div class="sunbeam"></div>
+        <div class="guide-art-header">
+          <div class="guide-tab-badge">${g.badge}</div>
+          <button class="guide-skip-btn" id="guide-skip-btn">SKIP INTRO ⏩</button>
+        </div>
+        <div class="guide-art-bubble">
+          <span class="bubble-speaker">${g.speaker}</span>
+          <span class="bubble-text">${g.dialogue}</span>
+        </div>
+      </div>
+
+      <!-- 2. Feature card: what it does -->
+      <div class="guide-feature-card" data-label="${g.featureLabel}">
+        <div class="card-body">
+          <div class="guide-feat-list">
+            ${g.features.map(f => `
+              <div class="guide-feat-item">
+                <div class="guide-feat-dot ${f.dot}"></div>
+                <div><span class="feat-label">${f.label}</span> — ${f.desc}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Two-column quick facts -->
+      <div class="guide-2col">
+        ${g.facts.map(fact => `
+          <div class="guide-feature-card ${fact.color}" data-label="${fact.label}">
+            <div class="card-body">
+              <p style="font-family:'Comic Neue',cursive;font-size:0.8rem;font-weight:700;color:var(--ink-mid);line-height:1.4;">${fact.desc}</p>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <!-- 4. Spidey tip -->
+      <div class="guide-tip-card">
+        <div class="tip-icon">💡</div>
+        <div>
+          <span class="tip-label">SPIDEY'S PRO-TIP</span>
+          <span class="tip-text">${g.tip}</span>
+        </div>
+      </div>
+
+      <!-- 5. CTA buttons -->
+      <div class="guide-cta-wrap">
+        <button class="btn-comic guide-cta-btn" id="guide-cta-btn">${g.cta}</button>
+        <button class="btn-skip-all" id="guide-skip-all-btn">Skip intro on other tabs too ⏩</button>
+      </div>
+    </div>
+  `;
+}
+
 /* ── Tab Content ── */
 function renderTabContent(tab, todayR, nextUp) {
-  if (tab === 'today')     return renderTodayTab(todayR, nextUp);
-  if (tab === 'week')      return renderWeekTab();
-  if (tab === 'vault')     return renderVaultTab(state.selectedSection);
+  if (isGuideActive(tab))                   return renderTabGuide(tab);
+  if (tab === 'today')                     return renderTodayTab(todayR, nextUp);
+  if (tab === 'week')                      return renderWeekTab();
+  if (tab === 'vault')                     return renderVaultTab(state.selectedSection);
   if (tab === 'upload' || tab === 'profile') return renderSettingsTab();
-  if (tab === 'community') return `<div id="community-mount" style="flex:1;display:flex;flex-direction:column;"></div>`;
-  if (tab === 'tasks')     return `<div id="classroom-mount" style="flex:1;display:flex;flex-direction:column;"></div>`;
+  if (tab === 'community')                 return `<div id="community-mount" style="flex:1;display:flex;flex-direction:column;"></div>`;
+  if (tab === 'tasks')                     return `<div id="classroom-mount" style="flex:1;display:flex;flex-direction:column;"></div>`;
   return '';
 }
 
@@ -2011,8 +2182,8 @@ function updateClock() {
 }
 
 function updateNextUp() {
-  // Re-render today tab if active (skip on weekend so living canvas/video isn't interrupted)
-  if (state.activeTab === 'today' && dashContainer) {
+  // Re-render today tab if active (skip on weekend or when guide is active)
+  if (state.activeTab === 'today' && dashContainer && !isGuideActive('today')) {
     const today = new Date();
     const isWeekendToday = today.getDay() === 0 || today.getDay() === 6 || window.__FORCE_WEEKEND__ || window.location.hash.includes('weekend');
     if (isWeekendToday) return;
@@ -2038,6 +2209,7 @@ function wireEvents() {
       playNavigationSound();
       stopLivingAtmosphere();
       stopWeekendAutoRotate();
+      manualGuideOpenTab = null;
       if (btn.dataset.tab === 'today' && state.activeTab !== 'today') {
         // Returned to weekend screen: automatically advance to fresh scene
         weekendIndex = (weekendIndex + 1) % WEEKEND_SCENES.length;
@@ -2056,6 +2228,7 @@ function wireEvents() {
       playNavigationSound();
       stopLivingAtmosphere();
       stopWeekendAutoRotate();
+      manualGuideOpenTab = null;
       if (item.dataset.nav === 'today' && state.activeTab !== 'today') {
         // Returned to weekend screen: automatically advance to fresh scene
         weekendIndex = (weekendIndex + 1) % WEEKEND_SCENES.length;
@@ -2135,7 +2308,7 @@ function wireEvents() {
   wireUploadEvents();
 
   // Vault tab events — re-render vault in-place on filter changes
-  if (state.activeTab === 'vault') {
+  if (state.activeTab === 'vault' && !isGuideActive('vault')) {
     function rerenderVault() {
       const tabContent = dashContainer.querySelector('#tab-content');
       if (tabContent) {
@@ -2225,13 +2398,13 @@ function wireEvents() {
   }
 
   // Community tab — mount the feed
-  if (state.activeTab === 'community') {
+  if (state.activeTab === 'community' && !isGuideActive('community')) {
     const mount = dashContainer.querySelector('#community-mount');
     if (mount) mountCommunityFeed(mount);
   }
 
   // Tasks tab — mount Google Classroom feed
-  if (state.activeTab === 'tasks') {
+  if (state.activeTab === 'tasks' && !isGuideActive('tasks')) {
     const mount = dashContainer.querySelector('#classroom-mount');
     if (mount) mountClassroomFeed(mount);
   }
@@ -2241,7 +2414,54 @@ function wireEvents() {
   if (settingsIcon) {
     settingsIcon.addEventListener('click', () => {
       playNavigationSound();
+      manualGuideOpenTab = null;
       state.activeTab = 'profile';
+      render();
+    });
+  }
+
+  // ── Tab Guide Events ──
+  const tabIntelBtn = dashContainer.querySelector('#tab-intel-btn');
+  if (tabIntelBtn) {
+    tabIntelBtn.addEventListener('click', () => {
+      playNavigationSound();
+      if (manualGuideOpenTab === state.activeTab) {
+        manualGuideOpenTab = null;
+      } else {
+        manualGuideOpenTab = state.activeTab;
+      }
+      render();
+    });
+  }
+
+  const guideCtaBtn = dashContainer.querySelector('#guide-cta-btn');
+  if (guideCtaBtn) {
+    guideCtaBtn.addEventListener('click', () => {
+      playNavigationSound();
+      localStorage.setItem(`spidey_tab_guide_seen_${state.activeTab}`, 'true');
+      manualGuideOpenTab = null;
+      render();
+    });
+  }
+
+  const guideSkipBtn = dashContainer.querySelector('#guide-skip-btn');
+  if (guideSkipBtn) {
+    guideSkipBtn.addEventListener('click', () => {
+      playNavigationSound();
+      localStorage.setItem(`spidey_tab_guide_seen_${state.activeTab}`, 'true');
+      manualGuideOpenTab = null;
+      render();
+    });
+  }
+
+  const guideSkipAllBtn = dashContainer.querySelector('#guide-skip-all-btn');
+  if (guideSkipAllBtn) {
+    guideSkipAllBtn.addEventListener('click', () => {
+      playNavigationSound();
+      localStorage.setItem('spidey_guide_skip_all', 'true');
+      localStorage.setItem(`spidey_tab_guide_seen_${state.activeTab}`, 'true');
+      manualGuideOpenTab = null;
+      renderToast('Guides skipped ⏩', 'You can reopen any guide anytime with TAB INTEL ❓', '🕷️', 4500);
       render();
     });
   }

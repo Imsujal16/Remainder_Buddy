@@ -1969,3 +1969,295 @@ h3, .h3 {
   pointer-events: none;
   z-index: 2;
 }
+
+/* ══════════════════════════════════════════════════════════
+   TAB-SPECIFIC COMIC INTEL GUIDE
+   ══════════════════════════════════════════════════════════ */
+.tab-intel-btn {
+  font-family: 'Bangers', cursive;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.75);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+  transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tab-intel-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+.tab-intel-btn:active {
+  transform: translateY(1px);
+}
+
+.guide-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: guidePanelPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+}
+@keyframes guidePanelPop {
+  from { opacity: 0; transform: scale(0.95) translateY(10px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.guide-art-frame {
+  position: relative;
+  border: 3.5px solid var(--ink);
+  border-radius: 20px;
+  overflow: hidden;
+  height: 280px;
+  box-shadow: 4px 5px 0 var(--ink), 0 12px 28px rgba(0, 0, 0, 0.55);
+  background: #090a10;
+}
+.guide-art-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: guideCameraDrift 14s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes guideCameraDrift {
+  0%   { transform: scale(1.04) translate(0%, 0%); }
+  50%  { transform: scale(1.08) translate(-1.2%, -0.8%); }
+  100% { transform: scale(1.05) translate(0.8%, -0.4%); }
+}
+.guide-art-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg,
+    rgba(13, 15, 23, 0.6) 0%,
+    rgba(13, 15, 23, 0.02) 35%,
+    rgba(13, 15, 23, 0.05) 70%,
+    rgba(13, 15, 23, 0.55) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+.guide-art-frame .sunbeam {
+  position: absolute;
+  top: -30%;
+  left: -20%;
+  width: 140%;
+  height: 140%;
+  background: radial-gradient(circle at 35% 25%, rgba(255, 235, 150, 0.35) 0%, rgba(255, 180, 50, 0.12) 45%, transparent 70%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: guideSunPulse 8s ease-in-out infinite alternate;
+  z-index: 2;
+}
+@keyframes guideSunPulse {
+  0%   { opacity: 0.4; transform: scale(1) rotate(0deg); }
+  50%  { opacity: 0.9; transform: scale(1.1) rotate(3deg); }
+  100% { opacity: 0.5; transform: scale(1.02) rotate(-2deg); }
+}
+
+.guide-art-header {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 5;
+}
+.guide-tab-badge {
+  background: rgba(232, 57, 42, 0.95);
+  border: 2px solid var(--yellow);
+  color: #fff;
+  font-family: 'Bangers', cursive;
+  font-size: 0.82rem;
+  letter-spacing: 0.07em;
+  padding: 4px 12px;
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5);
+}
+.guide-skip-btn {
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.75);
+  font-family: 'Bangers', cursive;
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  padding: 4px 10px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.guide-skip-btn:hover {
+  background: rgba(0, 0, 0, 0.85);
+  color: #fff;
+}
+
+.guide-art-bubble {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  right: 14px;
+  background: #0f121d;
+  border: 2.5px solid var(--yellow);
+  border-radius: 16px;
+  padding: 13px 16px 14px;
+  box-shadow: 3.5px 3.5px 0 var(--ink), 0 8px 24px rgba(0, 0, 0, 0.55);
+  z-index: 5;
+}
+.guide-art-bubble::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 26px;
+  width: 14px;
+  height: 14px;
+  background: #0f121d;
+  border-top: 2.5px solid var(--yellow);
+  border-left: 2.5px solid var(--yellow);
+  transform: rotate(45deg);
+}
+.guide-art-bubble .bubble-speaker {
+  font-family: 'Bangers', cursive;
+  font-size: 0.75rem;
+  color: var(--red);
+  letter-spacing: 0.07em;
+  margin-bottom: 4px;
+  display: block;
+}
+.guide-art-bubble .bubble-text {
+  font-family: 'Comic Neue', cursive;
+  font-weight: 700;
+  font-size: 0.88rem;
+  line-height: 1.42;
+  color: #f0f3ff;
+}
+
+.guide-feature-card {
+  background: var(--white);
+  border: var(--border);
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.guide-feature-card::before {
+  content: attr(data-label);
+  position: absolute;
+  top: -1px;
+  left: 0;
+  background: var(--red);
+  color: #fff;
+  font-family: 'Bangers', cursive;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  padding: 2px 14px 2px 10px;
+  border-bottom-right-radius: 8px;
+  border-right: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+}
+.guide-feature-card.blue::before { background: var(--blue); }
+.guide-feature-card.yellow::before { background: var(--yellow); color: var(--ink); }
+.guide-feature-card.dark::before { background: var(--ink); color: var(--yellow); }
+
+.guide-feature-card .card-body {
+  padding: 30px 14px 14px;
+}
+
+.guide-feat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.guide-feat-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-family: 'Comic Neue', cursive;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.38;
+  color: var(--ink-mid);
+}
+.guide-feat-item .feat-label {
+  color: var(--ink);
+  font-weight: 700;
+}
+.guide-feat-dot {
+  width: 8px;
+  height: 8px;
+  min-width: 8px;
+  min-height: 8px;
+  background: var(--red);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  margin-top: 4px;
+}
+.guide-feat-dot.blue { background: var(--blue); }
+.guide-feat-dot.yellow { background: var(--yellow); }
+
+.guide-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.guide-tip-card {
+  background: #0f121d;
+  border: 3px solid var(--yellow);
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 3px 3px 0 var(--ink);
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.guide-tip-card .tip-icon { font-size: 1.4rem; }
+.guide-tip-card .tip-label {
+  font-family: 'Bangers', cursive;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--yellow);
+  margin-bottom: 3px;
+  display: block;
+}
+.guide-tip-card .tip-text {
+  font-family: 'Comic Neue', cursive;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.guide-cta-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 2px;
+}
+.guide-cta-wrap .btn-comic {
+  background: var(--red);
+  color: #ffffff;
+  width: 100%;
+  text-align: center;
+}
+.guide-cta-wrap .btn-skip-all {
+  font-family: 'Bangers', cursive;
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.35);
+  background: none;
+  border: none;
+  text-align: center;
+  cursor: pointer;
+  padding: 6px;
+  transition: color 0.15s ease;
+}
+.guide-cta-wrap .btn-skip-all:hover {
+  color: rgba(255, 255, 255, 0.7);
+}
