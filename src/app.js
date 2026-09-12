@@ -19,8 +19,8 @@
  *   - Hero name modal is shown if user has timetable data but no saved name.
  */
 
-/** â¬†ï¸ Bump this string every time you deploy an update â¬†ï¸ */
-const APP_VERSION = '4.7.4';
+/** ⬆️ Bump this string every time you deploy an update ⬆️ */
+const APP_VERSION = '4.7.5';
 
 import { initOnboarding } from './onboarding.js';
 import { initDashboard }   from './dashboard.js';

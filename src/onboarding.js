@@ -27,6 +27,18 @@ let _parsedSections  = [];
 let _chosenSubjects  = null;
 /* Tracks active typewriter animation timer */
 let currentTypewriterTimer = null;
+/* Keyword highlighter for glowing neon text */
+function highlightKeywords(text) {
+  if (!text) return '';
+  return text
+    .replace(/(spider-sense)/gi, '<span class="hl-glow">$1</span>')
+    .replace(/(smart reminders)/gi, '<span class="hl-glow">$1</span>')
+    .replace(/(subject, room & time slot)/gi, '<span class="hl-glow">$1</span>')
+    .replace(/(10 minutes before)/gi, '<span class="hl-glow">$1</span>')
+    .replace(/(\.xlsx file)/gi, '<span class="hl-glow">$1</span>')
+    .replace(/(minors)/gi, '<span class="hl-glow">$1</span>')
+    .replace(/(home screen)/gi, '<span class="hl-glow">$1</span>');
+}
 
 function applyTypewriter(element, fullText, speed = 18) {
   if (currentTypewriterTimer) {
@@ -45,20 +57,24 @@ function applyTypewriter(element, fullText, speed = 18) {
       clearInterval(currentTypewriterTimer);
       currentTypewriterTimer = null;
     }
-    textSpan.textContent = fullText;
-    if (cursorSpan) cursorSpan.remove();
+    textSpan.innerHTML = highlightKeywords(fullText);
+    if (cursorSpan && cursorSpan.parentNode) cursorSpan.remove();
   }
 
-  const bubble = element.closest('.speech-bubble');
+  const bubble = element.closest('.cinema-glass-speech') || element.closest('.speech-bubble');
   if (bubble) {
     bubble.title = "Click to reveal full text instantly";
     bubble.style.cursor = 'pointer';
-    bubble.onclick = () => finishInstantly();
+    bubble.onclick = (e) => {
+      if (e.target.closest('#ob-replay-voice') || e.target.closest('.replay-btn-small')) return;
+      finishInstantly();
+    };
   }
 
   currentTypewriterTimer = setInterval(() => {
     index++;
-    textSpan.textContent = fullText.slice(0, index);
+    const currentSlice = fullText.slice(0, index);
+    textSpan.innerHTML = highlightKeywords(currentSlice);
     if (index >= fullText.length) {
       clearInterval(currentTypewriterTimer);
       currentTypewriterTimer = null;
@@ -222,48 +238,25 @@ function renderTimetableUploadPanel() {
 
   return `
     <!-- Name Input -->
-    <div style="margin-top:8px;">
-      <label class="font-bangers" style="font-size:0.85rem;letter-spacing:0.06em;display:block;margin-bottom:4px;color:var(--ink);">
-        YOUR NAME / HERO ALIAS <span style="color:var(--red)">*</span>:
+    <div style="margin-top:4px;">
+      <label class="ob-name-label">
+        🦸 YOUR NAME / HERO ALIAS <span style="color:var(--red)">*</span>:
       </label>
       <input
         type="text"
         id="ob-name-input"
         placeholder="Enter your name (e.g. Sujal) - REQUIRED"
         value="${_userName}"
-        style="
-          width: 100%;
-          padding: 8px 12px;
-          border: 3px solid var(--ink);
-          border-radius: 6px;
-          background: var(--white);
-          font-family: 'Comic Neue', cursive, sans-serif;
-          font-weight: 700;
-          font-size: 0.9rem;
-          box-shadow: 3px 3px 0 var(--ink);
-          box-sizing: border-box;
-          outline: none;
-        "
       >
     </div>
 
     <!-- File drop zone -->
-    <div id="ob-upload-zone" style="
-      border: 3px dashed var(--ink);
-      background: var(--white);
-      border-radius: 6px;
-      padding: 16px 10px;
-      text-align: center;
-      cursor: pointer;
-      margin-top: 10px;
-      transition: background 0.15s;
-      ${hasFile ? 'opacity:0.6;pointer-events:none;' : ''}
-    ">
+    <div id="ob-upload-zone" style="${hasFile ? 'opacity:0.6;pointer-events:none;' : ''}">
       <div style="font-size:2rem">📁</div>
-      <div class="font-bangers" style="font-size:1rem;letter-spacing:0.06em;margin-top:4px">
+      <div class="ob-drop-title">
         ${hasFile ? '✅ FILE LOADED!' : 'DROP .XLSX HERE'}
       </div>
-      <div class="font-comic" style="font-size:0.72rem;color:var(--ink-mid);margin-top:2px">
+      <div class="ob-drop-sub">
         ${hasFile ? `Found ${_parsedSections.length} section(s)` : 'or tap to browse · .xlsx / .xls'}
       </div>
       <input type="file" id="ob-file-input" accept=".xlsx,.xls" style="display:none">
@@ -275,7 +268,7 @@ function renderTimetableUploadPanel() {
     <!-- Dynamic section grid — shown after file is parsed -->
     ${hasFile ? `
       <div style="margin-top:10px;">
-        <div class="font-bangers" style="font-size:0.85rem;letter-spacing:0.08em;margin-bottom:6px;text-align:center">
+        <div class="font-bangers" style="font-size:0.88rem;letter-spacing:0.08em;margin-bottom:6px;text-align:center;color:#F5E642;">
           PICK YOUR SECTION:
         </div>
         <div id="ob-section-grid" style="
@@ -283,41 +276,25 @@ function renderTimetableUploadPanel() {
           grid-template-columns: 1fr 1fr;
           gap: 8px;
         ">
-          ${_parsedSections.map((sec, i) => {
-            const COLORS = ['#E8392A','#1565C0','#6A1B9A','#2E7D32','#E65100','#880E4F','#004D40','#37474F','#4E342E','#283593'];
-            const color = COLORS[i % COLORS.length];
+          ${_parsedSections.map((sec) => {
             const isSelected = chosenSection === sec;
             return `
               <button
-                class="class-pick-btn font-bangers"
+                class="class-pick-btn ${isSelected ? 'selected' : ''}"
                 data-section-id="${sec}"
-                style="
-                  background: ${isSelected ? color : 'var(--white)'};
-                  color: ${isSelected ? 'white' : 'var(--ink)'};
-                  border: ${isSelected ? '4px' : '3px'} solid var(--ink);
-                  padding: 10px 6px;
-                  cursor: pointer;
-                  font-size: 0.88rem;
-                  letter-spacing: 0.04em;
-                  box-shadow: ${isSelected ? '4px 4px 0 var(--ink)' : '2px 2px 0 var(--ink)'};
-                  transform: ${isSelected ? 'translate(-2px,-2px)' : 'none'};
-                  transition: all 0.15s;
-                  text-align: center;
-                  word-break: break-word;
-                "
               >
                 ${sec}
-                ${isSelected ? '<br><span style="font-size:0.6rem;letter-spacing:0.1em">✓ SELECTED</span>' : ''}
+                ${isSelected ? '<br><span style="font-size:0.6rem;letter-spacing:0.1em;color:#F5E642;">✓ SELECTED</span>' : ''}
               </button>
             `;
           }).join('')}
         </div>
         ${chosenSection ? `
-          <div class="caption-box blue mt-3" style="font-size:0.72rem;text-align:center;width:100%">
+          <div class="caption-box blue mt-3" style="font-size:0.75rem;text-align:center;width:100%;border-radius:6px;">
             ✅ SELECTED: ${chosenSection}
           </div>
         ` : `
-          <div class="font-comic mt-3" style="font-size:0.78rem;color:var(--red);font-weight:700;text-align:center">
+          <div class="font-comic mt-3" style="font-size:0.8rem;color:#F5E642;font-weight:700;text-align:center">
             ↑ Tap your section above!
           </div>
         `}
@@ -329,12 +306,12 @@ function renderTimetableUploadPanel() {
 /* —— Subject Selection Panel —— */
 function renderSubjectPickerPanel() {
   if (!_parsedTimetable.length || !chosenSection) {
-    return `<div class="font-comic mt-3" style="font-size:0.8rem;text-align:center;color:var(--ink-mid)">Upload a timetable and pick your section first!</div>`;
+    return `<div class="font-comic mt-3" style="font-size:0.85rem;text-align:center;color:#aaa">Upload a timetable and pick your section first!</div>`;
   }
 
   const subjects = detectSubjectsForSection(_parsedTimetable, chosenSection);
   if (!subjects.length) {
-    return `<div class="font-comic mt-3" style="font-size:0.8rem;text-align:center;color:var(--ink-mid)">No subjects found. Tap Next to continue.</div>`;
+    return `<div class="font-comic mt-3" style="font-size:0.85rem;text-align:center;color:#aaa">No subjects found. Tap Next to continue.</div>`;
   }
 
   // Initialise defaults if not yet set
@@ -353,8 +330,8 @@ function renderSubjectPickerPanel() {
   const groupCount   = subjects.filter(s => s.type === 'choice_group').length;
 
   return `
-    <div style="margin-top:10px;">
-      <div class="font-comic" style="font-size:0.74rem;color:var(--ink-mid);margin-bottom:10px;line-height:1.4;">
+    <div style="margin-top:4px;">
+      <div class="font-comic" style="font-size:0.76rem;color:#aaa;margin-bottom:10px;line-height:1.4;">
         Toggle OFF subjects you don't attend. For <strong>elective slots</strong> — pick the ONE you're enrolled in, or tap <strong>NONE</strong> if you attend neither.
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;">
@@ -364,29 +341,19 @@ function renderSubjectPickerPanel() {
           if (!s.type || s.type === 'subject') {
             const isOn = _chosenSubjects.includes(s.subject);
             let tag = '';
-            if (s.isMinor)    tag = `<span style="background:var(--red);color:white;font-size:0.52rem;padding:1px 5px;border:1px solid var(--ink);margin-left:5px;letter-spacing:0.08em">MINOR</span>`;
-            else if (s.isOE)  tag = `<span style="background:var(--yellow);color:var(--ink);font-size:0.52rem;padding:1px 5px;border:1px solid var(--ink);margin-left:5px;letter-spacing:0.08em">OE</span>`;
-            else if (s.isMDC) tag = `<span style="background:var(--yellow);color:var(--ink);font-size:0.52rem;padding:1px 5px;border:1px solid var(--ink);margin-left:5px;letter-spacing:0.08em">MDC</span>`;
+            if (s.isMinor)    tag = `<span style="background:var(--red);color:white;font-size:0.55rem;padding:1px 5px;border:1px solid #111;border-radius:3px;margin-left:6px;letter-spacing:0.08em">MINOR</span>`;
+            else if (s.isOE)  tag = `<span style="background:var(--yellow);color:#111;font-size:0.55rem;padding:1px 5px;border:1px solid #111;border-radius:3px;margin-left:6px;letter-spacing:0.08em">OE</span>`;
+            else if (s.isMDC) tag = `<span style="background:var(--yellow);color:#111;font-size:0.55rem;padding:1px 5px;border:1px solid #111;border-radius:3px;margin-left:6px;letter-spacing:0.08em">MDC</span>`;
             return `
-              <div class="subject-toggle"
-                   data-subj="${s.subject.replace(/"/g, '&quot;')}"
-                   style="
-                     display:flex;align-items:center;gap:10px;
-                     padding:10px 12px;
-                     border:3px solid var(--ink);
-                     background:${isOn ? 'var(--blue)' : 'var(--white)'};
-                     cursor:pointer;
-                     box-shadow:3px 3px 0 var(--ink);
-                     transition:background 0.12s;
-                     user-select:none;
-                   ">
-                <span style="font-size:1.25rem;flex-shrink:0">${isOn ? '\u2705' : '\u2B1C'}</span>
+              <div class="subject-toggle ${isOn ? 'active-subject' : ''}"
+                   data-subj="${s.subject.replace(/"/g, '&quot;')}">
+                <span style="font-size:1.2rem;flex-shrink:0">${isOn ? '✅' : '⬜'}</span>
                 <div style="flex:1;min-width:0;">
-                  <div class="font-bangers" style="font-size:0.92rem;letter-spacing:0.04em;color:${isOn ? 'white' : 'var(--ink)'}">
+                  <div class="font-bangers" style="font-size:0.95rem;letter-spacing:0.04em;color:${isOn ? '#F5E642' : '#ffffff'}">
                     ${s.subject}${tag}
                   </div>
                   ${s.rawCell && s.rawCell !== s.subject ? `
-                    <div class="font-comic" style="font-size:0.65rem;color:${isOn ? 'rgba(255,255,255,0.75)' : 'var(--ink-mid)'};margin-top:2px;word-break:break-word;overflow-wrap:anywhere">
+                    <div class="font-comic" style="font-size:0.68rem;color:${isOn ? 'rgba(255,255,255,0.75)' : '#888'};margin-top:2px;word-break:break-word;overflow-wrap:anywhere">
                       ${s.rawCell}
                     </div>
                   ` : ''}
@@ -401,49 +368,25 @@ function renderSubjectPickerPanel() {
             const encodedChoices = JSON.stringify(s.choices).replace(/"/g, '&quot;');
             const noneActive = currentPick === null;
             return `
-              <div style="border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:10px 12px;background:var(--paper);">
+              <div class="elective-group-card">
                 <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
-                  <span style="font-size:0.65rem;background:var(--ink);color:var(--yellow);padding:2px 7px;font-family:Bangers,cursive;letter-spacing:0.1em">ELECTIVE SLOT</span>
-                  <span class="font-comic" style="font-size:0.68rem;color:var(--ink-mid)">— pick ONE or NONE:</span>
+                  <span style="font-size:0.65rem;background:#E8392A;color:#fff;padding:2px 7px;font-family:Bangers,cursive;letter-spacing:0.1em;border-radius:3px;">ELECTIVE SLOT</span>
+                  <span class="font-comic" style="font-size:0.72rem;color:#aaa">— pick ONE or NONE:</span>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;">
                   ${s.choices.map(c => {
                     const picked = c === currentPick;
                     return `
-                      <button class="choice-btn"
+                      <button class="choice-btn ${picked ? 'selected' : ''}"
                               data-group-choices="${encodedChoices}"
-                              data-choice="${c.replace(/"/g,'&quot;')}"
-                              style="
-                                padding:7px 12px;
-                                border:2px solid var(--ink);
-                                background:${picked ? 'var(--red)' : 'var(--white)'};
-                                color:${picked ? 'white' : 'var(--ink)'};
-                                font-family:Bangers,cursive;
-                                font-size:0.88rem;
-                                letter-spacing:0.05em;
-                                cursor:pointer;
-                                box-shadow:${picked ? '3px 3px 0 var(--ink)' : '1px 1px 0 var(--ink)'};
-                                transition:all 0.1s;
-                              ">${c}</button>
+                              data-choice="${c.replace(/"/g,'&quot;')}">${c}</button>
                     `;
                   }).join('')}
-                  <button class="choice-btn"
+                  <button class="choice-btn ${noneActive ? 'none-selected' : ''}"
                           data-group-choices="${encodedChoices}"
-                          data-choice="__none__"
-                          style="
-                            padding:7px 12px;
-                            border:2px solid var(--ink);
-                            background:${noneActive ? 'var(--ink)' : 'var(--white)'};
-                            color:${noneActive ? 'var(--yellow)' : 'var(--ink)'};
-                            font-family:Bangers,cursive;
-                            font-size:0.88rem;
-                            letter-spacing:0.05em;
-                            cursor:pointer;
-                            box-shadow:${noneActive ? '3px 3px 0 var(--ink)' : '1px 1px 0 var(--ink)'};
-                            transition:all 0.1s;
-                          ">NONE</button>
+                          data-choice="__none__">NONE</button>
                 </div>
-                <div class="font-comic" style="font-size:0.6rem;color:var(--ink-mid);margin-top:6px;word-break:break-word">${s.rawCell}</div>
+                <div class="font-comic" style="font-size:0.65rem;color:#777;margin-top:6px;word-break:break-word">${s.rawCell}</div>
               </div>
             `;
           }
@@ -451,7 +394,7 @@ function renderSubjectPickerPanel() {
           return '';
         }).join('')}
       </div>
-      <div class="caption-box blue mt-3" style="font-size:0.7rem;text-align:center;">
+      <div class="caption-box blue mt-3" style="font-size:0.72rem;text-align:center;border-radius:6px;width:100%;">
         ${activeCount} subject${activeCount !== 1 ? 's' : ''}${(() => {
           const totalGroups  = subjects.filter(s => s.type === 'choice_group').length;
           const pickedGroups = subjects.filter(s => s.type === 'choice_group' && s.choices.some(c => _chosenSubjects.includes(c))).length;
@@ -469,6 +412,9 @@ let _container = null;
 let playedVoiceovers = new Set(); // tracks which step voiceovers have already played
 
 export function initOnboarding(container, completeCb) {
+  const wrapper = document.getElementById('comic-page-wrapper');
+  if (wrapper) wrapper.classList.add('onboarding-mode');
+
   onComplete = completeCb;
   _container = container;
   currentStep = 0;
@@ -496,71 +442,89 @@ function renderStep(container, stepIndex) {
   const nextDisabled = step.isClassStep && (!chosenSection || !_parsedSections.length);
 
   container.innerHTML = `
-    <div class="screen active" id="onboarding-screen"
-         style="background:${step.bgGradient};position:relative;overflow:hidden;flex-direction:column;">
+    <div class="screen active" id="onboarding-screen">
 
       <!-- Action lines -->
       <div class="action-lines"></div>
 
-      <!-- Caption top-left -->
-      <div style="position:absolute;top:14px;left:14px;z-index:20;">
-        <div class="caption-box ${step.captionColor}" style="font-size:0.7rem;letter-spacing:0.1em">${step.caption}</div>
-      </div>
+      <!-- Top Cinema Hero Stage -->
+      <div class="cinema-stage ${(step.isClassStep || step.isSubjectStep) ? 'compact' : ''}">
+        <!-- Multi-layer web radar & crosshairs -->
+        <div class="web-radar-ring-outer"></div>
+        <div class="web-radar-ring-inner"></div>
+        <div class="web-crosshair-h"></div>
+        <div class="web-crosshair-v"></div>
 
-      <!-- Page number top-right -->
-      <div style="position:absolute;top:14px;right:14px;z-index:20;">
-        <div class="page-number">PG ${stepIndex + 1} / ${STEPS.length}</div>
-      </div>
-
-      <!-- Action word burst -->
-      <div style="position:absolute;top:60px;right:16px;z-index:15;transform:rotate(8deg)">
-        <span class="action-burst ${step.actionClass}" style="font-size:2.8rem">${step.actionWord}</span>
-      </div>
-
-      <!-- Sprite panel -->
-      <div id="sprite-zone" class="sprite-wrap"
-           style="flex:1;min-height:${(step.isClassStep || step.isSubjectStep) ? '20vh' : '42vh'};position:relative;z-index:5;">
-      </div>
-
-      <!-- Content panel (scrollable on class step) -->
-      <div style="
-        background:var(--paper);
-        border-top:var(--border-thick);
-        padding:16px 16px 0;
-        position:relative;
-        z-index:10;
-        ${(step.isClassStep || step.isSubjectStep) ? 'max-height:72vh;overflow-y:auto;' : ''}
-      ">
-
-        <!-- Speech bubble -->
-        <div class="speech-bubble top" style="margin-bottom:12px;max-width:100%">
-          <span class="font-comic bubble-text-target"></span>
+        <!-- Top Ribbon Bar -->
+        <div class="top-ribbon-bar">
+          <div class="cinema-badge-pill">
+            <span>⚡</span>
+            <span>${step.caption}</span>
+          </div>
+          <div class="page-indicator">PG ${stepIndex + 1} / ${STEPS.length}</div>
         </div>
 
-        <!-- Install instructions -->
-        ${step.isInstallStep ? renderInstallPanel() : ''}
+        <!-- Action Word Burst -->
+        <div class="action-burst-neon">${step.actionWord}</div>
 
-        <!-- Timetable upload + section picker -->
-        ${step.isClassStep ? renderTimetableUploadPanel() : ''}
+        <!-- Sprite Stage -->
+        <div class="sprite-stage" id="sprite-zone"></div>
+      </div>
 
-        <!-- Subject selection -->
-        ${step.isSubjectStep ? renderSubjectPickerPanel() : ''}
+      <!-- Content Stage -->
+      <div class="content-stage ${(step.isClassStep || step.isSubjectStep) ? 'scrollable' : ''}">
 
-        <!-- Step progress dots -->
-        <div class="step-dots mt-3">
-          ${STEPS.map((_, i) => `
-            <div class="step-dot ${i < stepIndex ? 'done' : i === stepIndex ? 'active' : ''}"></div>
-          `).join('')}
+        <!-- Scrollable Content Body -->
+        <div class="content-body ${(step.isClassStep || step.isSubjectStep) ? 'scrollable' : ''}">
+          <!-- Dark Glass Speech Bubble with Comic Pointer -->
+          <div class="cinema-glass-speech">
+            <div class="speech-header-row">
+              <div class="spidey-title">
+                <span style="font-size:1.1rem;">🕷️</span>
+                <span>SPIDER-MAN</span>
+                <span style="background:#E8392A;color:#fff;font-size:0.65rem;padding:1px 5px;border-radius:3px;letter-spacing:0.06em;">GUIDE</span>
+              </div>
+              <div class="live-audio-pill">
+                <span class="live-dot-pulse"></span>
+                <span>LIVE VOICE</span>
+              </div>
+            </div>
+
+            <div class="bubble-body-text bubble-text-target"></div>
+
+            <button class="replay-btn-small" id="ob-replay-voice" title="Replay Spidey's voiceover">
+              <span>🔄</span> REPLAY
+            </button>
+          </div>
+
+          <!-- Install instructions -->
+          ${step.isInstallStep ? renderInstallPanel() : ''}
+
+          <!-- Timetable upload + section picker -->
+          ${step.isClassStep ? renderTimetableUploadPanel() : ''}
+
+          <!-- Subject selection -->
+          ${step.isSubjectStep ? renderSubjectPickerPanel() : ''}
         </div>
 
-        <!-- Navigation buttons -->
-        <div style="padding:16px 0;display:flex;gap:10px;">
-          ${stepIndex > 0 ? `<button class="btn-comic small" id="ob-back">← BACK</button>` : ''}
-          <button class="btn-comic ${isLast ? 'red' : ''}" id="ob-next"
-                  style="flex:1${nextDisabled ? ';opacity:0.5;cursor:not-allowed' : ''}"
-                  ${nextDisabled ? 'disabled' : ''}>
-            ${step.nextLabel}
-          </button>
+        <!-- Cinema Bottom Dock (Milestones + CTA) -->
+        <div class="cinema-bottom-dock">
+          <!-- Glowing Milestone Progress Nodes -->
+          <div class="milestone-track">
+            ${STEPS.map((_, i) => `
+              <div class="track-node ${i < stepIndex ? 'done' : i === stepIndex ? 'active' : ''}"></div>
+            `).join('')}
+          </div>
+
+          <!-- Navigation buttons -->
+          <div style="display:flex;gap:10px;align-items:center;">
+            ${stepIndex > 0 ? `<button class="btn-cinema-back" id="ob-back">← BACK</button>` : ''}
+            <button class="btn-cinema-cta ${isLast ? 'red' : ''}" id="ob-next"
+                    style="flex:1${nextDisabled ? ';opacity:0.4;cursor:not-allowed;filter:grayscale(0.6)' : ''}"
+                    ${nextDisabled ? 'disabled' : ''}>
+              ${step.nextLabel}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -618,6 +582,28 @@ function renderStep(container, stepIndex) {
     } else {
       startVoiceoverAndTypewriter();
     }
+  }
+
+  // ── Replay voiceover button ──
+  const replayBtn = container.querySelector('#ob-replay-voice');
+  if (replayBtn) {
+    replayBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stopStepVoiceover();
+      if (currentTypewriterTimer) {
+        clearInterval(currentTypewriterTimer);
+        currentTypewriterTimer = null;
+      }
+      playStepVoiceover(stepIndex, (audioDuration) => {
+        if (!bubbleTarget || !bubbleTarget.ownerDocument.contains(bubbleTarget)) return;
+        if (audioDuration) {
+          const speed = Math.max(8, Math.floor((audioDuration * 900) / step.bubbleText.length));
+          applyTypewriter(bubbleTarget, step.bubbleText, speed);
+        } else {
+          applyTypewriter(bubbleTarget, step.bubbleText);
+        }
+      });
+    });
   }
 
 
@@ -863,6 +849,8 @@ function transitionAndRender(container, stepIndex) {
 
 function finishOnboarding() {
   stopStepVoiceover(); // stop any playing voiceover before leaving onboarding
+  const wrapper = document.getElementById('comic-page-wrapper');
+  if (wrapper) wrapper.classList.remove('onboarding-mode');
   localStorage.setItem('pwa_onboarded', 'true');
   localStorage.setItem('hasCompletedOnboarding', 'true');
   if (_chosenSubjects) localStorage.setItem('chosen_subjects', JSON.stringify(_chosenSubjects));
