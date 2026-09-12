@@ -99,9 +99,6 @@ function render() {
           <div class="font-comic" style="font-size:0.58rem;color:rgba(255,255,255,0.5);font-weight:700;letter-spacing:0.1em;text-transform:uppercase;">YOUR FRIENDLY NEIGHBOURHOOD PLANNER</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
-          ${TAB_TIPS[state.activeTab] ? `
-            <button id="tab-intel-btn" class="tab-intel-btn" title="About this tab">❓ TAB INTEL</button>
-          ` : ''}
           <div id="notif-icon" class="header-action-btn" title="Notifications" aria-label="Notifications">🔔</div>
           <div id="settings-icon" class="header-action-btn" title="Settings &amp; Profile" aria-label="Settings &amp; Profile">⚙️</div>
         </div>
@@ -244,13 +241,33 @@ function renderTabs() {
   return '';
 }
 
-/* ── Tab Toast Tips (fires once on first visit, re-fires via TAB INTEL button) ── */
+/* ── Tab Toast Tips (fires once on first visit) ── */
 const TAB_TIPS = {
-  today:     { title: '⚡ TODAY TAB',  msg: 'Live countdown to your next class — room number, Lab/Theory badge & full period list. Weekend? Cinema mode activates! 🎬', icon: '⚡' },
-  week:      { title: '📅 WEEK TAB',   msg: 'Your full Mon–Fri routine matrix. Beakers 🧪 mark lab days. Elective filtering shows only your chosen subjects.',          icon: '📅' },
-  vault:     { title: '📚 VAULT TAB',  msg: 'Search all BMU notes, PYQs, lab manuals & syllabus — zero login, works offline once cached. 🔒',                           icon: '📚' },
-  community: { title: '🕸️ WEB TAB',   msg: 'BMU Underground feed — post questions, notes & memes. Hot/Fresh/Top sorting. Tap 🕸️ LOUNGE for live batch chat.',          icon: '🕸️' },
-  tasks:     { title: '📋 TASKS TAB',  msg: 'Sync Google Classroom → Gemini AI breaks down every assignment into step-by-step missions. Deadlines count down live. 🤖', icon: '📋' }
+  today: {
+    title: '⚡ TODAY TAB',
+    msg: "Your live timetable for the day. The big card at the top counts down to your next class with the exact room (e.g. NB 304) and a Theory vs Lab badge. Below it, every period is listed in order — DONE, NOW, or upcoming. On weekends it switches to Weekend Cinema mode with curated Spidey art 🎬",
+    icon: '⚡'
+  },
+  week: {
+    title: '📅 WEEK TAB',
+    msg: "Full Mon–Fri routine matrix for your section. Crimson & Blue headers alternate for each day with a class count. Beaker icons 🧪 highlight lab sessions so you know when to carry your lab manual. Elective filtering automatically hides subjects you didn't pick — only your actual schedule shows.",
+    icon: '📅'
+  },
+  vault: {
+    title: '📚 VAULT TAB',
+    msg: "Your offline study library. Search notes, PYQs, books, lab manuals and syllabi as you type — no login needed. Use the batch selector (2026/2025/2024/All) to browse older toppers' notes. Files cache locally so the Vault works even when you have zero internet. 🔒",
+    icon: '📚'
+  },
+  community: {
+    title: '🕸️ WEB TAB',
+    msg: "BMU Underground — your batch's social feed. Post under tags like ❓ Question, 📝 Notes, 😂 Meme or 💡 Tip and sort by Hot 🔥 Fresh ✨ or Top 👥. Tap 🕸️ LOUNGE in the header to jump into the live real-time batch chat. Pick a Spidey avatar (Peter, Miles, Gwen…) from your profile.",
+    icon: '🕸️'
+  },
+  tasks: {
+    title: '📋 TASKS TAB',
+    msg: "Sync your Google Classroom with one tap → all your courses and assignments import automatically. Tap any task to get Gemini AI to break it into step-by-step missions. Assignments are grouped into 📌 PENDING MISSIONS and completed. CRITICAL / DUE SOON badges count down live so nothing sneaks up on you. 🤖",
+    icon: '📋'
+  }
 };
 
 function maybeShowTabTip(tab, force = false) {
@@ -259,7 +276,7 @@ function maybeShowTabTip(tab, force = false) {
   const key = `spidey_tab_tip_seen_${tab}`;
   if (!force && localStorage.getItem(key) === 'true') return;
   localStorage.setItem(key, 'true');
-  renderToast(tip.title, tip.msg, tip.icon, 6000);
+  renderToast(tip.title, tip.msg, tip.icon, 8000);
 }
 
 /* ── Tab Content ── */
@@ -2272,14 +2289,6 @@ function wireEvents() {
     });
   }
 
-  // ── TAB INTEL: force-show the toast tip for this tab ──
-  const tabIntelBtn = dashContainer.querySelector('#tab-intel-btn');
-  if (tabIntelBtn) {
-    tabIntelBtn.addEventListener('click', () => {
-      playNavigationSound();
-      maybeShowTabTip(state.activeTab, true); // force = true → always re-fires
-    });
-  }
 }
 
 function wireUploadEvents() {
