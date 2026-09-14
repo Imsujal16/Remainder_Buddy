@@ -20,7 +20,7 @@
  */
 
 /** ⬆️ Bump this string every time you deploy an update ⬆️ */
-const APP_VERSION = '4.7.6';
+const APP_VERSION = '4.7.7';
 
 import { initOnboarding } from './onboarding.js';
 import { initDashboard }   from './dashboard.js';
@@ -30,11 +30,11 @@ import { saveTimetableToFirestore, requestFCMToken } from './firebase-config.js'
 
 const appRoot = document.getElementById('app-root');
 
-/* â”€â”€ Boot â”€â”€ */
+/* ── Boot ── */
 async function boot() {
   initToasts();
 
-  // â”€â”€ Guard #1: Timetable data exists â†’ go straight to dashboard, skip everything â”€â”€
+  // ── Guard #1: Timetable data exists → go straight to dashboard, skip everything ──
   // This is the primary fix for the refresh/state-reset bug.
   // hasCompletedOnboarding is written by processFile() in dashboard.js the moment
   // the XLSX is successfully parsed, ensuring this path is taken on every subsequent load.
@@ -44,7 +44,11 @@ async function boot() {
   if (hasData) {
     const savedState = restoreState();
     if (savedState && savedState.timetable.length > 0) {
-      // âœ… Happy path: user has data â†’ go directly to dashboard
+      // Kill tab_tour_active on every app reopen so guide toasts NEVER appear on cold start.
+      // The tour is only meaningful during the live onboarding session; once the app
+      // is closed and reopened, the tour window is gone.
+      localStorage.removeItem('tab_tour_active');
+      // ✅ Happy path: user has data → go directly to dashboard
       initDashboard(appRoot, savedState);
       registerSW();
 
@@ -85,16 +89,17 @@ async function boot() {
           activeTab: 'profile',
         });
         renderToast(
-          'One last thing! ðŸ“‚',
+          'One last thing! 📂',
           'Upload your timetable .xlsx in Settings to activate reminders.',
-          'ðŸ•·ï¸',
+          '🕷️',
           7000
         );
       }
     });
 
   } else {
-    // â”€â”€ Guard #3: Onboarded before, but timetable not found (cleared or never uploaded) â”€â”€
+    // ── Guard #3: Onboarded before, but timetable not found (cleared or never uploaded) ──
+    localStorage.removeItem('tab_tour_active');
     const section = localStorage.getItem('selected_section');
     initDashboard(appRoot, {
       timetable: [],
@@ -103,9 +108,9 @@ async function boot() {
       activeTab: 'profile',
     });
     renderToast(
-      'Welcome back! ðŸ“‚',
-      'Looks like your timetable needs reloading â€” drop the .xlsx in Settings.',
-      'ðŸ•·ï¸',
+      'Welcome back! 📂',
+      'Looks like your timetable needs reloading — drop the .xlsx in Settings.',
+      '🕷️',
       6000
     );
   }

@@ -852,6 +852,11 @@ function finishOnboarding() {
   localStorage.setItem('pwa_onboarded', 'true');
   localStorage.setItem('hasCompletedOnboarding', 'true');
   if (_chosenSubjects) localStorage.setItem('chosen_subjects', JSON.stringify(_chosenSubjects));
+  // Activate 1-time tab guide tour for newly onboarded user
+  localStorage.setItem('tab_tour_active', 'true');
+  ['today', 'week', 'vault', 'community', 'tasks', 'upload', 'profile'].forEach(t => {
+    localStorage.removeItem(`tab_guide_seen_${t}`);
+  });
   if (typeof onComplete === 'function') onComplete({ selectedSection: chosenSection });
 }
 

@@ -242,159 +242,78 @@ function renderTabs() {
   return '';
 }
 
-/* ── Dynamic Tab Toast Briefings (real-time data, clean comic titles) ── */
-function getDynamicTodayTip() {
-  const isWeekend = (new Date().getDay() === 0 || new Date().getDay() === 6 || window.__FORCE_WEEKEND__ || window.location.hash.includes('weekend'));
-  if (isWeekend) {
-    return {
-      title: 'TODAY INTEL',
-      msg: 'Weekend Cinema is live! 🎬 No lectures on the roster today — kick back and explore the comic gallery.',
-      icon: '🕷️'
-    };
-  }
-  const sec = state.selectedSection;
-  if (!sec) {
-    return {
-      title: 'TODAY INTEL',
-      msg: 'Select your section above to track your live classroom countdowns!',
-      icon: '⚡'
-    };
-  }
-  const todayR = filterSubjects(getTodayReminders(state.timetable, sec));
-  if (todayR.length === 0) {
-    return {
-      title: 'TODAY INTEL',
-      msg: `No lectures scheduled today for ${sec}. Enjoy your free day! ✨`,
-      icon: '⚡'
-    };
-  }
-  const nextUp = getNextReminder(todayR);
-  if (nextUp) {
-    const subj = resolveSubject(nextUp);
-    const room = nextUp.room ? `in ${nextUp.room}` : '';
-    return {
-      title: 'TODAY INTEL',
-      msg: `Next: ${subj} ${room} at ${nextUp.timeLabel || nextUp.time}. ${todayR.length} period${todayR.length === 1 ? '' : 's'} on deck today!`,
-      icon: '⚡'
-    };
-  }
-  return {
-    title: 'TODAY INTEL',
-    msg: `All ${todayR.length} periods completed for today in ${sec}! You're clear, hero. 🎯`,
-    icon: '✅'
-  };
-}
-
-function getDynamicWeekTip() {
-  const sec = state.selectedSection;
-  if (!sec) {
-    return {
-      title: 'WEEK INTEL',
-      msg: 'Pick your section to scan your full 5-day Monday to Friday routine.',
-      icon: '📅'
-    };
-  }
-  const weekR = filterSubjects(getWeekReminders(state.timetable, sec));
-  if (weekR.length === 0) {
-    return {
-      title: 'WEEK INTEL',
-      msg: `No weekly timetable found for ${sec}.`,
-      icon: '📅'
-    };
-  }
-  const labCount = weekR.filter(r => r.isLab).length;
-  const dayCounts = [1, 2, 3, 4, 5].map(d => ({
-    name: DAY_NAMES[d],
-    count: weekR.filter(r => r.day === d).length
-  })).sort((a, b) => b.count - a.count);
-  const busiest = dayCounts[0];
-  const labText = labCount > 0 ? ` (${labCount} lab practical${labCount === 1 ? '' : 's'} 🧪)` : '';
-  const busyText = busiest && busiest.count > 0 ? ` Busiest: ${busiest.name} (${busiest.count} classes).` : '';
-  return {
-    title: 'WEEK INTEL',
-    msg: `${sec}: ${weekR.length} classes this week${labText}.${busyText}`,
+/* ── Tab Superpower Guides (1-time onboarding feature tour) ── */
+const TAB_GUIDES = {
+  today: {
+    title: 'TODAY: LIVE RADAR ⚡',
+    msg: 'Your daily command center — tracks live class countdowns, lecture room numbers, and 10-minute alert reminders.',
+    icon: '⚡'
+  },
+  week: {
+    title: 'WEEK: FULL TIMETABLE 📅',
+    msg: 'Your complete weekly schedule — Monday to Friday lecture timings, classroom locations, and lab practicals.',
     icon: '📅'
-  };
-}
-
-function getDynamicVaultTip() {
-  const sec = state.selectedSection;
-  const userBatch = sec ? inferBatchFromSection(sec) : null;
-  const total = Array.isArray(VAULT_DATA) ? VAULT_DATA.length : 0;
-  const batchTotal = (userBatch && Array.isArray(VAULT_DATA))
-    ? VAULT_DATA.filter(v => v.batch === userBatch).length
-    : 0;
-  if (batchTotal > 0) {
-    return {
-      title: 'VAULT INTEL',
-      msg: `${batchTotal} study guides, PYQs & lab manuals indexed for Batch ${userBatch}. Works 100% offline!`,
-      icon: '📚'
-    };
-  }
-  return {
-    title: 'VAULT INTEL',
-    msg: `${total} study guides, PYQs & lab manuals archived across batches. Works 100% offline!`,
+  },
+  vault: {
+    title: 'VAULT: STUDY ARCHIVE 📚',
+    msg: 'Offline academic library — access semester PYQs, lecture notes, lab manuals, and syllabus anytime.',
     icon: '📚'
-  };
-}
-
-function getDynamicTasksTip() {
-  const cache = typeof getCachedAssignments === 'function' ? getCachedAssignments() : null;
-  const todos = cache?.assignments?.filter(a => a.state === 'TODO') || [];
-  if (todos.length > 0) {
-    return {
-      title: 'TASKS INTEL',
-      msg: `${todos.length} pending mission${todos.length === 1 ? '' : 's'} synced from Classroom. Tap any for AI steps!`,
-      icon: '📋'
-    };
-  }
-  const hasConnected = localStorage.getItem('gclass_ever_connected') === '1';
-  if (hasConnected) {
-    return {
-      title: 'TASKS INTEL',
-      msg: 'All Classroom assignments completed! You are all caught up, hero. 🎯',
-      icon: '✅'
-    };
-  }
-  return {
-    title: 'TASKS INTEL',
-    msg: 'Tap "SYNC NOW" to link Google Classroom and get AI mission checklists! 🤖',
-    icon: '📋'
-  };
-}
-
-function getDynamicCommunityTip() {
-  return {
-    title: 'COMMUNITY INTEL',
-    msg: 'BMU Underground is live! Tap 🕸️ LOUNGE for campus chat or filter posts by Hot 🔥 and Fresh ✨.',
+  },
+  community: {
+    title: 'COMMUNITY: CAMPUS WEB 🕸️',
+    msg: 'BMU Underground lounge — connect with campus peers, share anonymous posts, memes, and college buzz.',
     icon: '🕸️'
-  };
-}
-
-const TAB_TIP_GENERATORS = {
-  today:     getDynamicTodayTip,
-  week:      getDynamicWeekTip,
-  vault:     getDynamicVaultTip,
-  community: getDynamicCommunityTip,
-  tasks:     getDynamicTasksTip
+  },
+  tasks: {
+    title: 'TASKS: MISSION HUB 📋',
+    msg: 'Google Classroom sync — tracks all your assignments and deadlines with AI-assisted step-by-step checklists.',
+    icon: '📋'
+  },
+  upload: {
+    title: 'SETTINGS: HERO HQ ⚙️',
+    msg: 'Hero HQ — switch your timetable section, toggle elective subjects, adjust alert sounds, and manage notifications.',
+    icon: '⚙️'
+  },
+  profile: {
+    title: 'SETTINGS: HERO HQ ⚙️',
+    msg: 'Hero HQ — switch your timetable section, toggle elective subjects, adjust alert sounds, and manage notifications.',
+    icon: '⚙️'
+  }
 };
 
+let tabTipTimeout = null;
+
 function maybeShowTabTip(tab, force = false) {
-  const getTip = TAB_TIP_GENERATORS[tab];
-  if (!getTip) return;
-  const key = `spidey_tip_seen_${tab}_${state.selectedSection || 'none'}`;
-  if (!force && sessionStorage.getItem(key) === 'true') return;
-  sessionStorage.setItem(key, 'true');
-  const tip = getTip();
-  if (tip) {
+  const normTab = (tab === 'profile') ? 'upload' : tab;
+  const guide = TAB_GUIDES[tab] || TAB_GUIDES[normTab];
+  if (!guide) return;
+
+  // Unless explicitly forced (e.g. via "Replay Tour" in Settings),
+  // only show if the onboarding tour is active and this tab hasn't been seen yet.
+  if (!force) {
+    if (localStorage.getItem('tab_tour_active') !== 'true') return;
+    if (localStorage.getItem(`tab_guide_seen_${normTab}`) === 'true') return;
+  }
+
+  // Mark as permanently seen in localStorage so it NEVER recurs on app reopen
+  localStorage.setItem(`tab_guide_seen_${normTab}`, 'true');
+
+  // If all main tabs have now been seen, complete and deactivate the tour
+  const mainTabs = ['today', 'week', 'vault', 'community', 'tasks', 'upload'];
+  if (mainTabs.every(t => localStorage.getItem(`tab_guide_seen_${t}`) === 'true')) {
+    localStorage.removeItem('tab_tour_active');
+  }
+
+  if (tabTipTimeout) clearTimeout(tabTipTimeout);
+  tabTipTimeout = setTimeout(() => {
     // Clear any previous active tab-tip toasts so they don't pile up on tab switches
     document.querySelectorAll('.toast[data-toast-type="tab-tip"]').forEach(t => {
       t.classList.add('hiding');
       setTimeout(() => t.remove(), 250);
     });
-    const toast = renderToast(tip.title, tip.msg, tip.icon, 5500);
+    const toast = renderToast(guide.title, guide.msg, guide.icon, 5500);
     if (toast) toast.dataset.toastType = 'tab-tip';
-  }
+  }, 350);
 }
 
 /* ── Tab Content ── */
@@ -1711,7 +1630,26 @@ function renderSettingsTab() {
         </div>
       </div>
 
-      <!-- 5. Timetable Manager & Upload Card -->
+      <!-- 5. Tab Guide Tour Card -->
+      <div class="panel panel-paper" style="padding:14px 16px;position:relative;overflow:hidden">
+        <div class="action-lines-dark action-lines" style="opacity:0.05;position:absolute;inset:0"></div>
+        <div class="caption-box" style="font-size:0.65rem;margin-bottom:12px;background:var(--red);color:#fff">
+          TAB GUIDE TOUR 🗺️
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:2;">
+          <div>
+            <div class="font-bangers" style="font-size:1rem;letter-spacing:0.04em;color:var(--ink);">FEATURE TOUR</div>
+            <div class="font-comic" style="font-size:0.78rem;color:var(--ink-mid);font-weight:700;line-height:1.4;margin-top:2px;">
+              Replay the 1-time briefing toasts explaining what each tab does.
+            </div>
+          </div>
+          <button id="btn-replay-tab-tour" class="btn-comic blue" style="font-size:0.75rem;padding:8px 12px;white-space:nowrap;cursor:pointer;flex-shrink:0;">
+            REPLAY TOUR
+          </button>
+        </div>
+      </div>
+
+      <!-- 6. Timetable Manager & Upload Card -->
       <div class="panel panel-paper" style="padding:16px;position:relative;overflow:hidden">
         <div class="action-lines-dark action-lines" style="opacity:0.05;position:absolute;inset:0"></div>
         <div class="caption-box" style="font-size:0.65rem;margin-bottom:12px;background:var(--blue);color:#fff">
@@ -2307,82 +2245,9 @@ function wireEvents() {
     wireVaultEvents(dashContainer, state.selectedSection, rerenderVault);
   }
 
-  // Profile / Settings tab — mount the reactive auth card + live notif badge
+  // Profile / Settings tab — mount cards & wire interactive controls
   if (state.activeTab === 'profile' || state.activeTab === 'upload') {
-    const authMount  = dashContainer.querySelector('#auth-card-mount');
-    const notifMount = dashContainer.querySelector('#notif-status-mount');
-    if (authMount)  mountAuthCard(authMount);
-    if (notifMount) mountNotifStatusCard(notifMount);
-
-    // Nav-sound mute toggle
-    const navToggle = dashContainer.querySelector('#nav-sound-toggle');
-    if (navToggle) {
-      navToggle.addEventListener('change', () => {
-        const nowMuted = !navToggle.checked;
-        if (nowMuted) {
-          localStorage.setItem('nav_sound_muted', '1');
-        } else {
-          localStorage.removeItem('nav_sound_muted');
-          // Play a quick preview so user hears the sound they just unmuted
-          playNavigationSound();
-        }
-        // Re-render just the settings tab in-place to update label + toggle appearance
-        const tabContent = dashContainer.querySelector('#tab-content');
-        if (tabContent) {
-          tabContent.innerHTML = renderSettingsTab();
-          // Re-mount auth + notif cards (they were inside the re-rendered HTML)
-          const am = dashContainer.querySelector('#auth-card-mount');
-          const nm = dashContainer.querySelector('#notif-status-mount');
-          if (am) mountAuthCard(am);
-          if (nm) mountNotifStatusCard(nm);
-          wireUploadEvents();
-          // Re-wire the new toggle
-          const newToggle = dashContainer.querySelector('#nav-sound-toggle');
-          if (newToggle) {
-            newToggle.addEventListener('change', () => {
-              if (newToggle.checked) {
-                localStorage.removeItem('nav_sound_muted');
-                playNavigationSound();
-              } else {
-                localStorage.setItem('nav_sound_muted', '1');
-              }
-              // Full re-render to keep toggle state in sync
-              render();
-            });
-          }
-        }
-      });
-    }
-
-    // Community notifs toggle
-    const communityToggle = dashContainer.querySelector('#community-notif-toggle');
-    if (communityToggle) {
-      communityToggle.addEventListener('change', async () => {
-        const enabled = communityToggle.checked;
-        // Optimistic: update localStorage instantly for immediate UI feedback
-        localStorage.setItem('community_notifs', enabled ? '1' : '0');
-        // Re-render settings tab in-place so label + toggle colour update
-        const tabContent = dashContainer.querySelector('#tab-content');
-        if (tabContent) {
-          tabContent.innerHTML = renderSettingsTab();
-          const am = dashContainer.querySelector('#auth-card-mount');
-          const nm = dashContainer.querySelector('#notif-status-mount');
-          if (am) mountAuthCard(am);
-          if (nm) mountNotifStatusCard(nm);
-          wireUploadEvents();
-        }
-        // Persist to Firestore in background (non-blocking)
-        try {
-          await updateCommunityNotifsPreference(enabled);
-        } catch (_) {
-          renderToast(
-            enabled ? '🔔 Notifs ON' : '🔕 Notifs OFF',
-            'Saved locally. Will sync to Firestore on next timetable upload.',
-            '⚠️', 5000
-          );
-        }
-      });
-    }
+    wireSettingsTabEvents();
   }
 
   // Community tab — mount the feed
@@ -2407,6 +2272,70 @@ function wireEvents() {
     });
   }
 
+}
+
+function wireSettingsTabEvents() {
+  const authMount  = dashContainer.querySelector('#auth-card-mount');
+  const notifMount = dashContainer.querySelector('#notif-status-mount');
+  if (authMount)  mountAuthCard(authMount);
+  if (notifMount) mountNotifStatusCard(notifMount);
+
+  // Tab tour replay button
+  const btnReplayTour = dashContainer.querySelector('#btn-replay-tab-tour');
+  if (btnReplayTour) {
+    btnReplayTour.addEventListener('click', () => {
+      playNavigationSound();
+      localStorage.setItem('tab_tour_active', 'true');
+      ['today', 'week', 'vault', 'community', 'tasks', 'upload', 'profile'].forEach(t => {
+        localStorage.removeItem(`tab_guide_seen_${t}`);
+      });
+      maybeShowTabTip('upload', true);
+    });
+  }
+
+  // Nav-sound mute toggle
+  const navToggle = dashContainer.querySelector('#nav-sound-toggle');
+  if (navToggle) {
+    navToggle.addEventListener('change', () => {
+      const nowMuted = !navToggle.checked;
+      if (nowMuted) {
+        localStorage.setItem('nav_sound_muted', '1');
+      } else {
+        localStorage.removeItem('nav_sound_muted');
+        playNavigationSound();
+      }
+      const tabContent = dashContainer.querySelector('#tab-content');
+      if (tabContent) {
+        tabContent.innerHTML = renderSettingsTab();
+        wireSettingsTabEvents();
+        wireUploadEvents();
+      }
+    });
+  }
+
+  // Community notifs toggle
+  const communityToggle = dashContainer.querySelector('#community-notif-toggle');
+  if (communityToggle) {
+    communityToggle.addEventListener('change', async () => {
+      const enabled = communityToggle.checked;
+      localStorage.setItem('community_notifs', enabled ? '1' : '0');
+      const tabContent = dashContainer.querySelector('#tab-content');
+      if (tabContent) {
+        tabContent.innerHTML = renderSettingsTab();
+        wireSettingsTabEvents();
+        wireUploadEvents();
+      }
+      try {
+        await updateCommunityNotifsPreference(enabled);
+      } catch (_) {
+        renderToast(
+          enabled ? '🔔 Notifs ON' : '🔕 Notifs OFF',
+          'Saved locally. Will sync to Firestore on next timetable upload.',
+          '⚠️', 5000
+        );
+      }
+    });
+  }
 }
 
 function wireUploadEvents() {
