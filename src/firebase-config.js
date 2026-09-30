@@ -214,19 +214,26 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
     };
 
     // ── Remove this token from any OTHER section it may exist in ──────────────
-    // Only runs when FCM token actually rotated (rare — every few months per device).
-    // Skipping this on unchanged tokens saves 20+ Firestore reads per app open.
-    const prevToken = localStorage.getItem('fcm_token_prev');
-    if (prevToken && prevToken !== token) {
+    // Runs when: (a) the FCM token physically rotated, OR (b) the user switched
+    // sections (same token, different section). Without (b), the token stays
+    // registered in the OLD section and the user receives notifications from it.
+    const prevToken   = localStorage.getItem('fcm_token_prev');
+    const prevSection = localStorage.getItem('fcm_registered_section');
+    const tokenChanged   = prevToken && prevToken !== token;
+    const sectionChanged = prevSection && prevSection !== sectionId;
+
+    if (tokenChanged || sectionChanged) {
       try {
         const allSections = await getDocs(collection(db, SECTIONS_COL));
         for (const secDoc of allSections.docs) {
           const secData = secDoc.data();
           const updates = {};
+          // Remove the CURRENT token from every section that isn't the new one
           if (secDoc.id !== sectionId && secData?.tokens?.[token]) {
             updates[`tokens.${token}`] = deleteField();
           }
-          if (secData?.tokens?.[prevToken]) {
+          // Also remove any rotated-away prevToken from everywhere
+          if (tokenChanged && secData?.tokens?.[prevToken]) {
             updates[`tokens.${prevToken}`] = deleteField();
           }
           if (Object.keys(updates).length > 0) {
@@ -234,11 +241,13 @@ export async function saveTimetableToFirestore(token, section, timetable, chosen
             console.log(`[THWIP] Cleaned stale token(s) from section: ${secDoc.id}`);
           }
         }
-        localStorage.removeItem('fcm_token_prev');
+        if (tokenChanged) localStorage.removeItem('fcm_token_prev');
       } catch (cleanErr) {
         console.warn('[THWIP] Stale token cleanup failed (non-fatal):', cleanErr);
       }
-    } // else: same token as before — skip the costly full-collection sweep
+    }
+    // Always persist the section we're registering in so the next call can detect a switch.
+    localStorage.setItem('fcm_registered_section', sectionId);
 
     // ── Filter timetable to ONLY this section's entries ──────────────────────
     // The parsed XLSX contains ALL sections' rows. We must strip out other
