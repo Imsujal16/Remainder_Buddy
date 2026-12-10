@@ -21,8 +21,14 @@ const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore, Timestamp }       = require('firebase-admin/firestore');
 const { getMessaging }                  = require('firebase-admin/messaging');
 
-const PWA_URL  = 'https://remainder-buddy.vercel.app';
-const ICON_URL = `${PWA_URL}/app-icon.jpg`;
+const PWA_URL           = 'https://remainder-buddy.vercel.app';
+const ICON_URL          = `${PWA_URL}/app-icon.jpg`;
+const VACATION_START_MS = Date.parse('2026-12-10T00:00:00+05:30');
+const VACATION_END_MS   = Date.parse('2027-01-16T00:00:00+05:30'); // Exclusive -> active through 15 Jan 2027 IST
+
+function isVacationMode(now = Date.now()) {
+  return now >= VACATION_START_MS && now < VACATION_END_MS;
+}
 
 function initAdmin() {
   if (!getApps().length) {
@@ -44,6 +50,10 @@ module.exports = async function handler(req, res) {
 
     if (expectedSecret && providedSecret !== expectedSecret) {
       return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    if (isVacationMode()) {
+      return res.status(200).json({ ok: true, skipped: true, reason: 'Vacation break (through 15 Jan 2027)', sent: 0 });
     }
 
     const { db, messaging } = initAdmin();

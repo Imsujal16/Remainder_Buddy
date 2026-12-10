@@ -38,6 +38,12 @@ const CLASS_HOUR_END        = 22;
 const SECTIONS_COL          = 'sections';
 const PWA_URL               = 'https://remainder-buddy.vercel.app';
 const ICON_URL              = `${PWA_URL}/app-icon.jpg`;
+const VACATION_START_MS     = Date.parse('2026-12-10T00:00:00+05:30');
+const VACATION_END_MS       = Date.parse('2027-01-16T00:00:00+05:30'); // Exclusive -> active through 15 Jan 2027 IST
+
+function isVacationMode(now = Date.now()) {
+  return now >= VACATION_START_MS && now < VACATION_END_MS;
+}
 
 const FIRST_CLASS_LINES = [
   { title: 'RISE & THWIP! 🕷️',      body: (s,r) => `First mission of the day — ${s} 📍 ${r} in 10 min. Spider-senses: ACTIVATED!` },
@@ -148,13 +154,6 @@ module.exports = async (req, res) => {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  let db, messaging;
-  try {
-    ({ db, messaging } = initAdmin());
-  } catch (err) {
-    return res.status(500).json({ ok: false, error: err.message });
-  }
-
   const cronSecret = process.env.CRON_SECRET;
   if (cronSecret) {
     const provided = req.headers['x-cron-secret'] ||
@@ -167,8 +166,16 @@ module.exports = async (req, res) => {
 
   const { h, m, day, timeStr } = getNowIST();
 
+  if (isVacationMode()) return res.json({ ok: true, skipped: true, reason: 'Vacation break (through 15 Jan 2027)', time: timeStr });
   if (day === 0 || day === 6) return res.json({ ok: true, skipped: true, reason: 'Weekend', time: timeStr });
   if (h < CLASS_HOUR_START || h >= CLASS_HOUR_END) return res.json({ ok: true, skipped: true, reason: 'Outside class hours', time: timeStr });
+
+  let db, messaging;
+  try {
+    ({ db, messaging } = initAdmin());
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
 
   /* ── Fetch all SECTION docs — O(sections) not O(users) ── */
   let snapshot;

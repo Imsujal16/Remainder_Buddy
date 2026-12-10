@@ -6,7 +6,7 @@
 
 import { renderSprite, transitionSprite, ALL_SPRITES } from './sprite.js';
 import { getTodayReminders, getWeekReminders, detectSubjectsForSection } from './xlsx-parser.js';
-import { scheduleAll, getNextReminder, isPast, isOngoing, renderToast } from './notifications.js';
+import { scheduleAll, getNextReminder, isPast, isOngoing, renderToast, isVacationMode } from './notifications.js';
 import { requestFCMToken, saveTimetableToFirestore, initForegroundMessages, updateCommunityNotifsPreference, isCommunityNotifsEnabled } from './firebase-config.js';
 import { playNavigationSound, isNavSoundMuted } from './sound.js';
 import { renderVaultTab, wireVaultEvents, resetVaultState, inferBatchFromSection, VAULT_DATA } from './vault.js';
@@ -146,9 +146,8 @@ function render() {
   // Dynamic spiderwebs & animated crawling spiders on bottom nav
   initNavSpiderWeb();
 
-  // Unified Weekend Cinema Lifecycle
-  const isWeekendNow = today.getDay() === 0 || today.getDay() === 6 || window.__FORCE_WEEKEND__ || window.location.hash.includes('weekend');
-  if (state.activeTab === 'today' && isWeekendNow) {
+  // Unified Weekend / Vacation Cinema Lifecycle
+  if (state.activeTab === 'today' && isCinemaMode(today)) {
     if (weekendIndex === -1 || weekendIndex >= WEEKEND_SCENES.length) {
       weekendIndex = Math.floor(Math.random() * WEEKEND_SCENES.length);
     }
@@ -411,12 +410,17 @@ function stopWeekendAutoRotate() {
   }
 }
 
+function isCinemaMode(now = new Date()) {
+  return now.getDay() === 0 || now.getDay() === 6
+    || isVacationMode(now)
+    || !!window.__FORCE_WEEKEND__
+    || window.location.hash.includes('weekend');
+}
+
 function startWeekendAutoRotate() {
   stopWeekendAutoRotate();
   weekendAutoRotateTimer = setTimeout(() => {
-    const today = new Date();
-    const isWeekend = today.getDay() === 0 || today.getDay() === 6 || window.__FORCE_WEEKEND__ || window.location.hash.includes('weekend');
-    if (state.activeTab === 'today' && isWeekend) {
+    if (state.activeTab === 'today' && isCinemaMode()) {
       advanceWeekendScene(false);
     }
   }, 10000); // Automatically rotates scene every 10 seconds
@@ -1082,9 +1086,7 @@ function renderTodayTab(todayR, nextUp) {
     `;
   }
 
-  const isWeekend = today.getDay() === 0 || today.getDay() === 6 || window.__FORCE_WEEKEND__ || window.location.hash.includes('weekend');
-
-  if (isWeekend) {
+  if (isCinemaMode(today)) {
     if (weekendIndex === -1 || weekendIndex >= WEEKEND_SCENES.length) {
       weekendIndex = Math.floor(Math.random() * WEEKEND_SCENES.length);
     }
@@ -1438,8 +1440,15 @@ async function mountNotifStatusCard(mount) {
   const hasSection  = !!state.selectedSection;
 
   // Determine status
+  const vacationOn = isVacationMode();
   let dot, label, sub, showBtn, isBlocked;
-  if (permission === 'granted' && storedToken) {
+  if (permission === 'granted' && storedToken && vacationOn) {
+    dot       = '🌴';
+    label     = 'PUSH ALERTS: VACATION PAUSE';
+    sub       = 'Winter break mode active through 15 Jan 2027 — class & assignment reminders are paused and will auto-resume when college reopens! 🕸️';
+    showBtn   = false;
+    isBlocked = false;
+  } else if (permission === 'granted' && storedToken) {
     dot       = '🟢';
     label     = 'PUSH ALERTS: ACTIVE & LINKED';
     sub       = '10 min reminders armed before every class. You\'re locked in, hero! 🕷️';
@@ -1484,7 +1493,7 @@ async function mountNotifStatusCard(mount) {
 
       ${!showBtn ? `
         <div class="caption-box" style="font-size:0.65rem;background:var(--yellow);color:var(--ink);border-color:var(--ink);display:inline-flex;align-items:center;gap:5px;position:relative;z-index:2;">
-          ✓ Armed for: <strong>${state.selectedSection || 'Not set'}</strong>
+          ${vacationOn ? '⏸ Paused for' : '✓ Armed for'}: <strong>${state.selectedSection || 'Not set'}</strong>
         </div>
       ` : `
         <button id="notif-reactivate-btn" class="btn-comic ${isBlocked ? '' : 'red'} w-full"
@@ -2110,11 +2119,9 @@ function updateClock() {
 }
 
 function updateNextUp() {
-  // Re-render today tab if active (skip on weekend or when guide is active)
+  // Re-render today tab if active (skip in cinema mode)
   if (state.activeTab === 'today' && dashContainer) {
-    const today = new Date();
-    const isWeekendToday = today.getDay() === 0 || today.getDay() === 6 || window.__FORCE_WEEKEND__ || window.location.hash.includes('weekend');
-    if (isWeekendToday) return;
+    if (isCinemaMode()) return;
 
     const todayR = getTodayReminders(state.timetable, state.selectedSection);
     const nextUp = getNextReminder(todayR);
@@ -2217,7 +2224,12 @@ function wireEvents() {
   if (notifIcon) {
     notifIcon.addEventListener('click', async () => {
       const result = await Notification.requestPermission?.();
-      renderToast('Notifications', result === 'granted' ? 'All systems go! 🕷️' : 'Please enable notifications in settings.', '🔔');
+      const msg = result === 'granted'
+        ? (isVacationMode()
+          ? 'Vacation pause active through 15 Jan — class alerts will auto-resume when college reopens! 🌴'
+          : 'All systems go! 🕷️')
+        : 'Please enable notifications in settings.';
+      renderToast('Notifications', msg, isVacationMode() && result === 'granted' ? '🌴' : '🔔');
     });
   }
 

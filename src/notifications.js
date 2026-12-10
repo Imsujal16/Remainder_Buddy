@@ -7,6 +7,13 @@
  */
 
 const REMINDER_OFFSET_MINUTES = 10; // Fire 10 minutes before class
+const VACATION_START_MS = Date.parse('2026-12-10T00:00:00+05:30');
+const VACATION_END_MS   = Date.parse('2027-01-16T00:00:00+05:30'); // Exclusive -> active through 15 Jan 2027 IST
+
+function isVacationMode(now = new Date()) {
+  const ms = now.getTime();
+  return ms >= VACATION_START_MS && ms < VACATION_END_MS;
+}
 
 let scheduledTimers = []; // { id, timerId }
 let toastContainer = null;
@@ -121,6 +128,10 @@ function scheduleReminder(reminder) {
  */
 function scheduleAll(todayReminders) {
   clearAllTimers();
+  if (isVacationMode()) {
+    console.log('[THWIP] Vacation mode active (through 15 Jan 2027) — reminders paused.');
+    return;
+  }
   for (const r of todayReminders) scheduleReminder(r);
   console.log(`[THWIP] Scheduled ${scheduledTimers.length} reminders for today.`);
 }
@@ -170,5 +181,6 @@ export {
   getNextReminder,
   isPast,
   isOngoing,
+  isVacationMode,
 };
 
