@@ -147,11 +147,12 @@ function render() {
   initNavSpiderWeb();
 
   // Unified Weekend / Vacation Cinema Lifecycle
+  const scenes = getCinemaScenes(today);
   if (state.activeTab === 'today' && isCinemaMode(today)) {
-    if (weekendIndex === -1 || weekendIndex >= WEEKEND_SCENES.length) {
-      weekendIndex = Math.floor(Math.random() * WEEKEND_SCENES.length);
+    if (weekendIndex === -1 || weekendIndex >= scenes.length) {
+      weekendIndex = Math.floor(Math.random() * scenes.length);
     }
-    const activeScene = WEEKEND_SCENES[weekendIndex];
+    const activeScene = scenes[weekendIndex];
     if (activeScene && activeScene.type === 'art') {
       setTimeout(() => {
         initLivingAtmosphere(activeScene.mood);
@@ -428,7 +429,8 @@ function startWeekendAutoRotate() {
 
 function advanceWeekendScene(withSound = false) {
   if (withSound) playThwipSound();
-  weekendIndex = (weekendIndex + 1) % WEEKEND_SCENES.length;
+  const scenes = getCinemaScenes();
+  weekendIndex = (weekendIndex + 1) % scenes.length;
   updateWeekendCardInPlace();
   startWeekendAutoRotate();
 }
@@ -436,7 +438,8 @@ function advanceWeekendScene(withSound = false) {
 function updateWeekendCardInPlace() {
   const card = document.getElementById('cinema-weekend-card');
   if (!card) return;
-  const scene = WEEKEND_SCENES[weekendIndex];
+  const scenes = getCinemaScenes();
+  const scene = scenes[weekendIndex % scenes.length];
   if (!scene) return;
 
   stopLivingAtmosphere();
@@ -1069,6 +1072,264 @@ const WEEKEND_SCENES = [
   }
 ];
 
+/* ── Winter Break / Christmas / New Year Spider-Man Quotes (active till 15 Jan 2027) ── */
+const HOLIDAY_SCENE_QUOTES = [
+  {
+    badge: "NEW YEAR HORIZON",
+    burst: "BRAND NEW YEAR! 🌅",
+    text: "You made it through another semester, hero! Every sunrise from Dec to Jan 15 is yours to breathe, recharge, and gear up for a Brand New Year! 🎄🕸️"
+  },
+  {
+    badge: "SEMESTER COMPLETE",
+    burst: "MISSION CLEARED! 🎓",
+    text: "Even 90s Spider-Man needed a winter breather after battling finals all week! Hang up the web-shooters till Jan 15 — you earned every holiday moment! ❤️🕷️"
+  },
+  {
+    badge: "AUNT MAY'S HEARTH",
+    burst: "HOT COCOA TIME! ☕",
+    text: "Aunt May's kitchen smells like cinnamon, wheatcakes, and Christmas magic. Kindness, warmth, and zero morning alarms — Happy Holidays, hero! 🎄❤️"
+  },
+  {
+    badge: "CHRISTMAS SKYLINE",
+    burst: "FESTIVE NIGHTS! ✨",
+    text: "Watching holiday lights shimmer over the skyline at night… you fought hard this semester, champ. Enjoy the Christmas peace — you're never alone in the Spider-Verse! ❄️🌆"
+  },
+  {
+    badge: "SWING INTO 2027",
+    burst: "STRONG FINISH! 🎆",
+    text: "Crossing the bridge from one semester into a brand new year. Rest your suit till mid-January — big upgrades are waiting before classes return! 🕸️🎆"
+  },
+  {
+    badge: "WINTER BREAK",
+    burst: "MERRY CHRISTMAS! 🎅",
+    text: "No classes till Jan 15, hero! Aunt May made extra holiday pancakes 🥞 — go sleep till noon or binge your favorite Spider-Verse movies! 🕷️🎄"
+  },
+  {
+    badge: "SPIDEY BELLS",
+    burst: "HOLIDAY THWIP! 🔔",
+    text: "Spidey Bells are ringing and lectures are cancelled! Time to web-sling with Ned, grab hot pizza 🍕, and celebrate surviving the semester! 🎄"
+  },
+  {
+    badge: "BUGLE SPECIAL",
+    burst: "VACATION ALERT! 📰",
+    text: "With great semesters comes great winter break! 😴 J. Jonah Jameson can yell at Santa instead — zero attendance stress till Jan 15! 🎅"
+  },
+  {
+    badge: "DECEMBER STANDBY",
+    burst: "COZY MODE! 🧣",
+    text: "Spider-Sense is on Holiday Standby! 🍕 Wrap up in a warm hoodie on the rooftop, watch the winter sunset, and enjoy Merry Christmas vibes! 🕸️✨"
+  },
+  {
+    badge: "CAMPUS CLOSED",
+    burst: "WINTER FREEDOM! ❄️",
+    text: "No pop quizzes, no professor lectures, no lab records! 📚 Even your friendly neighborhood Spider-Man clocks out for Christmas & New Year! 🎄"
+  },
+  {
+    badge: "NO CLASS ALERTS",
+    burst: "HOLIDAY CHILL! 🎁",
+    text: "Spider-Sense scans all timelines till Jan 15: 0% homework and 100% holiday vibes! Unwrap some rest, comic books, and New Year cheer! 🕸️💤"
+  },
+  {
+    badge: "SILENT NIGHT",
+    burst: "ZERO ALARMS! 💤",
+    text: "No 9 AM lecture alarm on Christmas Eve or New Year's Day! 🎄 Remember: even Peter Parker lets his web-fluid rest over the holidays! ✨"
+  },
+  {
+    badge: "JOE'S HOLIDAY PIE",
+    burst: "CHRISTMAS PIZZA! 🍕",
+    text: "Holiday Pizza Time! Joe's Pizza stays open with a 29-minute winter guarantee. Semester's done — kick back and celebrate, hero! 🍕🎄"
+  },
+  {
+    badge: "UNCLE BEN'S GIFT",
+    burst: "HOLIDAY WISDOM 🕯️",
+    text: "Uncle Ben always taught us responsibility — and right now your only responsibility is enjoying Christmas wheatcakes and wishing loved ones well! 🥞🎄"
+  },
+  {
+    badge: "HOLIDAY STRUT",
+    burst: "SLEIGH BELLS! 🎶",
+    text: "Jingle bells keep ringin' in my head… 🎶 Strutting through December snowfall with zero attendance pressure. Happy Holidays, Spider-Squad! 🕶️❄️"
+  },
+  {
+    badge: "KAREN HOLIDAY AI",
+    burst: "FESTIVE PROTOCOL 🎄",
+    text: "Hey Karen, when's my next lecture? 'Vacation Mode active till Jan 15, Peter. Initiating Christmas Cookie & New Year Countdown Protocol.' Copy that! 🍪🎆"
+  },
+  {
+    badge: "A VERY SPIDEY XMAS",
+    burst: "LEAP INTO BREAK! 🎶",
+    text: "Put on \"A Very Spidey Christmas\" and take a leap of faith straight onto the couch with popcorn and cocoa! Merry Christmas, hero! 🍿🎄"
+  },
+  {
+    badge: "NEW YEAR COUNTDOWN",
+    burst: "2027 INCOMING! 🎆",
+    text: "Miles & Gwen hanging upside-down waiting for the midnight New Year fireworks: 'In every universe, the best upgrade comes right before next sem.' 👀🎇"
+  },
+  {
+    badge: "STARK HOLIDAY MEMO",
+    burst: "STAY COZY, KID! ⚡",
+    text: "Mr. Stark left a holiday note: 'Great job finishing the sem, kid. Notifications are snoozed till Jan 15 — recharge for the big suit upgrade!' 🛠️🎄"
+  },
+  {
+    badge: "PETER'S WINTER DAY",
+    burst: "PEACEFUL BREAK 🌲",
+    text: "You wore the mask all semester and crushed it. This December, just be Peter Parker soaking in quiet winter mornings and holiday joy! ❄️❤️"
+  },
+  {
+    badge: "HAPPY'S HOLIDAY CALL",
+    burst: "HAPPY HOLIDAYS! 📱",
+    text: "Happy Hogan's calling: 'Kid, congrats on wrapping the semester. Don't open a textbook till Jan 15 — Happy Holidays & Merry Christmas!' 📱🎅"
+  },
+  {
+    badge: "HOLIDAY JACKPOT!",
+    burst: "FACE IT, TIGER! 🎰",
+    text: "Face it, Tiger… you just hit the Winter Break Jackpot! 🎰 Weeks of holiday warmth, New Year celebrations, and zero 8 AM classes! 🎄"
+  },
+  {
+    badge: "STAN LEE'S WISH",
+    burst: "EXCELSIOR! 🎆",
+    text: "Excelsior, True Believer! Congrats on completing the sem — wishing you a Merry Christmas, Happy Holidays, and an epic New Year ahead! 💥🎄"
+  },
+  {
+    badge: "YEAR-END PATROL",
+    burst: "GOLDEN DECADE! 🌆",
+    text: "Perched above the city watching the final sunsets of 2026 fade into a bright 2027. Something big is web-slinging in before next sem… 👀🌆"
+  },
+  {
+    badge: "HARLEM SNOWFALL",
+    burst: "MILES' CHRISTMAS! 🕷️",
+    text: "Just like Miles swinging through snowy Harlem under Christmas lights: remember how far you've come this sem. Good luck for what comes next! ❄️✨"
+  },
+  {
+    badge: "HOLIDAY SCROLL",
+    burst: "MERRY MEMES! 📱",
+    text: "Zero class alerts on your lockscreen and Aunt May just sent a Santa-Spidey meme. 📱☕ Cozy up and enjoy every minute of break!"
+  },
+  {
+    badge: "SEMESTER HERO",
+    burst: "CAREFUL, HE'S A HERO! 🚆",
+    text: "You held this whole semester together with sheer grit and web-lines. 🚆🕸️ Now let the holidays carry you — Merry Christmas, champion! 🎄"
+  },
+  {
+    badge: "HOLIDAY EDITION",
+    burst: "EXTRA: BREAK TIME! 📰",
+    text: "Daily Bugle Special: 'STUDENTS COMPLETE SEMESTER, VANISH INTO WINTER BREAK!' ☕ For once, even Jonah wishes you a Merry Christmas! 🎅"
+  },
+  {
+    badge: "XMAS HAMMOCK",
+    burst: "HIBERNATION MODE! 🕸️",
+    text: "High-tensile holiday hammock strung between two cozy fire escapes! 😴🎄 Zero notifications, zero deadlines — pure Christmas nap physics."
+  },
+  {
+    badge: "WINTER RESET",
+    burst: "FRESH CURRENTS 🌊",
+    text: "Washing off a semester's worth of exam fatigue! 🌲✨ Rest up over the holidays — our biggest Spider-Sense drop lands before Jan 15! 👀"
+  },
+  {
+    badge: "HOLIDAY SNAPSHOT",
+    burst: "35MM MEMORIES 📸",
+    text: "No campus rush today — Peter's capturing winter sunsets and New Year memories on film! 📷❄️ Slow down and enjoy the break, hero."
+  },
+  {
+    badge: "WINTER PEACE",
+    burst: "ZERO STRESS! 🌸",
+    text: "Your Spider-Sense scans the horizon: zero overdue assignments, zero alarms, 100% festive calm. Breathe in the holiday magic! ✨🎄"
+  },
+  {
+    badge: "DECEMBRRR BREEZE",
+    burst: "FREE AS WIND 🪁",
+    text: "Like watching a lone kite glide in crisp December air — Peter knows the real holiday superpower is letting yourself rest guilt-free! 🪁❄️"
+  },
+  {
+    badge: "CENTRAL PARK FROST",
+    burst: "DEEP ROOTS 🌳",
+    text: "Quiet winter shade overlooking the skyline as the year winds down. 🍃🏙️ Refill your energy bar for an unstoppable New Year!"
+  },
+  {
+    badge: "TWO SPIDEYS, NEW YEAR",
+    burst: "HAPPY NEW YEAR! 🌅",
+    text: "Miles & Gwen watching the last sunset before the New Year: 'Same time next sem, stronger suit, bigger surprises.' 👀🌇 Stay tuned!"
+  },
+  {
+    badge: "ROCKEFELLER SWING",
+    burst: "NO WAY HOME XMAS! 🎄",
+    text: "Swinging past the giant Rockefeller Christmas tree down Fifth Avenue in fresh snow! ❄️🎄 Wishing every hero a magical Christmas! 🕸️"
+  },
+  {
+    badge: "NEON NEW YEAR",
+    burst: "2027 UPGRADE! 🌃",
+    text: "Glowing neon reflections lighting up the New Year sky! 🌌⚡ Rumor at Spider-HQ says a massive upgrade drops before next sem begins… 👀"
+  },
+  {
+    badge: "TOP OF THE SEM",
+    burst: "PROUD OF YOU! 👑",
+    text: "Standing tall above the clouds as winter golden hour lights the city! 🌇✨ Congrats on finishing this semester — good luck for results & 2027!"
+  },
+  {
+    badge: "SKYLINE SNOWGLOW",
+    burst: "HOLIDAY VIEW! 🌆",
+    text: "Stuck to the 80th floor watching December turn amber and silver. 🏙️🕸️ The best seat for New Year fireworks is always free for a Spider-Hero!"
+  },
+  {
+    badge: "QUEENS WINTERS",
+    burst: "HOME FOR HOLIDAYS 🕊️",
+    text: "Weaving past snow-dusted cedar water towers while holiday bells chime across Queens. 🕊️🎄 Nothing beats being home for Christmas!"
+  },
+  {
+    badge: "FIFTH AVE LIGHTS",
+    burst: "HOLIDAY CAB! 🚖",
+    text: "Cruising past sparkling Christmas window displays on Broadway with zero timetable to chase! 🚖🎄 Happy Holidays, friendly neighborhood hero!"
+  },
+  {
+    badge: "FAR FROM CAMPUS",
+    burst: "WINTER GETAWAY! 🛶",
+    text: "Slingshotting far away from lecture halls this vacation! ❄️🍕 Wherever you travel for Christmas & New Year, carry Spider-Sense peace with you!"
+  },
+  {
+    badge: "PERFECT BALANCE",
+    burst: "WORK & HOLIDAYS 🎪",
+    text: "Thanos wanted balance, Spider-Man knows real balance: grind hard all semester, then chill unconditionally all Christmas & New Year! 🎪🎄"
+  },
+  {
+    badge: "GRATEFUL HERO",
+    burst: "THANKFUL BREAK 🌾",
+    text: "Semester battles won, friends made, lessons learned. Sitting peacefully on the porch wishing you warmth, joy, and a Merry Christmas! 🕊️🎄"
+  },
+  {
+    badge: "WINTER DAYDREAM",
+    burst: "HOLIDAY MAGIC 🍃",
+    text: "Crisp winter skies and endless New Year dreams ahead! 🍃✨ Let your imagination fly before something huge arrives for next semester! 👀"
+  },
+  {
+    badge: "NEW YEAR SUNBURST",
+    burst: "SPOILER ALERT! ☀️",
+    text: "Soaring into 2027 bright and fearless! ☀️🏙️ Big spoiler: Spider-Sense is cooking major new powers before Jan 15 — stay tuned, hero! 🕸️"
+  },
+  {
+    badge: "WINTER CLOUDS",
+    burst: "PEACEFUL NEW YEAR ☁️",
+    text: "Bookbag tucked away till Jan 15, watching winter clouds drift into a brand new year. ☁️❄️ Good luck on everything ahead, hero!"
+  },
+  {
+    badge: "THROUGH THE SMOKE",
+    burst: "NEW YEAR RISING! 🔥",
+    text: "The smoke clears on this semester and you're still standing! 🔥🕸️ Shake off the stress and swing boldly into Merry Christmas & 2027! 🎆"
+  },
+  {
+    badge: "TINSEL REFLECTION",
+    burst: "MERRY & BRIGHT! 🎄",
+    text: "Lenses reflecting twinkling Christmas lights and New Year sparkles. 🎄✨ Wishing every Spider-Sense hero Happy Holidays & Merry Christmas! 🕷️"
+  }
+];
+
+const HOLIDAY_SCENES = WEEKEND_SCENES.map((scene, i) => ({
+  ...scene,
+  ...HOLIDAY_SCENE_QUOTES[i % HOLIDAY_SCENE_QUOTES.length]
+}));
+
+function getCinemaScenes(now = new Date()) {
+  return isVacationMode(now) ? HOLIDAY_SCENES : WEEKEND_SCENES;
+}
+
 /* ── TODAY TAB ── */
 function renderTodayTab(todayR, nextUp) {
   const today = new Date();
@@ -1087,10 +1348,11 @@ function renderTodayTab(todayR, nextUp) {
   }
 
   if (isCinemaMode(today)) {
-    if (weekendIndex === -1 || weekendIndex >= WEEKEND_SCENES.length) {
-      weekendIndex = Math.floor(Math.random() * WEEKEND_SCENES.length);
+    const scenes = getCinemaScenes(today);
+    if (weekendIndex === -1 || weekendIndex >= scenes.length) {
+      weekendIndex = Math.floor(Math.random() * scenes.length);
     }
-    const scene = WEEKEND_SCENES[weekendIndex];
+    const scene = scenes[weekendIndex];
 
     return `
       <div class="cinema-card" id="cinema-weekend-card" title="Tap anywhere to THWIP to next scene!">
@@ -2145,8 +2407,8 @@ function wireEvents() {
       stopLivingAtmosphere();
       stopWeekendAutoRotate();
       if (btn.dataset.tab === 'today' && state.activeTab !== 'today') {
-        // Returned to weekend screen: automatically advance to fresh scene
-        weekendIndex = (weekendIndex + 1) % WEEKEND_SCENES.length;
+        // Returned to cinema screen: automatically advance to fresh scene
+        weekendIndex = (weekendIndex + 1) % getCinemaScenes().length;
       }
       if (state.activeTab === 'vault' && btn.dataset.tab !== 'vault') {
         resetVaultState();
@@ -2163,8 +2425,8 @@ function wireEvents() {
       stopLivingAtmosphere();
       stopWeekendAutoRotate();
       if (item.dataset.nav === 'today' && state.activeTab !== 'today') {
-        // Returned to weekend screen: automatically advance to fresh scene
-        weekendIndex = (weekendIndex + 1) % WEEKEND_SCENES.length;
+        // Returned to cinema screen: automatically advance to fresh scene
+        weekendIndex = (weekendIndex + 1) % getCinemaScenes().length;
       }
       const navBar = dashContainer.querySelector('.comic-nav');
       const activeEl = dashContainer.querySelector('.comic-nav-item.active');
